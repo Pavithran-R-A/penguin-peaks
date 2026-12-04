@@ -1,0 +1,224 @@
+# Penguin Peaks — Phase N Security & Dependency Report
+
+**Branch:** `ws-security` (worktree `pp-security`) · **Base commit:** `98ddc0e`
+(mission branch `release/penguin-peaks-commercial-v1`; suite 17/17 green at base)
+**Date:** 2026-12-04 · **Author:** WS-N (Phase N security + dependency agent)
+**Scope:** `main.js`, `app/index.html` (= `index.html` byte-for-byte, PP-09),
+`package.json` + `package-lock.json`, `THIRD_PARTY_NOTICES.md`, `scripts/`,
+`tests/` (read-only, for the `__game` test boundary).
+**Method:** source review against the current official Electron security
+checklist (https://www.electronjs.org/docs/latest/tutorial/security/,
+fetched 2026-12-04) and the Electron fuses doc; `npm audit` attempted;
+public advisory sources checked via web search; injection path reproduced
+in Node from the exact validation/render code. No game code was changed.
+
+## Verdict summary
+
+- **Critical: 0 · High: 1 · Medium: 5 · Low: 4** (10 findings, SEC-01..SEC-10).
+- **Single most important gap: SEC-01 (PP-25)** — a saved key-binding string
+  is rendered with `innerHTML` without escaping. The injection path is
+  **confirmed working** (proof below). Exploitability is honestly bounded:
+  it requires a hand-edited local save (or another local process writing the
+  profile) — **no remote vector was found**. The game makes zero network
+  requests, loads no remote content, has no IPC, no `shell`, no webviews and
+  no permission-requesting APIs, so there is nothing remote to attack. But
+  once script runs in the renderer, the Electron docs' own warning applies:
+  `file://` pages can be used to load arbitrary local files — which is why
+  this stays **High** rather than being dismissed as "local only".
+- The Electron shell itself is in good shape: `nodeIntegration: false`,
+  `contextIsolation: true`, `sandbox: true`, `devTools: false`,
+  single-instance lock, no menu, `loadFile` of a local page only.
+- **Gate status (mission §24 "Security"):** NOT met yet — 1 High finding
+  (SEC-01) is unresolved. WS-B owns the PP-25/PP-26 fixes; this report
+  verifies and documents, it does not fix.
+
+## Findings
+
+| ID | Sev | File:line | Finding | Recommended fix | Owner |
+|----|-----|-----------|---------|-----------------|-------|
+| SEC-01 | **High** | `app/index.html:816-820, 931-936, 945, 958-960` | **PP-25 — stored XSS via saved key bindings.** `loadSave()` accepts any array of strings as bindings (only `typeof c==='string'` is checked). `prettyKey()` does substring replaces only, no escaping. `bindingLabel()` output is interpolated into `innerHTML` in `renderControlsHelp()` (:945) and the settings panel `row()` (:958-960). A crafted binding executes script on next render. **Proof (exact code, Node):** save `bindings.forward=["</b><img src=x onerror=alert(document.domain)>"]` → validation accepts it → `prettyKey` returns it unchanged → sink receives `<b></b><img src=x onerror=alert(document.domain)></b> Move`. In-app rebinding cannot plant this (keydown handler stores only real `e.code` values, :1037-1042); only a hand-edited `localStorage` save or another local process writing the profile can. All other saved fields are safe: numbers are type/range-checked and clamped (:796-815), `ach` only accepts `===true` flags and is only read against the hardcoded `ACHIEVEMENTS` list, `unlockedWorld` is clamped 1..3. All other `innerHTML` sites use constants or clamped numbers only (`renderPanels` :886-900, `renderLevelSelect` :1219, `medalLines`/`winGame`/`gameOver` :1263-1310, `elLevel` :737). | Validate bindings against an allowlist of real `KeyboardEvent.code` values (and a length cap) on load; render binding labels with `textContent` (or an escape function) instead of `innerHTML`. | WS-B (PP-25) |
+| SEC-02 | Medium | `app/index.html:1-8` (head) | **No Content Security Policy.** No `<meta http-equiv="Content-Security-Policy">` and no `webRequest.onHeadersReceived` CSP in `main.js` (checklist #7). **Important nuance:** a naive `script-src 'self'` CSP would break the game, because the whole game is one large inline `<script>` (:197). And with `'unsafe-inline'` added to keep it working, an `img onerror` payload like SEC-01 would still execute. So CSP is defense-in-depth here, **not** a complete fix for SEC-01 — the real fix is escaping/allowlisting. A durable CSP needs the game JS moved to an external file (or a `sha256-…` hash of the inline script). | Move game JS to an external local file, then add `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">` (tighten after testing; `style-src 'unsafe-inline'` is needed today because styles are inline). | WS-B |
+| SEC-03 | Medium | `main.js` (whole file — handler absent) | **No navigation / new-window limits** (checklist #13/#14). No `will-navigate` handler and no `setWindowOpenHandler`. Today there is no live trigger: zero `<a>` tags, zero `window.open`/`location=` calls in `app/index.html`, no links of any kind. The gap matters in combination with SEC-01: an XSS payload could navigate the window or open a new window to remote content. | In `main.js`, add `app.on('web-contents-created', …)` with a `will-navigate` handler that `preventDefault()`s everything except the local `file://` game page, and a `setWindowOpenHandler` returning `{action:'deny'}`. ~15 lines, no behaviour change for legitimate play. | WS-B |
+| SEC-04 | Medium | `main.js:92` | **`file://` protocol instead of a custom protocol** (checklist #18). `mainWindow.loadFile(...)` serves the game from `file://`. Per the Electron docs, `file://` pages "have unilateral access to every file on your machine", so an XSS (SEC-01) can be escalated to reading local files. The `grantFileProtocolExtraPrivileges` fuse is also at its default **Enabled** (see SEC-05). | Serve the game from a custom protocol via `protocol.handle` (e.g. `app://`) limited to the `app/` directory, or at minimum disable the `grantFileProtocolExtraPrivileges` fuse at packaging time. | WS-B / Phase Q |
+| SEC-05 | Medium | `package.json:10` (`pack:win32`), `main.js` (no fuse step) | **Production fuses not flipped** (checklist #19). No `@electron/fuses` step exists anywhere in the repo. Defaults (verified against the Electron fuses doc, fetched 2026-12-04): `runAsNode` **Enabled**, `nodeOptions` **Enabled**, `nodeCliInspect` **Enabled** — so a local script that can launch the binary with `ELECTRON_RUN_AS_NODE=1`, `NODE_OPTIONS`, or `--inspect` gets a Node/inspector process with the user's privileges. Precondition is local execution; this is a living-off-the-land hardening gap, not a remote hole. (`cookieEncryption` default Disabled is N/A — the game stores no cookies; `onlyLoadAppFromAsar`/`embeddedAsarIntegrityValidation` are moot without asar, see SEC-08.) | At packaging time, flip `RunAsNode`, `EnableNodeOptionsEnvironmentVariable`, `EnableNodeCliInspectArguments` and `GrantFileProtocolExtraPrivileges` off (and `EnableEmbeddedAsarIntegrityValidation` on once asar is enabled) with `@electron/fuses`, and verify with `npx @electron/fuses read`. | Phase Q (packaging) |
+| SEC-06 | Medium | `app/index.html:1733` | **PP-26 — `window.__game` ships in the production build.** No production/test build flag exists; there is no build step at all (`app/index.html` is shipped as-is, see SEC-08). The hook exposes the live game state and full control: `G`, `save` (the live `saveData` object), `winGame()`, `gameOver()`, `unlockAch()`, `setBinding()`, `startGameAtWorld()`, `hurtPlayer()`, `persist()`, `loadSave()`, `platforms`, `enemies`, `penguin`, `renderer`, `camera`. Anyone who can run JS in the renderer can grant wins/achievements and rewrite saves. **Honest scope:** this is a local cheat surface, NOT a remote exploit — `devTools: false` (`main.js:85`), no menu, no IPC, sandboxed renderer with no Node access. The only in-app way to execute renderer JS is the SEC-01 injection or launching the binary with a CDP port (local user action; the test drivers do exactly this). Tests depend on it (`tests/harness.js:309-310` requires `__game`; `tests/test-pp10.js:70,78` calls `winGame()` directly), so the fix must keep a test-build path. | Add a build flag (e.g. `PP_TEST_BUILD=1` env at packaging, or a `window.__PP_TEST__` gate stripped by a pack-time transform) so the shipped build omits `__game` while test builds keep it. Do not just delete it — the regression suite needs it. | WS-B (PP-26) |
+| SEC-07 | Low | `main.js` (handler absent) | **No permission-request handler** (checklist #5). The docs state Electron **auto-approves all permission requests by default** unless a handler is set. No permission-requesting API is used anywhere (`getUserMedia`/`geolocation`/`Notification`/`requestPermission`: zero hits in `main.js` + `app/index.html`), so nothing can be requested today; this is defense-in-depth for a future/compromised renderer. | Add `session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(false))` after `app.whenReady()`. One line, zero behaviour change today. | WS-B |
+| SEC-08 | Low | `package.json:10` (`pack:win32`); `.gitignore` | **Pack script ships test/dev artefacts and uses no asar.** Verified against the installed electron-packager 17.1.2 source: `prune` defaults to `true` (`src/platform.js:19-21`, `src/cli.js:34`), so devDependencies are pruned — good. But `DEFAULT_IGNORES` (`src/copy-filter.js:10-16`) exclude only `package-lock.json`, `.git`, `node_modules/.bin`, `.o/.obj` and junk files; the pack script adds no `--ignore`. So a naive `npm run pack:win32` copies `tests/` (harness + drivers that document exactly how to drive `__game`), `docs/`, `AUDIT_*.md`, `VERIFICATION.md`, `STATUS.md`, `scripts/`, the root web-demo `index.html` + duplicate `assets/three.min.js` into `resources/app`. And `asar` defaults to `false` (`src/common.js:41-52`), so the shipped game source is plain editable files — a user or local process can edit `app/index.html` and the game runs the modified code, which also makes SEC-06 unstrippable by packaging alone. **Not verified by an actual pack run** (not this workstream's scope; WS-Q owns packaging) — confirm on the first real `dist/` listing. | Add `--asar --ignore="^(/(tests|docs|scripts|assets)|/(index\\.html|AUDIT_.*|VERIFICATION\\.md|STATUS\\.md|README\\.md|THIRD_PARTY_NOTICES\\.md|\\.gitignore))"` (or equivalent) to `pack:win32`, and verify the `dist/` contents on the first packaging run. | Phase Q (packaging) |
+| SEC-09 | Low | `package.json:3`, `package-lock.json` | **Electron one patch behind latest.** Pinned `^45.5.0`, installed `45.5.0` (2026-11-24, Chromium 156.0.8078.109, Node 24.22.3). Latest stable in the 45 line is **45.6.1** (2026-12-03, Chromium 156.0.8078.129). 45.x is supported until 2027-04-27. No known advisories found for 45.5.0 (Vulert lists 45.5.0 as unaffected; the Oct-2026 Electron GHSA batch — e.g. GHSA-2P8C-GR87-2676, GHSA-3QXV-5XGR-Q7W9, GHSA-997Q-GVVC-JWMX, GHSA-X562-297C-G43G — affects pre-45.0.0-alpha / early-45 ranges and is fixed before 45.5.0). The `^` range means a fresh install already resolves to 45.6.x; the lockfile pins 45.5.0. | Bump to `45.6.1` (or latest 45.x at release time), re-run the full suite + a live Electron win, then re-pin the lockfile. Do not jump major versions without the breaking-changes review. | WS-B / coordinator at release time |
+| SEC-10 | Low | `app/assets/three.min.js`, `assets/three.min.js` | **Three.js r186 is one minor behind latest (r187, 2026-10-30) and the bundle includes unused addons.** `Wd="186"` confirmed in the minified source; both copies are byte-identical (md5 `64991b18d67d8173ca63b69723a61016`, 865,452 bytes). Known three.js CVEs predate r186 by years (CVE-2020-28496 ReDoS fixed in 0.125.0; CVE-2022-0177 was rejected and in any case fixed in 0.137.0); no advisories found for r186. The bundle also ships addons the game never uses (`OrbitControls`, `GLTFLoader`, `EffectComposer`, `RoomEnvironment`, `CSS2DRenderer`, …) — dead code in the shipped file. THIRD_PARTY_NOTICES.md is accurate except for one detail: it says the MIT licence is in "the license header inside `three.min.js`" — there is no header comment (file starts with the minified IIFE); the licence lives in a `/*! Bundled license information … SPDX-License-Identifier: MIT */` trailer at the end of the file. | Rebuild from three r187 (or latest) at release time and re-run the suite; prefer a bundle with only the modules used, or accept the dead code and note it. Fix the one inaccurate sentence in THIRD_PARTY_NOTICES.md (licence is in the file trailer, not a header). | WS-B (docs fix) |
+
+## Electron security checklist (official tutorial, fetched 2026-12-04)
+
+10 compliant · 3 N/A · 6 non-compliant · 1 partial. Evidence is `main.js` unless noted.
+
+| # | Recommendation | Verdict | Evidence |
+|---|----------------|---------|----------|
+| 1 | Only load secure content | ✅ Compliant | `main.js:92` `loadFile(app/index.html)` only; zero `http://`/`https://` strings in `app/index.html` (grep count 0); no CDN, analytics or telemetry |
+| 2 | Do not enable Node integration for remote content | ✅ Compliant | `main.js:82` `nodeIntegration: false`; no remote content exists at all |
+| 3 | Enable context isolation | ✅ Compliant | `main.js:83` `contextIsolation: true` |
+| 4 | Enable process sandboxing | ✅ Compliant | `main.js:84` `sandbox: true` |
+| 5 | `ses.setPermissionRequestHandler()` for sessions loading remote content | ❌ Non-compliant | No handler anywhere; docs: Electron auto-approves by default. No permission APIs used today, so impact is Low (SEC-07) |
+| 6 | Do not disable `webSecurity` | ✅ Compliant | Not set anywhere → default `true` |
+| 7 | Define a Content Security Policy | ❌ Non-compliant | No meta tag in `app/index.html` head (:1-8); no header injection in `main.js` (SEC-02) |
+| 8 | Do not enable `allowRunningInsecureContent` | ✅ Compliant | Not set → default `false` |
+| 9 | Do not enable experimental features | ✅ Compliant | `experimentalFeatures` never set |
+| 10 | Do not use `enableBlinkFeatures` | ✅ Compliant | Never set |
+| 11 | `<webview>`: do not use `allowpopups` | N/A | No `<webview>` anywhere |
+| 12 | `<webview>`: verify options before creation | N/A | No webviews; no `will-attach-webview` handler needed |
+| 13 | Disable or limit navigation | ❌ Non-compliant | No `will-navigate` handler; no navigation triggers in code today (SEC-03) |
+| 14 | Disable or limit creation of new windows | ❌ Non-compliant | No `setWindowOpenHandler`; no `window.open` calls today (SEC-03) |
+| 15 | Do not use `shell.openExternal` with untrusted content | ✅ Compliant | `shell` never imported or used in `main.js` or the renderer |
+| 16 | Use a current version of Electron | ⚠️ Partial | 45.5.0, current major, supported to 2027-04-27, but 45.6.1 shipped 2026-12-03 (SEC-09) |
+| 17 | Validate the `sender` of all IPC messages | N/A | No IPC at all: no `ipcMain`/`ipcRenderer`/`preload`/`contextBridge` anywhere |
+| 18 | Avoid `file://`, prefer custom protocols | ❌ Non-compliant | `main.js:92` `loadFile` → `file://` origin (SEC-04) |
+| 19 | Check which fuses you can change | ❌ Non-compliant | No fuse flipping; `runAsNode`/`nodeOptions`/`nodeCliInspect` at default Enabled (SEC-05) |
+| 20 | Do not expose Electron APIs to untrusted web content | ✅ Compliant | No preload, no `contextBridge`, no IPC; the only renderer global is first-party `window.__game` (game state, not Electron APIs) |
+
+Other main-process hardening observed (not in the 20, all good): single-instance
+lock (`main.js:26-38`), `Menu.setApplicationMenu(null)` + `autoHideMenuBar`
+(`main.js:88-89`), `devTools: false` (`main.js:85`), GPU diagnostics logged only
+to stdout. Environment-controlled test hooks are local-only and off by default:
+`PP_SOFTWARE_RENDERING`/`PP_COMPAT_MODE` (`main.js:17-23`, appends
+`enable-unsafe-swiftshader` only when opted in) and `PP_TEST_USER_DATA`
+(`main.js:30-32`, redirects the profile dir for tests). `PP_WIDTH`/`PP_HEIGHT`
+(`main.js:76-77`) only size the window. None of these is reachable from the game
+or from any remote party.
+
+## Dependency table
+
+| Dependency | Version (declared → installed) | Role | Licence | Advisory status (checked 2026-12-04) |
+|------------|-------------------------------|------|---------|----------------------------------------|
+| `electron` | `^45.5.0` → **45.5.0** | Production runtime (only prod dep) | MIT | No known advisories for 45.5.0 found (Vulert: unaffected). One patch behind latest 45.6.1 (SEC-09). Chromium 156.0.8078.109, Node 24.22.3 |
+| `three` (bundled file, not an npm dep) | **r186** (`Wd="186"`, md5 `64991b18…`, 865,452 B) | 3D rendering, local file `app/assets/three.min.js` + identical `assets/three.min.js` | MIT (SPDX trailer at end of file; `THIRD_PARTY_NOTICES.md` slightly misstates its location — SEC-10) | No advisories for r186 found; known three CVEs fixed in ≤0.137.0. One minor behind r187. Provenance: `scripts/sync-web-demo.js` (PP-09) keeps the two copies in sync; the file was **not** line-audited (minified vendor bundle) |
+| `electron-packager` | `^17.1.2` → **17.1.2** | devDependency only (packaging tool, pruned from the shipped app) | BSD-2-Clause | No known vulnerabilities in 17.1.2 (Vulert/Snyk: unaffected). **Deprecated on npm** — registry message says use `@electron/packager` (≥18, latest 20.3.1). Dev-only, so this is hygiene, not a shipped risk. Only known historical advisory is CVE-2016-10534 (low, ≤7.0.0) |
+| Transitive (lockfile) | 164 packages, `package-lock.json` v3 | Build/dev only | — | **Not individually reviewed: `npm audit` could not run** — the sandbox registry policy returns `403 policy_denied` on `POST /-/npm/v1/security/audits/quick` (attempted 2026-12-04, both `--omit=dev` and full). Integrity hashes are present in the lockfile (spot-checked: `electron` entry has an `integrity` hash). Re-run `npm audit` outside this sandbox before release. |
+
+## Runtime network behaviour — VERIFICATION.md claim check
+
+**Claim (VERIFICATION.md:30,149):** "exactly 2 `file://` requests, both 200 —
+zero external hosts", observed with a CDP driver (`driver/route-v3.mjs`,
+285 s winning run, 20/20 fish).
+
+**Source-level corroboration (this workstream):** the claim is exactly what
+the code predicts. `app/index.html` contains **zero** occurrences of `http`
+(grep count 0), no `fetch`/`XMLHttpRequest`/`WebSocket`/`EventSource`, no
+`navigator.sendBeacon`, no `<a>`/`<link>` to remote targets, no
+`window.open`, no `location` navigation, no `shell.openExternal`, no IPC.
+The only subresource is the local `<script src="assets/three.min.js">`
+(:196) plus the inline game script (:197) and a `data:,` favicon (:7).
+So a cold load is precisely 2 `file://` requests: `index.html` itself and
+`three.min.js` — matching the CDP observation. `main.js` performs no network
+calls (it only logs the local save path and GPU diagnostics to stdout).
+
+**Caveat (do not overstate):** the CDP driver scripts (`driver/route-v3.mjs`,
+`cdp.mjs`) are **not in this repo** — `VERIFICATION.md:14` references a
+`driver/` directory that does not exist in this worktree, and the test logs
+under `tests/logs/` contain no network capture. I did **not** re-run the CDP
+observation in this workstream, so the "2 requests, 200, zero external
+hosts" figure is corroborated by code inspection but not independently
+re-measured here. Nothing in the code can fetch remotely: there is no code
+path — not even a dormant one — that could access the network at runtime.
+The only network-adjacent behaviour in the repo is build-time: `npm audit`
+(registry) and electron-packager downloading the Electron binary at pack time.
+
+## Secrets, personal data, and saved-data handling
+
+- **Secrets/credentials:** none found. Repo-wide grep for
+  `api[_-]?key|secret|password|token|bearer|private[_-]?key|BEGIN … PRIVATE
+  KEY|ghp_|AKIA…` (excluding `node_modules` and the lockfile) returned zero
+  hits. No `.env`, no credentials files, no tokens in code, docs or tests.
+- **Personal data:** only the author's name/handle `Pavithran-R-A`
+  (`package.json` author field, `THIRD_PARTY_NOTICES.md`). No player PII is
+  collected: saves are local-only game progress (`localStorage` key
+  `penguinPeaksSaveV1`, stored under the app's `userData` folder on desktop),
+  no account, no analytics, no telemetry. The settings panel honestly states
+  this (`app/index.html:974`).
+- **Saved-data validation (PP-25 surface):** `loadSave()` (:778-823) validates
+  well everywhere except bindings — see SEC-01. Numbers are type-checked,
+  finite-checked and clamped (`bestZone` 0..8, counters ≥0, `bestTime` ≥0,
+  `unlockedWorld` 1..3); `ach` only accepts `===true` flags and is only read
+  against hardcoded achievement definitions, so arbitrary keys are inert;
+  malformed JSON shows a visible error instead of silently wiping progress
+  and sets `G.saveError`. `persist()` reports write failures visibly too.
+  A corrupt/hand-edited save can therefore inflate progress numbers only
+  within the clamped ranges (e.g. `bestZone` maxes at 8/world) — a local
+  cheat, not a security issue — except for the bindings string path, which
+  is code execution, not number inflation.
+
+## `window.__game` — what it can mutate
+
+`app/index.html:1733` exposes, unconditionally, in every build:
+
+- **Live mutable state:** `G` (entire game state object), `save` (live
+  `saveData`), `settings` (live settings object), `keys`, `platforms`,
+  `enemies`, `fishes`, `checkpoints`, `penguin`, `camera`, `renderer`.
+- **Game-flow control:** `winGame()`, `gameOver()`, `startGame()`,
+  `resetGame()`, `startGameAtWorld(n)`, `hurtPlayer()`, `unlockAch(id)`,
+  `openPanel()`/`closePanels()`, `showTeach()`, `setBinding()`,
+  `applySettings()`, `loadSave()`, `persist()`, `pollGamepad()`,
+  `musicTick()`, `spawnBurst()`, `platformAt()`, plus input internals
+  (`_input`, `clearAllInput`, `handleFocusLoss`, `clearTransientInput`,
+  `clearQueuedActions`) and read-only getters (`slideHeld`, `toneCalls`,
+  `shake`, `rebinding`, `gamepadActive`, `achQueueLen`).
+- **Assessment:** full local cheat/debug control. It is **not** a remote
+  exploit: there is no remote party, no IPC, and the sandboxed renderer has
+  no Node access, so the worst case is a local user granting themselves
+  wins/achievements — the same thing editing the localStorage save already
+  allows. It must still be compiled out of production (PP-26, SEC-06)
+  because it is the documented production/test boundary, it trivialises
+  any future competitive records (speedrun times, medals), and it is the
+  first thing the shipped test files teach a reader to use (SEC-08).
+
+## Production vs test build boundaries
+
+- **No production/test flag exists.** There is no build step, no bundler,
+  no `NODE_ENV` check, no pack-time transform: the shipped
+  `app/index.html` is the same file the tests execute. `__game` is present
+  in every build (SEC-06).
+- Test-only hooks are environment-gated and off by default, but they are
+  **not** compiled out either: `PP_TEST_USER_DATA` (`main.js:30-32`) and
+  `PP_SOFTWARE_RENDERING`/`PP_COMPAT_MODE` (`main.js:17-23`) are honoured
+  by the shipped binary whenever the launching environment sets them. A
+  local user can already do equivalent things by launching the binary, so
+  this is noted, not scored — but a hardened release build should ignore
+  test env vars unless built as a test build.
+- `devTools: false` (`main.js:85`) is set in all builds, and the pack
+  script (`package.json:10`) passes no `--remote-debugging-port` or
+  debug flags. The CDP-based test drivers launch the app themselves with
+  debugging enabled; that is a test-launch property, not a shipped one.
+- No CI pipeline exists in the repo (no GitHub Actions), so there is no
+  automated gate that would catch a debug hook or a vulnerable dependency
+  slipping into a release candidate.
+
+## Limitations of this audit
+
+1. `npm audit` is blocked by the sandbox registry policy (`403
+   policy_denied` on the audit endpoint) — transitive dev-dependency
+   advisories were not checked; re-run outside this sandbox before release.
+2. The CDP network observation was corroborated from source, not re-run
+   (driver scripts not in repo — see above).
+3. `three.min.js` was version/licence/hash-verified, not line-audited
+   (minified vendor code; reviewed via version, provenance and advisory
+   sources instead, per mission §4).
+4. No Windows execution was performed in this workstream; fuse states and
+   packaged-app contents are as documented/defaulted, to be confirmed on
+   the first real `dist/` listing (WS-Q).
+5. Advisory checks are as of 2026-12-04 from public sources (Vulert,
+   Snyk, endoflife.date, Electron release notes, GitHub Advisory Database
+   entries surfaced via search). Re-check at release time; Electron ships
+   a new patch roughly weekly.
+
+## What must happen before the §24 security gate passes
+
+1. SEC-01 fixed by WS-B (PP-25) and re-verified with a regression test
+   that loads a save containing a crafted binding and asserts no script
+   execution (e.g. `onerror` handler never fires, label renders as text).
+2. SEC-06 fixed by WS-B (PP-26): production builds omit `__game`; test
+   builds keep it; verify by grepping the packaged `app/index.html`.
+3. SEC-02/03/04/05/07 addressed (CSP + navigation/window guards +
+   permission handler + custom protocol or fuse flips) — or explicitly
+   deferred with a recorded owner decision and a re-check date.
+4. `npm audit` re-run clean outside this sandbox; Electron bumped to the
+   latest 45.x patch with the suite green.
+5. First `dist/` listing verified: asar on, `tests/`/`docs/`/`scripts/`
+   excluded, fuses read back as flipped.
