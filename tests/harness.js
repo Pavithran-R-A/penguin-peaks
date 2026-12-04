@@ -280,12 +280,21 @@ function loadGame(opts = {}) {
   sandbox.innerHeight = opts.height || 720;
   sandbox.devicePixelRatio = 1;
   sandbox.console = console;
+  // PP-18: tests may inject a fake AudioContext to observe the mixer
+  // gains (wind loop) — pass { audioContext: FakeAC } to loadGame().
+  if (opts.audioContext) sandbox.AudioContext = opts.audioContext;
   sandbox.setTimeout = setTimeout;
   sandbox.clearTimeout = clearTimeout;
   sandbox.setInterval = setInterval;
   sandbox.clearInterval = clearInterval;
   sandbox.performance = { now: () => fakeNow };
   sandbox.THREE = makeThree(frameDtRef);
+  /* PP-26/SEC-06: the game exposes window.__game only when the test
+     flag is set. The harness sets it by default (every existing test
+     depends on the hook); pass {testBuild:false} to prove a production
+     load exposes nothing, with {requireGame:false} so loadGame() does
+     not throw when the hook is absent. */
+  sandbox.__PP_TEST_BUILD__ = opts.testBuild !== false;
   // The renderer stub needs a real stub element as domElement.
   const rendererDom = makeEl('canvas');
   const OrigRenderer = sandbox.THREE.WebGLRenderer;
@@ -307,7 +316,7 @@ function loadGame(opts = {}) {
   vm.runInContext('Math.random = __seedRandom;', sandbox);
   vm.runInContext(script, sandbox, { filename: file });
   const game = sandbox.__game;
-  if (!game || !game.G) throw new Error('game did not expose window.__game in ' + file);
+  if (opts.requireGame !== false && (!game || !game.G)) throw new Error('game did not expose window.__game in ' + file);
 
   function frame(realDtSec) {
     frameDtRef.value = realDtSec;

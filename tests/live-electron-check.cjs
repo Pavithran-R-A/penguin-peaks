@@ -103,6 +103,10 @@ async function launchElectron(w, h) {
   await cdp.send('Page.enable');
   await cdp.send('Runtime.enable');
   await cdp.send('Log.enable');
+  /* PP-26: window.__game is test-build only — set the flag before the
+     game script runs, then reload so it takes effect. */
+  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__PP_TEST_BUILD__=true;' });
+  await cdp.send('Page.reload', { ignoreCache: true });
   await sleep(2000); // first frames + game init
   return { child, cdp };
 }
