@@ -1,0 +1,586 @@
+{
+  "mode": "a",
+  "collect24": false,
+  "display": ":110",
+  "port": 9250,
+  "attempts": [
+    {
+      "attempt": 1,
+      "legs": [
+        {
+          "leg": "W1 spawn fish W (-5,4)",
+          "ok": true,
+          "note": "arrived",
+          "fish": "0->1",
+          "hearts": "3->3",
+          "pos": [
+            -5.34,
+            0,
+            4.03
+          ],
+          "state": "playing",
+          "speed": 7.2,
+          "vx": -7.2,
+          "vz": 0,
+          "crabs": [
+            [
+              2.71,
+              -32
+            ],
+            [
+              -4,
+              -58.96
+            ],
+            [
+              3.39,
+              -75
+            ],
+            [
+              -3.1,
+              -117
+            ]
+          ]
+        },
+        {
+          "leg": "W1 spawn fish E (5,0)",
+          "ok": true,
+          "note": "arrived",
+          "fish": "1->2",
+          "hearts": "3->3",
+          "pos": [
+            5.69,
+            0,
+            -0.21
+          ],
+          "state": "playing",
+          "speed": 7.2,
+          "vx": 7.2,
+          "vz": 0,
+          "crabs": [
+            [
+              -2.07,
+              -32
+            ],
+            [
+              -4,
+              -60.61
+            ],
+            [
+              -2.01,
+              -75
+            ],
+            [
+              -2.16,
+              -117
+            ]
+          ]
+        },
+        {
+          "leg": "W1 recenter (0,2)",
+          "ok": true,
+          "note": "arrived",
+          "fish": "2->2",
+          "hearts": "3->3",
+          "pos": [
+            1.02,
+            0,
+            2
+          ],
+          "state": "playing",
+          "speed": 7.2,
+          "vx": -7.2,
+          "vz": 0,
+          "crabs": [
+            [
+              1.66,
+              -32
+            ],
+            [
+              -4,
+              -61.39
+            ],
+            [
+              2.59,
+              -75
+            ],
+            [
+              -3.14,
+              -117
+            ]
+          ]
+        },
+        {
+          "leg": "W1 spawn fish N (0,-4) fly-by",
+          "ok": true,
+          "note": "arrived",
+          "fish": "2->2",
+          "hearts": "3->3",
+          "pos": [
+            0.84,
+            0,
+            -3.46
+          ],
+          "state": "playing",
+          "speed": 7.2,
+          "vx": 5.09,
+          "vz": -5.09,
+          "crabs": [
+            [
+              2.59,
+              -32
+            ],
+            [
+              -4,
+              -60.51
+            ],
+            [
+              0.99,
+              -75
+            ],
+            [
+              3.85,
+              -117
+            ]
+          ]
+        },
+        {
+          "leg": "W1 jump to (0,-9.5):stage",
+          "ok": true,
+          "note": "arrived",
+          "fish": "2->3",
+          "hearts": "3->3",
+          "pos": [
+            0.13,
+            0,
+            -4.04
+          ],
+          "state": "playing",
+          "speed": 5.97,
+          "vx": -5.95,
+          "vz": 0.52,
+          "crabs": [
+            [
+              -0.65,
+              -32
+            ],
+            [
+              -4,
+              -59.27
+            ],
+            [
+              -3.01,
+              -75
+            ],
+            [
+              1.23,
+              -117
+            ]
+          ]
+        },
+        {
+          "leg": "W1 jump to (0,-9.5)",
+          "ok": true,
+          "note": "landed apex=+1.98",
+          "fish": "2->4",
+          "hearts": "3->3",
+          "pos": [
+            -0.04,
+            0,
+            -10.41
+          ],
+          "state": "playing",
+          "speed": 7.01,
+          "vx": 0,
+          "vz": 7.01,
+          "crabs": [
+            [
+              -2.87,
+              -32
+            ],
+            [
+              -4,
+              -58.73
+            ],
+            [
+              0.45,
+              -75
+            ],
+            [
+              -3.41,
+              -117
+            ]
+          ],
+          "apex": 1.98,
+          "mode": "single"
+        },
+        {
+          "leg": "W1 jump to (-3.5,-17):stage",
+          "ok": true,
+          "note": "arrived",
+          "fish": "4->4",
+          "hearts": "3->3",
+          "pos": [
+            -0.04,
+            0,
+            -10.41
+          ],
+          "state": "playing",
+          "speed": 7.01,
+          "vx": 0,
+          "vz": 7.01,
+          "crabs": [
+            [
+              -2.87,
+              -32
+            ],
+            [
+              -4,
+              -58.73
+            ],
+            [
+              0.45,
+              -75
+            ],
+            [
+              -3.41,
+              -117
+            ]
+          ]
+        },
+        {
+          "leg": "W1 jump to (-3.5,-17)",
+          "ok": false,
+          "note": "fell after jump",
+          "fish": "4->4",
+          "hearts": "3->2",
+          "pos": [
+            0,
+            0,
+            -0.27
+          ],
+          "state": "playing",
+          "speed": 7.2,
+          "vx": 0,
+          "vz": -7.2,
+          "crabs": [
+            [
+              3.09,
+              -32
+            ],
+            [
+              -4,
+              -61.01
+            ],
+            [
+              0.33,
+              -75
+            ],
+            [
+              3.2,
+              -117
+            ]
+          ]
+        }
+      ],
+      "title": "Penguin Peaks — 3D Platformer",
+      "startClicked": {
+        "ok": true,
+        "btn": {
+          "x": 312.5,
+          "y": 361.59375,
+          "disabled": false,
+          "visible": true,
+          "text": "▶ Start Adventure"
+        }
+      },
+      "stateAfterStart": "playing",
+      "wallSeconds": 8.8,
+      "gameTimeRate": 1.258,
+      "result": {
+        "ok": false,
+        "won": false,
+        "fish": 4,
+        "hearts": 2,
+        "time": 11.07,
+        "state": "playing",
+        "fail": "leg failed: W1 jump to (-3.5,-17) — fell after jump",
+        "micro": {
+          "singleJumpApex": 1.98,
+          "singleJumpTheory": "2.12"
+        }
+      },
+      "micro": {
+        "singleJumpApex": 1.98,
+        "singleJumpTheory": "2.12"
+      },
+      "finalState": {
+        "state": "playing",
+        "pos": [
+          0,
+          0,
+          -0.27
+        ],
+        "fish": 4,
+        "hearts": 2,
+        "time": 11.07
+      },
+      "errors": [],
+      "pass": false
+    },
+    {
+      "attempt": 2,
+      "legs": [
+        {
+          "leg": "W1 spawn fish W (-5,4)",
+          "ok": true,
+          "note": "arrived",
+          "fish": "0->1",
+          "hearts": "3->3",
+          "pos": [
+            -5,
+            0,
+            5.1
+          ],
+          "state": "playing",
+          "speed": 7.19,
+          "vx": 5.08,
+          "vz": -5.08,
+          "crabs": [
+            [
+              2.82,
+              -32
+            ],
+            [
+              -4,
+              -58.74
+            ],
+            [
+              -0.42,
+              -75
+            ],
+            [
+              1.31,
+              -117
+            ]
+          ]
+        },
+        {
+          "leg": "W1 spawn fish E (5,0)",
+          "ok": true,
+          "note": "arrived",
+          "fish": "1->2",
+          "hearts": "3->3",
+          "pos": [
+            3.81,
+            0,
+            -0.16
+          ],
+          "state": "playing",
+          "speed": 7.2,
+          "vx": -5.09,
+          "vz": -5.09,
+          "crabs": [
+            [
+              -2.46,
+              -32
+            ],
+            [
+              -4,
+              -59.76
+            ],
+            [
+              -3.4,
+              -75
+            ],
+            [
+              3.01,
+              -117
+            ]
+          ]
+        },
+        {
+          "leg": "W1 recenter (0,2)",
+          "ok": true,
+          "note": "arrived",
+          "fish": "2->2",
+          "hearts": "3->3",
+          "pos": [
+            0.84,
+            0,
+            2.51
+          ],
+          "state": "playing",
+          "speed": 7.2,
+          "vx": -5.09,
+          "vz": 5.09,
+          "crabs": [
+            [
+              -3.15,
+              -32
+            ],
+            [
+              -4,
+              -58.93
+            ],
+            [
+              -1.61,
+              -75
+            ],
+            [
+              3.61,
+              -117
+            ]
+          ]
+        },
+        {
+          "leg": "W1 spawn fish N (0,-4) fly-by",
+          "ok": true,
+          "note": "arrived",
+          "fish": "2->2",
+          "hearts": "3->3",
+          "pos": [
+            -0.85,
+            0,
+            -2.28
+          ],
+          "state": "playing",
+          "speed": 7.2,
+          "vx": -5.09,
+          "vz": -5.09,
+          "crabs": [
+            [
+              0.35,
+              -32
+            ],
+            [
+              -4,
+              -58.77
+            ],
+            [
+              3.28,
+              -75
+            ],
+            [
+              -3.07,
+              -117
+            ]
+          ]
+        },
+        {
+          "leg": "W1 jump to (0,-9.5):stage",
+          "ok": true,
+          "note": "arrived",
+          "fish": "2->2",
+          "hearts": "3->3",
+          "pos": [
+            -0.85,
+            0,
+            -2.28
+          ],
+          "state": "playing",
+          "speed": 7.2,
+          "vx": -5.09,
+          "vz": -5.09,
+          "crabs": [
+            [
+              0.35,
+              -32
+            ],
+            [
+              -4,
+              -58.77
+            ],
+            [
+              3.28,
+              -75
+            ],
+            [
+              -3.07,
+              -117
+            ]
+          ]
+        },
+        {
+          "leg": "W1 jump to (0,-9.5)",
+          "ok": false,
+          "note": "fell after jump",
+          "fish": "2->4",
+          "hearts": "3->2",
+          "pos": [
+            0,
+            0,
+            2.09
+          ],
+          "state": "playing",
+          "speed": 3.7,
+          "vx": 0,
+          "vz": 3.7,
+          "crabs": [
+            [
+              -1.98,
+              -32
+            ],
+            [
+              -4,
+              -61.33
+            ],
+            [
+              -1.73,
+              -75
+            ],
+            [
+              1.82,
+              -117
+            ]
+          ]
+        }
+      ],
+      "title": "Penguin Peaks — 3D Platformer",
+      "startClicked": {
+        "ok": true,
+        "btn": {
+          "x": 312.5,
+          "y": 361.59375,
+          "disabled": false,
+          "visible": true,
+          "text": "▶ Start Adventure"
+        }
+      },
+      "stateAfterStart": "playing",
+      "wallSeconds": 15.4,
+      "gameTimeRate": 1.145,
+      "result": {
+        "ok": false,
+        "won": false,
+        "fish": 4,
+        "hearts": 2,
+        "time": 17.63,
+        "state": "playing",
+        "fail": "leg failed: W1 jump to (0,-9.5) — fell after jump",
+        "micro": {
+          "singleJumpTheory": "2.12"
+        }
+      },
+      "micro": {
+        "singleJumpTheory": "2.12"
+      },
+      "finalState": {
+        "state": "playing",
+        "pos": [
+          0,
+          0,
+          2.09
+        ],
+        "fish": 4,
+        "hearts": 2,
+        "time": 17.63
+      },
+      "errors": [],
+      "pass": false
+    }
+  ],
+  "errors": [],
+  "pass": false,
+  "won": false,
+  "generatedAt": "2026-12-04T18:34:59.320Z"
+}

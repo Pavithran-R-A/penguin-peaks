@@ -1,0 +1,671 @@
+{
+  "mode": "jump17",
+  "display": ":111",
+  "port": 9251,
+  "releaseLead": 1.5,
+  "attempts": [
+    {
+      "attempt": 1,
+      "legs": [
+        {
+          "leg": "W1 recenter (0,2):coast-stop",
+          "ok": true,
+          "note": "stopped at (0,2)",
+          "pos": [
+            0,
+            0,
+            2
+          ],
+          "fish": 0,
+          "hearts": 3,
+          "state": "playing"
+        },
+        {
+          "leg": "W1 recenter (0,2)",
+          "ok": true,
+          "note": "coast-stopped",
+          "fish": "0->0",
+          "hearts": "3->3",
+          "pos": [
+            0,
+            0,
+            2
+          ],
+          "state": "playing",
+          "speed": 0,
+          "vx": 0,
+          "vz": 0,
+          "crabs": [
+            [
+              3.18,
+              -32
+            ],
+            [
+              -4,
+              -59.46
+            ],
+            [
+              2.9,
+              -75
+            ],
+            [
+              -3.42,
+              -117
+            ]
+          ]
+        },
+        {
+          "leg": "W1 spawn fish N (0,-4) fly-by",
+          "ok": true,
+          "note": "arrived",
+          "fish": "0->1",
+          "hearts": "3->3",
+          "pos": [
+            0,
+            0,
+            -3.07
+          ],
+          "state": "playing",
+          "speed": 7.2,
+          "vx": 0,
+          "vz": -7.2,
+          "crabs": [
+            [
+              1.75,
+              -32
+            ],
+            [
+              -4,
+              -60.65
+            ],
+            [
+              -1.01,
+              -75
+            ],
+            [
+              -2.42,
+              -117
+            ]
+          ]
+        },
+        {
+          "leg": "W1 jump to (0,-9.5):stop:runup:coast-stop",
+          "ok": true,
+          "note": "stopped at (0,1.67)",
+          "pos": [
+            0,
+            0,
+            1.67
+          ],
+          "fish": 1,
+          "hearts": 3,
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (0,-9.5):stop:stop#1",
+          "ok": true,
+          "note": "stopped at (0,-2.75) speed=0",
+          "pos": [
+            0,
+            0,
+            -2.75
+          ],
+          "fish": 1,
+          "hearts": 3,
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (0,-9.5)",
+          "ok": true,
+          "note": "landed apex=+1.95",
+          "fish": "1->1",
+          "hearts": "3->3",
+          "pos": [
+            0,
+            0,
+            -8.3
+          ],
+          "state": "playing",
+          "speed": 7.2,
+          "vx": 0,
+          "vz": -7.2,
+          "crabs": [
+            [
+              3.05,
+              -32
+            ],
+            [
+              -4,
+              -58.64
+            ],
+            [
+              -2.28,
+              -75
+            ],
+            [
+              2.03,
+              -117
+            ]
+          ],
+          "apex": 1.95,
+          "mode": "single",
+          "stoppedPos": [
+            0,
+            -2.75
+          ],
+          "stopSpeed": 0,
+          "stopTries": 1,
+          "jumpFired": true,
+          "firePos": [
+            0,
+            0,
+            -2.75
+          ],
+          "fireVy": 0,
+          "runCodes": [
+            "KeyW"
+          ]
+        },
+        {
+          "leg": "W1 jump to (-3.5,-17):stop:stop#1",
+          "ok": false,
+          "note": "stopped at (-1.46,-9.97) speed=0 outside window (windowFn)",
+          "pos": [
+            -1.46,
+            0,
+            -9.97
+          ],
+          "fish": 2,
+          "hearts": 3,
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (-3.5,-17):stop:retreat:coast-stop",
+          "ok": true,
+          "note": "stopped at (0.51,-9.9)",
+          "pos": [
+            0.51,
+            0,
+            -9.9
+          ],
+          "fish": 2,
+          "hearts": 3,
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (-3.5,-17):stop:stop#2",
+          "ok": true,
+          "note": "stopped at (-2.58,-10.92) speed=0",
+          "pos": [
+            -2.58,
+            0,
+            -10.92
+          ],
+          "fish": 2,
+          "hearts": 3,
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (-3.5,-17)",
+          "ok": true,
+          "note": "landed apex=+1.87",
+          "fish": "1->2",
+          "hearts": "3->3",
+          "pos": [
+            -3.91,
+            0.6,
+            -15.61
+          ],
+          "state": "playing",
+          "speed": 7.2,
+          "vx": -5.09,
+          "vz": -5.09,
+          "crabs": [
+            [
+              3.2,
+              -32
+            ],
+            [
+              -4,
+              -59.58
+            ],
+            [
+              -3.4,
+              -75
+            ],
+            [
+              3.27,
+              -117
+            ]
+          ],
+          "apex": 1.87,
+          "mode": "single",
+          "stoppedPos": [
+            -2.58,
+            -10.92
+          ],
+          "stopSpeed": 0,
+          "stopTries": 2,
+          "jumpFired": true,
+          "firePos": [
+            -2.58,
+            0,
+            -10.92
+          ],
+          "fireVy": 0,
+          "runCodes": [
+            "KeyW",
+            "KeyA"
+          ]
+        }
+      ],
+      "freshAttempt": {
+        "clicked": {
+          "ok": true,
+          "btn": {
+            "x": 312.5,
+            "y": 361.59375,
+            "disabled": false,
+            "visible": true,
+            "text": "▶ Start Adventure"
+          }
+        },
+        "state": "playing",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "fish": 0,
+        "hearts": 3
+      },
+      "wallSeconds": 9.2,
+      "finalState": {
+        "state": "playing",
+        "pos": [
+          -3.91,
+          0.6,
+          -15.61
+        ],
+        "fish": 2,
+        "hearts": 3,
+        "time": 10.45
+      },
+      "jump17": {
+        "ok": true,
+        "stoppedPos": [
+          -2.58,
+          -10.92
+        ],
+        "stopSpeed": 0,
+        "stopTries": 2,
+        "jumpFired": true,
+        "firePos": [
+          -2.58,
+          0,
+          -10.92
+        ],
+        "fireVy": 0,
+        "apex": 1.87,
+        "note": "landed apex=+1.87",
+        "pos": [
+          -3.91,
+          0.6,
+          -15.61
+        ]
+      },
+      "jump95": {
+        "ok": true,
+        "stoppedPos": [
+          0,
+          -2.75
+        ],
+        "stopTries": 1,
+        "apex": 1.95,
+        "note": "landed apex=+1.95"
+      },
+      "pass": true,
+      "errors": []
+    },
+    {
+      "attempt": 2,
+      "legs": [
+        {
+          "leg": "W1 recenter (0,2):coast-stop",
+          "ok": true,
+          "note": "stopped at (0,2)",
+          "pos": [
+            0,
+            0,
+            2
+          ],
+          "fish": 0,
+          "hearts": 3,
+          "state": "playing"
+        },
+        {
+          "leg": "W1 recenter (0,2)",
+          "ok": true,
+          "note": "coast-stopped",
+          "fish": "0->0",
+          "hearts": "3->3",
+          "pos": [
+            0,
+            0,
+            2
+          ],
+          "state": "playing",
+          "speed": 0,
+          "vx": 0,
+          "vz": 0,
+          "crabs": [
+            [
+              2.86,
+              -32
+            ],
+            [
+              -4,
+              -58.61
+            ],
+            [
+              0.89,
+              -75
+            ],
+            [
+              -3.96,
+              -117
+            ]
+          ]
+        },
+        {
+          "leg": "W1 spawn fish N (0,-4) fly-by",
+          "ok": true,
+          "note": "arrived",
+          "fish": "0->0",
+          "hearts": "3->3",
+          "pos": [
+            0,
+            0,
+            -2.71
+          ],
+          "state": "playing",
+          "speed": 7.2,
+          "vx": 0,
+          "vz": -7.2,
+          "crabs": [
+            [
+              0.25,
+              -32
+            ],
+            [
+              -4,
+              -59.19
+            ],
+            [
+              3.39,
+              -75
+            ],
+            [
+              -0.24,
+              -117
+            ]
+          ]
+        },
+        {
+          "leg": "W1 jump to (0,-9.5):stop:runup:coast-stop",
+          "ok": true,
+          "note": "stopped at (0,2.75)",
+          "pos": [
+            0,
+            0,
+            2.75
+          ],
+          "fish": 0,
+          "hearts": 3,
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (0,-9.5):stop:stop#1",
+          "ok": true,
+          "note": "stopped at (0,-3.52) speed=0",
+          "pos": [
+            0,
+            0,
+            -3.52
+          ],
+          "fish": 1,
+          "hearts": 3,
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (0,-9.5)",
+          "ok": true,
+          "note": "landed apex=+2.01",
+          "fish": "0->2",
+          "hearts": "3->3",
+          "pos": [
+            0,
+            0,
+            -11.11
+          ],
+          "state": "playing",
+          "speed": 7.2,
+          "vx": 0,
+          "vz": -7.2,
+          "crabs": [
+            [
+              3.16,
+              -32
+            ],
+            [
+              -4,
+              -59.72
+            ],
+            [
+              3.11,
+              -75
+            ],
+            [
+              1.02,
+              -117
+            ]
+          ],
+          "apex": 2.01,
+          "mode": "single",
+          "stoppedPos": [
+            0,
+            -3.52
+          ],
+          "stopSpeed": 0,
+          "stopTries": 1,
+          "jumpFired": true,
+          "firePos": [
+            0,
+            0,
+            -3.52
+          ],
+          "fireVy": 0,
+          "runCodes": [
+            "KeyW"
+          ]
+        },
+        {
+          "leg": "W1 jump to (-3.5,-17):stop:runup:coast-stop",
+          "ok": true,
+          "note": "stopped at (0,-9.14)",
+          "pos": [
+            0,
+            0,
+            -9.14
+          ],
+          "fish": 2,
+          "hearts": 3,
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (-3.5,-17):stop:stop#1",
+          "ok": false,
+          "note": "stopped at (-1.46,-10.6) speed=0 outside window (windowFn)",
+          "pos": [
+            -1.46,
+            0,
+            -10.6
+          ],
+          "fish": 2,
+          "hearts": 3,
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (-3.5,-17):stop:retreat:coast-stop",
+          "ok": true,
+          "note": "stopped at (0.51,-8.63)",
+          "pos": [
+            0.51,
+            0,
+            -8.63
+          ],
+          "fish": 2,
+          "hearts": 3,
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (-3.5,-17):stop:stop#2",
+          "ok": true,
+          "note": "stopped at (-2.39,-11.53) speed=0",
+          "pos": [
+            -2.39,
+            0,
+            -11.53
+          ],
+          "fish": 2,
+          "hearts": 3,
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (-3.5,-17)",
+          "ok": true,
+          "note": "landed apex=+1.89",
+          "fish": "2->2",
+          "hearts": "3->3",
+          "pos": [
+            -3.39,
+            0.6,
+            -15.71
+          ],
+          "state": "playing",
+          "speed": 7.2,
+          "vx": 5.08,
+          "vz": -5.09,
+          "crabs": [
+            [
+              1.99,
+              -32
+            ],
+            [
+              -4,
+              -60.62
+            ],
+            [
+              -0.53,
+              -75
+            ],
+            [
+              -0.79,
+              -117
+            ]
+          ],
+          "apex": 1.89,
+          "mode": "single",
+          "stoppedPos": [
+            -2.39,
+            -11.53
+          ],
+          "stopSpeed": 0,
+          "stopTries": 2,
+          "jumpFired": true,
+          "firePos": [
+            -2.39,
+            0,
+            -11.53
+          ],
+          "fireVy": 0,
+          "runCodes": [
+            "KeyW",
+            "KeyA"
+          ]
+        }
+      ],
+      "freshAttempt": {
+        "clicked": {
+          "ok": true,
+          "btn": {
+            "x": 312.5,
+            "y": 361.59375,
+            "disabled": false,
+            "visible": true,
+            "text": "▶ Start Adventure"
+          }
+        },
+        "state": "playing",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "fish": 0,
+        "hearts": 3
+      },
+      "wallSeconds": 8.7,
+      "finalState": {
+        "state": "playing",
+        "pos": [
+          -3.39,
+          0.6,
+          -15.71
+        ],
+        "fish": 2,
+        "hearts": 3,
+        "time": 10.57
+      },
+      "jump17": {
+        "ok": true,
+        "stoppedPos": [
+          -2.39,
+          -11.53
+        ],
+        "stopSpeed": 0,
+        "stopTries": 2,
+        "jumpFired": true,
+        "firePos": [
+          -2.39,
+          0,
+          -11.53
+        ],
+        "fireVy": 0,
+        "apex": 1.89,
+        "note": "landed apex=+1.89",
+        "pos": [
+          -3.39,
+          0.6,
+          -15.71
+        ]
+      },
+      "jump95": {
+        "ok": true,
+        "stoppedPos": [
+          0,
+          -3.52
+        ],
+        "stopTries": 1,
+        "apex": 2.01,
+        "note": "landed apex=+2.01"
+      },
+      "pass": true,
+      "errors": []
+    }
+  ],
+  "errors": [],
+  "pass": false,
+  "jump17Passes": 2,
+  "generatedAt": "2026-12-04T19:09:45.821Z"
+}

@@ -1,0 +1,31 @@
+{
+  "display": ":110",
+  "port": 9250,
+  "errors": [],
+  "title": "Penguin Peaks — 3D Platformer",
+  "hasGame": true,
+  "raf": {
+    "frames": 12,
+    "fps": 2.4
+  },
+  "startBtn": {
+    "x": 312.5,
+    "y": 361.59375,
+    "visible": true
+  },
+  "stateAfterStart": "playing",
+  "gameTimeRate": 0.669,
+  "gameTimeAdvanced": 6.7,
+  "afterWalk": {
+    "state": "playing",
+    "pos": [
+      0,
+      0,
+      -5.07
+    ],
+    "fish": 2,
+    "hearts": 1,
+    "time": 7.9,
+    "speed": 7.2
+  }
+}
