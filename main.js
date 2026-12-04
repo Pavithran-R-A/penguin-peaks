@@ -63,10 +63,23 @@ function logGpuDiagnostics() {
   });
 }
 
+/* PP-35: the test-driver window size is validated — a garbage
+   PP_WIDTH / PP_HEIGHT (non-numeric, non-positive, absurd) used to
+   reach new BrowserWindow() as NaN and could crash window creation.
+   Now it falls back to the 1280x720 default and clamps to 320..7680.
+   Parsed once at module load; the env cannot change before createWindow. */
+function parseWindowSize(value, fallback) {
+  const n = parseInt(value, 10);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(320, Math.min(7680, n));
+}
+const WINDOW_WIDTH = parseWindowSize(process.env.PP_WIDTH, 1280);
+const WINDOW_HEIGHT = parseWindowSize(process.env.PP_HEIGHT, 720);
+
 function createWindow() {
   // Window size overridable via env for testing (defaults to 1280x720).
-  const width = parseInt(process.env.PP_WIDTH || '1280', 10);
-  const height = parseInt(process.env.PP_HEIGHT || '720', 10);
+  const width = WINDOW_WIDTH;
+  const height = WINDOW_HEIGHT;
   // M2: explicit local save location, logged at startup so a player or
   // tester can find (or back up) the profile. The game itself shows the
   // same location in its Settings panel.
@@ -88,6 +101,14 @@ function createWindow() {
 
   // No application menu at all — this is a game, not a document editor.
   Menu.setApplicationMenu(null);
+
+  // PP-26/SEC-03: the game is local-only — never open a new window or
+  // navigate away from the bundled page (a link or injected markup
+  // must not reach the network or a file:// target).
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  mainWindow.webContents.on('will-navigate', (e) => { e.preventDefault(); });
+  // PP-26/SEC-04 + SEC-07: the game needs no device permissions at all.
+  mainWindow.webContents.session.setPermissionRequestHandler((webContents, permission, callback) => callback(false));
 
   mainWindow.loadFile(path.join(__dirname, 'app', 'index.html'));
 

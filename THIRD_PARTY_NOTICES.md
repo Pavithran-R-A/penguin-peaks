@@ -8,7 +8,7 @@ created for this project, except for the bundled library below.
 - File: `app/assets/three.min.js` and `assets/three.min.js` (same bundled
   file, copied by `scripts/sync-web-demo.js` — see PP-09)
 - Source: https://github.com/mrdoob/three.js
-- License: MIT (see the license header inside `three.min.js`)
+- License: MIT (see the bundled license notice at the end of `three.min.js`)
 - Used for: 3D rendering only. No Three.js example code, models or
   textures are used.
 

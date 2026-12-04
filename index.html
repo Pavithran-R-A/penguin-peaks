@@ -4,6 +4,14 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="color-scheme" content="dark"/>
+<!-- PP-33: Content-Security-Policy (defence in depth; the game loads
+   only local files). 'unsafe-inline' is required because the game JS
+   is inline and the styles are inline — so this does NOT by itself
+   neutralise an injected inline event handler; PP-25's binding
+   allowlist + escaping is the real fix for that vector. A full
+   script-src 'self' needs the game JS moved to an external file first.
+   'self' is included so the bundled three.min.js still loads. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; media-src 'none'"/>
 <link rel="icon" href="data:,"/>
 <title>Penguin Peaks — 3D Platformer</title>
 <style>
@@ -71,6 +79,8 @@
   .achRow.locked .achState{color:#b9aede}
   .medalLine{font-size:14px;margin:5px 0;color:#ffe9c9;line-height:1.45}
   .ghostbtn{background:rgba(255,255,255,.1);color:#ffe9c9;border:1px solid rgba(255,209,102,.55);border-radius:10px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;min-height:44px;margin:10px 4px 0}
+  /* PP-22: gamepad navigation highlight — the button D-pad focus is on. */
+  .pad-focus{outline:3px solid #ffd166 !important;outline-offset:2px;box-shadow:0 0 0 3px rgba(255,209,102,.35)}
   #dashBtn{display:none;width:64px;height:64px;border-radius:50%;font-size:12px;font-weight:800;background:rgba(57,208,196,.85)}
   @media (pointer:coarse){#dashBtn.show{display:block}}
   #slideBtn{display:none;width:64px;height:64px;border-radius:50%;font-size:12px;font-weight:800;background:rgba(255,255,255,.28)}
@@ -88,7 +98,7 @@
 <div id="game"></div>
 
 <div id="hud">
-  <div class="plate" id="hudFish">🐟 <span id="fishCount">0</span> / 20<div id="fishBarWrap"><div id="fishBar"></div></div><div id="hudColl">Collection 0/24 · 0%</div></div>
+  <div class="plate" id="hudFish">🐟 <span id="fishCount">0</span><span id="fishTarget"> / 20 required</span><div id="fishBarWrap"><div id="fishBar"></div></div><div id="hudColl">Collection 0/24 · 0%</div></div>
   <div class="plate" id="hudLevel">LEVEL 1<br><span style="font-size:11px;color:#d6f3ff">Sunset Shallows</span></div>
   <div style="display:flex;gap:8px">
     <div class="plate" id="hudHearts"><span id="hearts">♥♥♥</span></div>
@@ -96,9 +106,9 @@
   </div>
 </div>
 <div id="objective">Collect 20 fish, then reach the flag! 🏁</div>
-<div id="toast"></div>
-<div id="teach"><b id="teachTitle"></b><span id="teachText"></span></div>
-<div id="achToast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="teach" aria-live="polite"><b id="teachTitle"></b><span id="teachText"></span></div>
+<div id="achToast" role="status" aria-live="polite"></div>
 <div id="hurtFlash"></div>
 <button id="pauseBtn" aria-label="Pause">⏸</button>
 <div id="sideBtns">
@@ -142,7 +152,7 @@
 <div class="overlay hidden" id="pauseScreen">
   <div class="card">
     <h2>⏸ Paused</h2>
-    <p>Fish: <b id="pauseFish">0</b> / 20 &nbsp;•&nbsp; Time: <b id="pauseTime">0:00</b></p>
+    <p>Fish: <b id="pauseFish">0 / 20 required</b> &nbsp;•&nbsp; Time: <b id="pauseTime">0:00</b></p>
     <p>Collection: <b id="pauseColl">0/24 · 0%</b></p>
     <button class="bigbtn" id="resumeBtn">Resume</button><br>
     <button class="ghostbtn" id="pauseCollBtn">🐟 Collection</button><button class="ghostbtn" id="pauseAchBtn">🏆 Achievements</button><br>
@@ -155,7 +165,7 @@
   <div class="card">
     <h2 id="winTitle">🏆 You Win!</h2>
     <p id="winText">You reached the flag!</p>
-    <p>🐟 Fish collected: <b id="winFish">0</b> / 20<br>⏱ Final time: <b id="winTime">0:00</b><br>♥ Hearts left: <b id="winHearts">3</b></p>
+    <p>🐟 Fish collected: <b id="winFish">0 / 20 required</b><br>⏱ Final time: <b id="winTime">0:00</b><br>♥ Hearts left: <b id="winHearts">3</b></p>
     <div id="winMedals"></div>
     <div style="margin-top:10px;font-size:13px;color:#ffe9c9">Collection <b id="winCollText">0/24 · 0%</b></div>
     <div class="barWrap"><div class="barFill" id="winCollBar" style="width:0%"></div></div>
@@ -198,12 +208,27 @@
 (function(){
 "use strict";
 var errBox=document.getElementById('errBox');
-window.onerror=function(m,s,l){errBox.style.display='block';errBox.textContent='Error: '+m+' (line '+l+')';};
+window.onerror=function(m,s,l){
+  errBox.style.display='block';
+  /* PP-32: a WebGL/renderer failure gets actionable guidance, not a
+     raw exception string — a player on a GPU-less machine needs to
+     know what to try, not a line number. */
+  if(/webgl|renderer|context/i.test(String(m))){
+    errBox.textContent='Penguin Peaks could not start its 3D graphics — WebGL is unavailable on this device. Try updating your graphics drivers, then restart the game. If it still fails, relaunch with software rendering (PP_SOFTWARE_RENDERING=1).';
+  }else{
+    errBox.textContent='Error: '+m+' (line '+l+')';
+  }
+};
 window.addEventListener('unhandledrejection',function(e){errBox.style.display='block';errBox.textContent='Error: '+(e.reason&&e.reason.message||e.reason);});
 
 /* ============ AUDIO (WebAudio, created on first gesture) ============ */
 var AC=null;
 var windGain=null;
+/* PP-18: one effective-wind-gain rule for the unified mixer — the wind
+   loop follows the music channel AND the master mute. Every place that
+   sets the wind gain uses this, so mute silences existing and future
+   wind immediately, and unmute restores it at the current volume. */
+function effectiveWindGain(){ return saveData.settings.muted?0:0.05*saveData.settings.musicVol; }
 function audio(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC)startWind(AC); }catch(e){} } if(AC&&AC.state==='suspended')AC.resume(); return AC; }
 /* M2: ambient wind — a looped, low-passed noise buffer started with the
    first audio gesture. Original synthesis, no samples; gain follows
@@ -215,7 +240,7 @@ function startWind(ac){
     for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
     var src=ac.createBufferSource(); src.buffer=buf; src.loop=true;
     var filt=ac.createBiquadFilter(); filt.type='lowpass'; filt.frequency.value=320;
-    windGain=ac.createGain(); windGain.gain.value=0.05*saveData.settings.musicVol;
+    windGain=ac.createGain(); windGain.gain.value=effectiveWindGain();
     src.connect(filt); filt.connect(windGain); windGain.connect(ac.destination); src.start();
   }catch(e){}
 }
@@ -262,7 +287,22 @@ function sfxFall(){ tone(500,0.35,'sine',0.14,0,120); }
 
 /* ============ THREE SETUP ============ */
 var container=document.getElementById('game');
-var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+/* PP-32: renderer init is guarded — on a machine with no usable GPU /
+   driver, context creation throws and the player used to get a blank
+   page plus a cryptic line number. Now they get guidance and a Retry
+   control; the error is still rethrown so the failure stays loud. */
+var renderer;
+try{
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+}catch(e){
+  errBox.style.display='block';
+  errBox.textContent='Penguin Peaks could not start its 3D graphics — WebGL is unavailable on this device. Try updating your graphics drivers, then restart the game. If it still fails, relaunch with software rendering (PP_SOFTWARE_RENDERING=1).';
+  try{
+    var retryBtn=document.createElement('button'); retryBtn.textContent='↻ Retry'; retryBtn.className='bigbtn';
+    retryBtn.onclick=function(){ location.reload(); }; errBox.appendChild(retryBtn);
+  }catch(e2){}
+  throw e;
+}
 renderer.setClearColor(0x000000,0);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
 renderer.setSize(window.innerWidth,window.innerHeight);
@@ -588,9 +628,14 @@ function makeCrab(cx,cz,top,range,axis,speed){
   var e={mesh:g,cx:cx,cz:cz,top:top,range:range,axis:axis,speed:speed,t:Math.random()*6,legPhase:0};
   enemies.push(e); return e;
 }
-makeCrab(0,-32,1.2,3.2,'x',1.5);
+/* PP-29: the checkpoint crabs patrol the WEST edge of their safe
+   islands (north-south), not through the checkpoint spawn — the teach
+   copy promises a safe island to practise on, and a respawning player
+   must not be hit before they can move. The spawn, the flag approach
+   and the east edge stay clear; the west side keeps its hazard. */
+makeCrab(-4.5,-32,1.2,1.2,'z',1.5);
 makeCrab(-4,-60,2.6,1.4,'z',1.2);
-makeCrab(0,-75,3.1,3.4,'x',1.8);
+makeCrab(-4.5,-75,3.1,1.2,'z',1.8);
 makeCrab(0,-117,5.2,4.0,'x',2.0);
 
 /* ============ PENGUIN HERO ============ */
@@ -665,6 +710,11 @@ var G={
   squash:0, stretch:0, wasGrounded:true, combo:0, comboT:0,
   spawn:new THREE.Vector3(0,0,2),
   level:1,
+  /* PP-11: adventure vs per-world challenge. 'adventure' is the full
+     20-fish flag run; 'world' is one world's own challenge (that world's
+     8 fish + its end), with per-world records that never touch the
+     adventure speedrun record. */
+  mode:'adventure', world:1,
   groundPlat:null, /* D2: platform the penguin is currently standing on, for the ride carry */
   /* PP-02: ONE gameplay clock. gameClock advances only while playing, in
      fixed 1/60 s physics steps; platforms, hazards and the speedrun timer
@@ -674,6 +724,9 @@ var G={
      discarded when a single frame needs more than MAX_STEPS_PER_FRAME
      physics steps (severe stall) instead of silently losing it. */
   gameClock:0, cosmeticT:0, stallSeconds:0, _acc:0, saveError:false,
+  /* PP-13: a run that loses sim time to a stall is invalid for
+     competitive records (best time / Speedy). The win still counts. */
+  runInvalid:false,
   /* Sawtooth moves + run stats */
   hasDoubleJump:false, hasDash:false, airJumps:0,
   dashT:0, dashCd:0, dashDirX:0, dashDirZ:-1,
@@ -728,19 +781,39 @@ function secWord(n){ return Math.abs(n-1)<0.05?'second':'seconds'; }
 var elFish=document.getElementById('fishCount'), elHearts=document.getElementById('hearts'),
     elTimer=document.getElementById('timer'), elLevel=document.getElementById('hudLevel'),
     toastEl=document.getElementById('toast'); var toastTimer=null;
+/* PP-30: the HUD timer is written only when the displayed string
+   actually changes — step() used to rewrite it every 1/60 s (60 DOM
+   writes per second for one visible change). Both write sites go
+   through this cache. */
+var lastTimerText=null;
+function setTimerText(s){ if(s!==lastTimerText){ lastTimerText=s; elTimer.textContent=s; } }
 function toast(msg,ms){ toastEl.textContent=msg; toastEl.style.opacity=1; clearTimeout(toastTimer); toastTimer=setTimeout(function(){toastEl.style.opacity=0;},ms||2200); }
+/* PP-11: how many fish count toward the CURRENT objective, and what the
+   target is. Adventure counts the whole run against 20; a world
+   challenge counts only that world's fish against 8. */
+function objectiveFish(){ return G.mode==='world'?G.zoneFish[G.world-1]:G.fish; }
+function objectiveTarget(){ return G.mode==='world'?8:20; }
 function updateHUD(){
-  elFish.textContent=G.fish;
+  elFish.textContent=objectiveFish();
   elHearts.textContent='♥'.repeat(Math.max(0,G.hearts))+'♡'.repeat(Math.max(0,3-G.hearts));
-  elTimer.textContent=fmtTime(G.time);
+  setTimerText(fmtTime(G.time));
   var names=['','Sunset Shallows','Crab Crossing','Flag Peak'];
   elLevel.innerHTML='LEVEL '+G.level+'<br><span style="font-size:11px;color:#d6f3ff">'+names[G.level]+'</span>';
-  var bar=document.getElementById('fishBar'); if(bar)bar.style.width=(G.fish/20*100)+'%';
+  /* PP-24: clamp the objective bar — 24 fish against a 20 target is
+     120% unclamped, a bar overflowing its track. The collection bar
+     (winCollBar) is already capped by collPct()'s Math.min(24,…). */
+  var bar=document.getElementById('fishBar'); if(bar)bar.style.width=Math.min(100,objectiveFish()/objectiveTarget()*100)+'%';
+  var ft=document.getElementById('fishTarget'); if(ft)ft.textContent=G.mode==='world'?' / 8 in this world':' / 20 required';
   /* M2: the objective line names the current world, its next goal and
      the fish count, so the player always knows what to do next. */
   var obj=document.getElementById('objective');
   if(obj){
-    if(G.fish>=20)obj.textContent='All 20 fish! Now reach the flag! 🏁';
+    if(G.mode==='world'){
+      var endName=G.world<3?('Checkpoint '+G.world):'the flag';
+      if(objectiveFish()>=8)obj.textContent='World '+G.world+' challenge — all 8 fish! Now reach '+endName+'! 🏁';
+      else obj.textContent='World '+G.world+' challenge — '+names[G.world]+': collect 8 fish, then reach '+endName+' · 🐟 '+objectiveFish()+'/8';
+    }
+    else if(G.fish>=20)obj.textContent='All 20 fish! Now reach the flag! 🏁';
     else obj.textContent='World '+G.level+' — '+names[G.level]+': '+(G.level<3?'reach Checkpoint '+G.level:'reach the flag')+' · 🐟 '+G.fish+'/20';
   }
   var hc=document.getElementById('hudColl'); if(hc)hc.textContent='Collection '+totalBest()+'/24 · '+collPct()+'%';
@@ -763,7 +836,10 @@ function defaultSettings(){
     }
   };
 }
-var saveData={bestZone:[0,0,0],lifetimeFish:0,wins:0,bestTime:0,ach:{},settings:defaultSettings(),unlockedWorld:1,schemaVersion:2};
+var saveData={bestZone:[0,0,0],lifetimeFish:0,wins:0,bestTime:0,ach:{},settings:defaultSettings(),unlockedWorld:1,schemaVersion:2,
+  /* PP-11: per-world challenge records {time, fish} — adventure bestTime /
+     wins are never written by a world run. */
+  worldBest:{1:null,2:null,3:null}};
 /* PP-08: validate + migrate saves on load. The old code trusted the
    parsed JSON field-by-field with no range checks, so a corrupt /
    hand-edited save could report impossible progress (bestZone [99,-5,3]
@@ -774,23 +850,77 @@ var saveData={bestZone:[0,0,0],lifetimeFish:0,wins:0,bestTime:0,ach:{},settings:
    (old-schema migration). A malformed save keeps the defaults AND
    reports visibly instead of silently wiping progress. G.saveError is
    set whenever loading or saving fails. */
+/* PP-25/SEC-01: allowlist of real KeyboardEvent.code values. A saved
+   binding must be one of these — anything else (markup, script, junk)
+   is dropped on load and rejected by setBinding(). The set is built
+   from the UI Events code tables: letters, digits, numpad, F-keys,
+   arrows, modifiers, navigation/editing keys and common punctuation.
+   Length is capped as well (real codes are <= 15 chars). Defined here,
+   before loadSave() runs, because loadSave() sanitizes at boot. */
+var VALID_KEY_CODE_RE=/^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|F([1-9]|1[0-9]|2[0-4])|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Space|ShiftLeft|ShiftRight|ControlLeft|ControlRight|AltLeft|AltRight|MetaLeft|MetaRight|Escape|Enter|Tab|Backspace|Delete|Insert|Home|End|PageUp|PageDown|CapsLock|NumLock|ScrollLock|Pause|PrintScreen|ContextMenu|Minus|Equal|BracketLeft|BracketRight|Semicolon|Quote|Backquote|Backslash|Comma|Period|Slash|IntlBackslash|IntlRo|IntlYen|NumpadAdd|NumpadSubtract|NumpadMultiply|NumpadDivide|NumpadDecimal|NumpadEnter|NumpadEqual|AudioVolumeUp|AudioVolumeDown|AudioVolumeMute|MediaPlayPause|MediaStop|MediaTrackNext|MediaTrackPrevious|BrowserBack|BrowserForward|BrowserRefresh|BrowserHome|LaunchApplication1|LaunchApplication2)$/;
+function isValidKeyCode(code){ return typeof code==='string'&&code.length<=15&&VALID_KEY_CODE_RE.test(code); }
+function sanitizeBindings(list,fallback){
+  if(!Array.isArray(list))return fallback.slice();
+  var out=[];
+  for(var i=0;i<list.length&&out.length<4;i++)if(isValidKeyCode(list[i]))out.push(list[i]);
+  return out.length?out:fallback.slice();
+}
+function escHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
 function clampZone(v){ v=Math.floor(Number(v)); if(!(v>=0))v=0; if(v>8)v=8; return v; }
+/* PP-23: save integrity. persist() keeps the last parseable save as
+   <SAVE_KEY>.bak; a corrupt primary is recovered from that backup, or
+   quarantined under <SAVE_KEY>.corrupt when no backup exists. A save
+   stamped with a NEWER numeric schemaVersion is never loaded and never
+   overwritten (persist() is a no-op while one is present). */
+var SAVE_BAK_KEY=SAVE_KEY+'.bak';
+var SAVE_CORRUPT_KEY=SAVE_KEY+'.corrupt';
 function loadSave(){
   var raw=null;
   try{ raw=localStorage.getItem(SAVE_KEY); }catch(e){ G.saveError=true; return; }
   if(!raw)return;
   var parsed=null;
-  try{ parsed=JSON.parse(raw); }catch(e){
-    G.saveError=true;
-    try{ errBox.style.display='block'; errBox.textContent='Save data is corrupt and could not be read — starting with a fresh profile. Your previous progress could not be recovered.'; }catch(e2){}
+  try{ parsed=JSON.parse(raw); }catch(e){ parsed=null; }
+  if(parsed&&typeof parsed==='object'){
+    /* PP-23: a save from a newer build — refuse it outright. Loading it
+       would misread fields this build does not know, and the next
+       persist would silently rewrite it as v2, destroying progress a
+       newer build could still use. (A MALFORMED, non-numeric
+       schemaVersion still normalizes to v2 — m2g behaviour.) */
+    if(typeof parsed.schemaVersion==='number'&&parsed.schemaVersion>2){
+      G.saveFutureSchema=true; G.saveError=true;
+      try{ errBox.style.display='block'; errBox.textContent='This save was made by a newer version of Penguin Peaks (schema v'+parsed.schemaVersion+') and cannot be loaded by this build. Your save has been left untouched — update the game to play it.'; }catch(e2){}
+      return;
+    }
+    applySave(parsed);
     return;
   }
-  if(!parsed||typeof parsed!=='object')return;
+  /* Primary is corrupt (or a non-object): try the last good backup. */
+  var bakRaw=null;
+  try{ bakRaw=localStorage.getItem(SAVE_BAK_KEY); }catch(e){}
+  var bakParsed=null;
+  try{ bakParsed=bakRaw?JSON.parse(bakRaw):null; }catch(e){ bakParsed=null; }
+  if(bakParsed&&typeof bakParsed==='object'&&!(typeof bakParsed.schemaVersion==='number'&&bakParsed.schemaVersion>2)){
+    applySave(bakParsed);
+    G.saveRecovered=true;
+    try{ errBox.style.display='block'; errBox.textContent='Save data was corrupt, so your last good backup was restored. Progress may be from an earlier session.'; }catch(e2){}
+    persist(); /* make the recovery durable (persist() will not let the corrupt raw clobber the backup) */
+    return;
+  }
+  /* Nothing recoverable: quarantine the corrupt raw so it is not lost,
+     and start fresh. The next persist() replaces the primary. */
+  G.saveError=true;
+  try{ localStorage.setItem(SAVE_CORRUPT_KEY,raw); }catch(e){}
+  try{ errBox.style.display='block'; errBox.textContent='Save data is corrupt and could not be read — starting with a fresh profile. The unreadable save was kept as “penguinPeaksSaveV1.corrupt” so it is not lost.'; }catch(e2){}
+}
+/* PP-23: the field-by-field merge, shared by the primary and backup
+   load paths. */
+function applySave(parsed){
   /* M2: versioned save schema. v1 saves (no schemaVersion, no settings,
      no unlockedWorld) migrate by keeping their progress and taking the
      defaults for the new fields; the migrated save is written back as
-     v2 on the next persist(). Unknown/future versions are treated the
-     same way — known fields are kept, new fields default. */
+     v2 on the next persist(). */
   saveData.schemaVersion=2;
   if(Array.isArray(parsed.bestZone)){
     for(var i=0;i<3;i++)saveData.bestZone[i]=clampZone(parsed.bestZone[i]);
@@ -799,6 +929,14 @@ function loadSave(){
   if(typeof parsed.wins==='number'&&isFinite(parsed.wins))saveData.wins=Math.max(0,Math.floor(parsed.wins));
   if(typeof parsed.bestTime==='number'&&isFinite(parsed.bestTime))saveData.bestTime=Math.max(0,parsed.bestTime);
   if(typeof parsed.unlockedWorld==='number'&&isFinite(parsed.unlockedWorld))saveData.unlockedWorld=Math.max(1,Math.min(3,Math.floor(parsed.unlockedWorld)));
+  /* PP-11: per-world bests — null or {time >= 0, fish 0..8}; anything else is ignored. */
+  if(parsed.worldBest&&typeof parsed.worldBest==='object'){
+    for(var w=1;w<=3;w++){
+      var wb=parsed.worldBest[w];
+      if(wb&&typeof wb==='object'&&typeof wb.time==='number'&&isFinite(wb.time)&&wb.time>=0&&typeof wb.fish==='number'&&isFinite(wb.fish))
+        saveData.worldBest[w]={time:wb.time,fish:Math.max(0,Math.min(8,Math.floor(wb.fish)))};
+    }
+  }
   if(parsed.ach&&typeof parsed.ach==='object'){
     for(var k in parsed.ach)if(parsed.ach[k]===true)saveData.ach[k]=true;
   }
@@ -815,15 +953,28 @@ function loadSave(){
     if(typeof st.reduceFlash==='boolean')saveData.settings.reduceFlash=st.reduceFlash;
     if(st.bindings&&typeof st.bindings==='object'){
       for(var a in def.bindings){
-        if(Array.isArray(st.bindings[a])&&st.bindings[a].length&&st.bindings[a].every(function(c){ return typeof c==='string'; }))
-          saveData.settings.bindings[a]=st.bindings[a].slice();
+        /* PP-25: allowlist + 4-code cap — a hostile or junk code is
+           dropped on load; an action left with nothing keeps its
+           default binding instead of going unbound. */
+        if(Array.isArray(st.bindings[a]))
+          saveData.settings.bindings[a]=sanitizeBindings(st.bindings[a],def.bindings[a]);
       }
     }
   }
 }
 loadSave();
 function persist(){
-  try{ localStorage.setItem(SAVE_KEY,JSON.stringify(saveData)); G.saveError=false; }
+  /* PP-23: never overwrite a save from a newer build. */
+  if(G.saveFutureSchema)return;
+  try{
+    /* PP-23: keep the last good save as a backup — but only back up a
+       raw that actually parses, so a corrupt primary never clobbers
+       the good backup. */
+    var cur=null;
+    try{ cur=localStorage.getItem(SAVE_KEY); }catch(e){}
+    if(cur){ try{ var p=JSON.parse(cur); if(p&&typeof p==='object')localStorage.setItem(SAVE_BAK_KEY,cur); }catch(e){} }
+    localStorage.setItem(SAVE_KEY,JSON.stringify(saveData)); G.saveError=false;
+  }
   catch(e){
     G.saveError=true;
     try{ errBox.style.display='block'; errBox.textContent='Could not save progress ('+(e&&e.message||e)+'). Check storage space / permissions — progress is kept in memory for this session.'; }catch(e2){}
@@ -901,6 +1052,9 @@ function renderPanels(){
 function openPanel(id){
   clearQueuedActions();
   renderPanels();
+  /* PP-17: re-render the settings panel on open, so binding labels are
+     never stale from an earlier capture state. */
+  if(id==='settingsScreen')renderSettingsPanel();
   if(G.state==='playing'){ panelReturn='playing'; G.state='paused'; }
   document.getElementById(id).classList.remove('hidden');
 }
@@ -928,10 +1082,14 @@ function showTeach(title,text,ms){
 }
 function hideTeach(){ var t=document.getElementById('teach'); if(t)t.style.opacity=0; clearTimeout(teachTimer); }
 function prettyKey(code){
-  return code.replace('Key','').replace('ArrowUp','↑').replace('ArrowDown','↓')
+  /* PP-25: escape the display text — binding labels land in innerHTML
+     (controls help + settings panel), so a hostile string must render
+     as text, never markup. The allowlist above is the primary defence;
+     this is the second layer. */
+  return escHtml(code.replace('Key','').replace('ArrowUp','↑').replace('ArrowDown','↓')
     .replace('ArrowLeft','←').replace('ArrowRight','→')
     .replace('ShiftLeft','Shift').replace('ShiftRight','Shift')
-    .replace('Escape','Esc').replace('Space','Space');
+    .replace('Escape','Esc').replace('Space','Space'));
 }
 function bindingLabel(action){ return saveData.settings.bindings[action].map(prettyKey).join(' / '); }
 function renderControlsHelp(){
@@ -970,21 +1128,23 @@ function renderSettingsPanel(){
     row('forward','Move forward')+row('back','Move back')+row('left','Move left')+row('right','Move right')+
     row('jump','Jump')+row('dash','Dash')+row('slide','Belly slide')+row('pause','Pause')+
     '<p style="text-align:center;font-size:12px;color:#cfc4ee">Collection (C), Trophies (T) and Restart (R) are fixed keys.</p>'+
+    '<div style="text-align:center"><button class="ghostbtn" id="restoreBindingsBtn">↺ Restore default controls</button></div>'+
     '<div style="text-align:center"><button class="ghostbtn" id="fullscreenBtn">⛶ Fullscreen</button></div>'+
     '<p style="text-align:center;font-size:12px;color:#cfc4ee">Saves live on this device (localStorage “penguinPeaksSaveV1”; desktop: the app’s userData folder). No account, no network.</p>';
   var wire=function(id,ev,fn){ var el=document.getElementById(id); if(el)el.addEventListener(ev,fn); };
   ['high','medium','low'].forEach(function(q){
-    wire('q-'+q,'click',function(){ saveData.settings.quality=q; persist(); applySettings(); });
+    wire('q-'+q,'click',function(){ saveData.settings.quality=q; persist(); applySettings(); renderSettingsPanel(); /* quality changes the panel's own highlight, so re-render here (a click, not a drag) */ });
   });
-  wire('setScale','input',function(e){ saveData.settings.renderScale=e.target.value/100; persist(); applySettings(); });
-  wire('setMusic','input',function(e){ saveData.settings.musicVol=e.target.value/100; persist(); applySettings(); });
-  wire('setSfx','input',function(e){ saveData.settings.sfxVol=e.target.value/100; persist(); applySettings(); });
+  wire('setScale','input',function(e){ saveData.settings.renderScale=e.target.value/100; persist(); var v=document.getElementById('scaleVal'); if(v)v.textContent=Math.round(saveData.settings.renderScale*100)+'%'; applyLiveSettings(); });
+  wire('setMusic','input',function(e){ saveData.settings.musicVol=e.target.value/100; persist(); var v=document.getElementById('musicVal'); if(v)v.textContent=Math.round(saveData.settings.musicVol*100)+'%'; applyLiveSettings(); });
+  wire('setSfx','input',function(e){ saveData.settings.sfxVol=e.target.value/100; persist(); var v=document.getElementById('sfxVal'); if(v)v.textContent=Math.round(saveData.settings.sfxVol*100)+'%'; applyLiveSettings(); });
   wire('setMute','change',function(e){ saveData.settings.muted=!!e.target.checked; persist(); applySettings(); });
   wire('setShake','change',function(e){ saveData.settings.reduceShake=!!e.target.checked; persist(); applySettings(); });
   wire('setFlash','change',function(e){ saveData.settings.reduceFlash=!!e.target.checked; persist(); applySettings(); });
   ['forward','back','left','right','jump','dash','slide','pause'].forEach(function(a){
     wire('rebind-'+a,'click',function(){ audio(); startRebind(a); });
   });
+  wire('restoreBindingsBtn','click',function(){ restoreDefaultBindings(); toast('Controls restored to defaults',1800); });
   wire('fullscreenBtn','click',function(){
     try{
       if(document.documentElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();
@@ -1012,24 +1172,60 @@ function rebuildKeyMap(){
   });
   ['KeyC','KeyT','KeyR','KeyO','Enter'].forEach(function(code){ actionCodes[code]=1; });
 }
+/* PP-16: conflicting bindings. A code may belong to exactly one action:
+   assigning it elsewhere moves it off the old action — unless that
+   would leave the old action with no binding at all, in which case the
+   assignment is rejected rather than unbinding an action. Fixed keys
+   (Collection / Trophies / Restart / Settings + Enter) are reserved and
+   can never be bound. Returns true on success, false on rejection. */
+var RESERVED_BINDING_CODES={KeyC:1,KeyT:1,KeyR:1,KeyO:1,Enter:1};
 function setBinding(action,code){
+  if(!action||!saveData.settings.bindings[action])return false;
+  if(!isValidKeyCode(code))return false; /* PP-25: only real KeyboardEvent.code values can be bound */
+  if(RESERVED_BINDING_CODES[code])return false;
+  if(saveData.settings.bindings[action].indexOf(code)>=0)return true; /* already bound here */
+  var conflicts=[];
+  for(var a in saveData.settings.bindings){
+    if(a===action)continue;
+    var list=saveData.settings.bindings[a];
+    if(list.indexOf(code)>=0){
+      if(list.length<=1)return false; /* taking it would leave that action unbound */
+      conflicts.push(a);
+    }
+  }
+  conflicts.forEach(function(a){ var l=saveData.settings.bindings[a]; l.splice(l.indexOf(code),1); });
   saveData.settings.bindings[action]=[code];
+  persist(); rebuildKeyMap(); renderControlsHelp(); renderSettingsPanel();
+  return true;
+}
+/* PP-16: safe restore of the shipped default bindings. */
+function restoreDefaultBindings(){
+  saveData.settings.bindings=defaultSettings().bindings;
   persist(); rebuildKeyMap(); renderControlsHelp(); renderSettingsPanel();
 }
 function startRebind(action){ rebindingAction=action; renderSettingsPanel(); }
 /* M2: apply the saved settings to the renderer and the UI. Quality
    presets: high = full pixel ratio + shadows + snow; medium = 0.75x
    pixel ratio + shadows + snow; low = 0.5x + no shadows + no snow. */
-function applySettings(){
+/* PP-42: live settings application for slider drags. applySettings()
+   used to rebuild the whole settings panel on every input event, which
+   detached the slider being dragged after the first tick. The live path
+   below updates only the renderer/audio from the current settings —
+   no DOM rebuild, no re-render — so a drag runs to completion. The
+   full applySettings() is for structural changes (quality preset,
+   which re-renders the panel itself from its click handler). */
+function applyLiveSettings(){
   var s=saveData.settings;
   var pr={high:1,medium:0.75,low:0.5}[s.quality]||1;
   try{ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2)*pr*s.renderScale); }catch(e){}
   try{ renderer.shadowMap.enabled=(s.quality!=='low'); }catch(e){}
   try{ snow.visible=(s.quality!=='low'); }catch(e){}
-  try{ if(windGain)windGain.gain.value=0.05*s.musicVol; }catch(e){}
+  try{ if(windGain)windGain.gain.value=effectiveWindGain(); }catch(e){}
+}
+function applySettings(){
+  applyLiveSettings();
   rebuildKeyMap();
   renderControlsHelp();
-  renderSettingsPanel();
 }
 document.addEventListener('keydown',function(e){
   /* M2: remap capture — while a binding is being re-bound, the next
@@ -1037,7 +1233,12 @@ document.addEventListener('keydown',function(e){
   if(rebindingAction){
     e.preventDefault();
     if(e.code==='Escape'){ rebindingAction=null; renderSettingsPanel(); return; }
-    if(!e.repeat){ setBinding(rebindingAction,e.code); rebindingAction=null; }
+    if(!e.repeat){
+      var action=rebindingAction;
+      rebindingAction=null; /* PP-17: clear FIRST, so setBinding()'s re-render shows the new key instead of the capture prompt */
+      var ok=setBinding(action,e.code);
+      if(!ok)toast('⚠️ That key is reserved or already the only key for another action — try another key',2600);
+    }
     return;
   }
   /* PP-04: rising-edge actions only. OS key auto-repeat must not re-fire
@@ -1062,11 +1263,17 @@ document.addEventListener('keydown',function(e){
 document.addEventListener('keyup',function(e){
   if(keyMap[e.code]){ delete activeCodes[e.code]; recomputeKeys(); e.preventDefault(); }
   if(isBinding('slide',e.code)){ slideHeld=false; }
-  /* M2: variable jump height — releasing Space early cuts a rising jump
-     short (vy *= 0.55 while still rising fast), so short hops and full
-     jumps are both deliberate. A held Space still gives the full arc. */
-  if(isBinding('jump',e.code)&&G.vy>3.5){ G.vy*=0.55; }
+  if(isBinding('jump',e.code))releaseJumpCut();
 });
+/* PP-20/PP-21: ONE variable-height jump-release rule, shared by the
+   keyboard, touch and gamepad jump sources. Releasing early cuts a
+   rising jump short (vy *= 0.55 while still rising fast), so short hops
+   and full jumps are both deliberate — but only while actually playing.
+   A release during pause, on a menu or on an end screen must never
+   mutate frozen simulation state. */
+function releaseJumpCut(){
+  if(G.state==='playing'&&G.vy>3.5)G.vy*=0.55;
+}
 document.querySelectorAll('.tbtn[data-k]').forEach(function(b){
   var k=b.getAttribute('data-k');
   function on(e){ e.preventDefault(); touchHeld[k]=true; recomputeKeys(); audio(); }
@@ -1083,6 +1290,45 @@ document.querySelectorAll('.tbtn[data-k]').forEach(function(b){
 var gamepadActive=false;
 var prevPadButtons=[];
 var padSlideHeld=false;
+/* PP-22: controller navigation. There was no focus model: A was a
+   no-op while any panel was open and D-pad + A could select nothing
+   on the start/pause/win screens, so a gamepad-only player could not
+   navigate the menus. Each visible screen has a button list; D-pad
+   up/down moves a focus (highlighted with .pad-focus) while not
+   playing, and A activates the focused button. When nothing is
+   focused, A keeps its legacy meaning (start / resume / restart). */
+var navFocusId=null, navListKey='';
+function navList(){
+  if(!document.getElementById('settingsScreen').classList.contains('hidden'))return ['q-high','q-medium','q-low','fullscreenBtn','restoreBindingsBtn','settingsClose'];
+  if(!document.getElementById('collectionScreen').classList.contains('hidden'))return ['collClose'];
+  if(!document.getElementById('achScreen').classList.contains('hidden'))return ['achClose'];
+  if(G.state==='start')return ['startBtn','lvlBtn1','lvlBtn2','lvlBtn3','startCollBtn','startAchBtn'];
+  if(G.state==='paused')return ['resumeBtn','pauseCollBtn','pauseAchBtn','restartBtn2'];
+  if(G.state==='won'||G.state==='over')return ['playAgainBtn'];
+  return [];
+}
+function setNavFocus(id){
+  if(navFocusId){ var old=document.getElementById(navFocusId); if(old)old.classList.remove('pad-focus'); }
+  navFocusId=id;
+  if(id){ var el=document.getElementById(id); if(el)el.classList.add('pad-focus'); }
+}
+function clearNavFocus(){ setNavFocus(null); }
+function moveNavFocus(dir){
+  var list=navList().filter(function(id){ var el=document.getElementById(id); return el&&!el.disabled; });
+  if(!list.length){ clearNavFocus(); return; }
+  var i=list.indexOf(navFocusId);
+  if(i<0)i=dir>0?0:list.length-1;
+  else i=(i+dir+list.length)%list.length;
+  setNavFocus(list[i]);
+}
+function activateNavFocus(){
+  if(!navFocusId)return false;
+  var el=document.getElementById(navFocusId);
+  if(!el||el.disabled)return false;
+  clearNavFocus(); /* the click changes screens, so focus resets */
+  el.click();
+  return true;
+}
 function pollGamepad(){
   var pads=[];
   try{ pads=(navigator.getGamepads?navigator.getGamepads():[])||[]; }catch(e){ pads=[]; }
@@ -1093,7 +1339,7 @@ function pollGamepad(){
   if(gamepadActive!==wasActive)renderControlsHelp();
   if(!pad){
     gamepadHeld.forward=gamepadHeld.back=gamepadHeld.left=gamepadHeld.right=false;
-    padSlideHeld=false; prevPadButtons=[]; recomputeKeys(); return;
+    padSlideHeld=false; prevPadButtons=[]; recomputeKeys(); clearNavFocus(); navListKey=''; return;
   }
   var DZ=0.25;
   function dz(v){ return Math.abs(v)<DZ?0:v; }
@@ -1107,12 +1353,17 @@ function pollGamepad(){
   padSlideHeld=pressed(3);
   recomputeKeys();
   function edge(i){ var now=pressed(i); var was=!!prevPadButtons[i]; prevPadButtons[i]=now; return now&&!was; }
+  var prevA=!!prevPadButtons[0]; /* PP-21: A release = variable jump */
   if(edge(0)){ /* A: jump / confirm */
     if(G.state==='playing'){ jumpQueued=true; audio(); }
+    /* PP-22: a focused menu button wins over the legacy confirm — but
+       only off the playing field (jump keeps priority while playing). */
+    else if(navFocusId){ activateNavFocus(); }
     else if(G.state==='start'&&!anyPanelOpen())startGame();
     else if(G.state==='paused'&&!anyPanelOpen())resumeGame();
     else if((G.state==='won'||G.state==='over')&&!anyPanelOpen())resetGame(true);
   }
+  if(prevA&&!pressed(0))releaseJumpCut(); /* PP-21: releasing A cuts a rising jump, like releasing Space */
   if(edge(2)&&G.state==='playing'){ dashQueued=true; audio(); } /* X: dash */
   if(edge(9)){ /* Start: pause / resume / close panel */
     if(anyPanelOpen())closePanels();
@@ -1120,6 +1371,16 @@ function pollGamepad(){
     else if(G.state==='paused')resumeGame();
   }
   if(edge(1)&&anyPanelOpen())closePanels(); /* B: back — close panel */
+  /* PP-22: D-pad navigation, only while NOT playing (during play the
+     D-pad still drives movement). The visible screen defines the list;
+     when it changes, focus resets to nothing. */
+  var key=navList().join(',');
+  if(key!==navListKey){ navListKey=key; clearNavFocus(); }
+  else if(navFocusId){ var fEl=document.getElementById(navFocusId); if(fEl&&!fEl.classList.contains('pad-focus'))fEl.classList.add('pad-focus'); }
+  if(G.state!=='playing'){
+    if(edge(12))moveNavFocus(-1);
+    if(edge(13))moveNavFocus(1);
+  }
 }
 window.addEventListener('gamepadconnected',function(){ pollGamepad(); renderControlsHelp(); toast('🎮 Gamepad connected'); });
 window.addEventListener('gamepaddisconnected',function(){ renderControlsHelp(); });
@@ -1134,6 +1395,11 @@ function clearAllInput(){
   touchHeld.forward=touchHeld.back=touchHeld.left=touchHeld.right=false;
   gamepadHeld.forward=gamepadHeld.back=gamepadHeld.left=gamepadHeld.right=false;
   padSlideHeld=false;
+  /* PP-15: the keyboard/touch slide level (slideHeld) is a held input
+     like the rest — it must be cleared here too, or a slide held across
+     Alt+Tab re-engages on resume with no key held. The slide state
+     itself goes with it. */
+  slideHeld=false; G.sliding=false;
   jumpQueued=false; dashQueued=false;
   G.jumpBuffer=0; G.coyote=0;
   recomputeKeys();
@@ -1147,6 +1413,11 @@ document.addEventListener('visibilitychange',function(){ if(document.hidden)hand
 window.addEventListener('gamepaddisconnected',function(){ handleFocusLoss(); });
 var jb=document.getElementById('jumpBtn');
 jb.addEventListener('pointerdown',function(e){ e.preventDefault(); jumpQueued=true; audio(); });
+/* PP-21: touch JUMP release ends the jump early, exactly like releasing
+   Space — pointerup/leave/cancel all call the shared releaseJumpCut(). */
+jb.addEventListener('pointerup',function(e){ e.preventDefault(); releaseJumpCut(); });
+jb.addEventListener('pointerleave',function(e){ e.preventDefault(); releaseJumpCut(); });
+jb.addEventListener('pointercancel',function(e){ e.preventDefault(); releaseJumpCut(); });
 var dbtn=document.getElementById('dashBtn');
 dbtn.addEventListener('pointerdown',function(e){ e.preventDefault(); dashQueued=true; audio(); });
 /* M2: touch belly-slide button (hold). */
@@ -1201,6 +1472,7 @@ function clearTransientInput(){
 }
 function startGame(){
   clearTransientInput();
+  G.mode='adventure'; G.world=1; G.runInvalid=false;
   document.getElementById('startScreen').classList.add('hidden');
   G.state='playing'; toast('Go Pebbles! Collect fish and head north to the flag! 🐟',2600);
 }
@@ -1227,6 +1499,10 @@ function renderLevelSelect(){
 function startGameAtWorld(n){
   if(n>saveData.unlockedWorld)return;
   resetGame(false);
+  /* PP-11: this is a per-world challenge, not a full adventure — the
+     victory condition is this world's 8 fish + its end, and the run
+     records a per-world best only. */
+  G.mode='world'; G.world=n;
   if(n>=2){
     checkpoints[0].active=true;
     checkpoints[0].visual.flag.material.color.set(0x2ecc71);
@@ -1250,7 +1526,7 @@ function startGameAtWorld(n){
 function pauseGame(){
   clearQueuedActions();
   G.state='paused';
-  document.getElementById('pauseFish').textContent=G.fish;
+  document.getElementById('pauseFish').textContent=objectiveFish()+' / '+objectiveTarget()+(G.mode==='world'?' in this world':' required');
   document.getElementById('pauseTime').textContent=fmtTime(G.time);
   document.getElementById('pauseColl').textContent=totalBest()+'/24 · '+collPct()+'%';
   document.getElementById('pauseScreen').classList.remove('hidden');
@@ -1274,30 +1550,56 @@ function medalLines(){
   return lines;
 }
 function fillEndScreen(){
-  document.getElementById('winFish').textContent=G.fish;
+  document.getElementById('winFish').textContent=objectiveFish()+' / '+objectiveTarget()+(G.mode==='world'?' in this world':' required');
   document.getElementById('winTime').textContent=fmtTime(G.time);
   document.getElementById('winHearts').textContent=G.hearts;
   document.getElementById('winCollText').textContent=totalBest()+'/24 · '+collPct()+'%';
   document.getElementById('winCollBar').style.width=collPct()+'%';
 }
+/* PP-11: a world-challenge win. Records only the per-world best — never
+   the adventure bestTime / wins / speedrun achievements, so practice
+   runs cannot contaminate competitive records. */
+function winWorld(){
+  G.state='won'; G.invuln=0; /* PP-41: end the blink — invuln never decays off the playing field */ sfxWin();
+  var w=G.world;
+  var prev=saveData.worldBest[w];
+  if(!prev||G.time<prev.time)saveData.worldBest[w]={time:G.time,fish:G.zoneFish[w-1]};
+  persist();
+  var names=['','Sunset Shallows','Crab Crossing','Flag Peak'];
+  document.getElementById('winTitle').textContent='🏆 World '+w+' Complete!';
+  document.getElementById('winText').textContent='Pebbles cleared '+names[w]+' — every fish in the world, and the end reached. The full adventure still awaits!';
+  var lines=[];
+  lines.push('🐟 World '+w+' fish: '+G.zoneFish[w-1]+'/8 — all collected!');
+  lines.push('⏱ Time: '+fmtTime1(G.time)+(prev?' · Best: '+fmtTime1(saveData.worldBest[w].time):''));
+  document.getElementById('winMedals').innerHTML=lines.map(function(l){ return '<div class="medalLine">'+l+'</div>'; }).join('');
+  fillEndScreen();
+  document.getElementById('winScreen').classList.remove('hidden');
+  updateHUD();
+}
 function winGame(){
-  G.state='won'; sfxWin();
+  G.state='won'; G.invuln=0; /* PP-41: end the blink — invuln never decays off the playing field */ sfxWin();
   saveData.wins++;
-  if(!saveData.bestTime||G.time<saveData.bestTime)saveData.bestTime=G.time; /* PP-10: store the precise time, not a rounded one */
+  /* PP-13: a run interrupted by a long stall (lost sim time) is not a
+     valid competitive run — it still wins, but its time earns no best
+     and no Speedy achievement. */
+  if(!G.runInvalid){
+    if(!saveData.bestTime||G.time<saveData.bestTime)saveData.bestTime=G.time; /* PP-10: store the precise time, not a rounded one */
+    if(G.time<=GOLD_TIME)unlockAch('ACH_SPEEDY');
+  }
   persist();
   unlockAch('ACH_FIRST_WIN');
   if(G.hearts>=3)unlockAch('ACH_FULL_HEARTS');
   if(!G.tookDamage)unlockAch('ACH_NO_DAMAGE');
-  if(G.time<=GOLD_TIME)unlockAch('ACH_SPEEDY');
   document.getElementById('winTitle').textContent='🏆 You Win!';
   document.getElementById('winText').textContent='Pebbles reached the flag with a full belly of fish. Sunset well earned!';
-  document.getElementById('winMedals').innerHTML=medalLines().map(function(l){ return '<div class="medalLine">'+l+'</div>'; }).join('');
+  document.getElementById('winMedals').innerHTML=medalLines().map(function(l){ return '<div class="medalLine">'+l+'</div>'; }).join('')+
+    (G.runInvalid?'<div class="medalLine">⏱ This run was interrupted (a long stall lost game time), so its time was not recorded as a best.</div>':'');
   fillEndScreen();
   document.getElementById('winScreen').classList.remove('hidden');
   updateHUD();
 }
 function gameOver(){
-  G.state='over'; sfxHurt();
+  G.state='over'; G.invuln=0; /* PP-41: end the blink — invuln never decays off the playing field */ sfxHurt();
   document.getElementById('winTitle').textContent='💔 Out of Hearts';
   document.getElementById('winText').textContent='The crabs and the cold got the better of Pebbles this time. Shake off the snow and try again!';
   var lines=[];
@@ -1310,23 +1612,31 @@ function gameOver(){
   document.getElementById('winScreen').classList.remove('hidden');
   updateHUD();
 }
+/* PP-14: one centralized overlay reset. Restart (and start) must dismiss
+   EVERY overlay — the old resetGame() hid collection/achievements/win/
+   pause/start but forgot the settings panel, so R restarted the game
+   underneath a still-open Settings screen. */
+function closeAllOverlays(){
+  ['startScreen','pauseScreen','winScreen','collectionScreen','achScreen','settingsScreen'].forEach(function(id){
+    document.getElementById(id).classList.add('hidden');
+  });
+  rebindingAction=null;
+  panelReturn=null;
+}
 function resetGame(startPlaying){
   clearTransientInput();
-  G.fish=0; G.hearts=3; G.time=0; G.level=1; G.invuln=0; G.vy=0; G.vel.set(0,0,0);
-  G.gameClock=0; G.stallSeconds=0; G._acc=0; /* PP-02: fresh run, fresh clock */
+  G.fish=0; G.hearts=3; G.time=0; G.level=1; G.mode='adventure'; G.world=1; G.invuln=0; G.vy=0; G.vel.set(0,0,0);
+  G.gameClock=0; G.stallSeconds=0; G._acc=0; G.runInvalid=false; /* PP-02: fresh run, fresh clock */
+  G.simHalted=false; G.stepFailures=0; /* PP-31: clear a halted simulation so R restarts the run */
+  errBox.style.display='none'; errBox.textContent=''; /* PP-31: clear any fault message on restart */
   G.squash=0; G.stretch=0; G.combo=0; G.comboT=0; G.wasGrounded=true; G.groundPlat=null;
   G.hasDoubleJump=false; G.hasDash=false; G.airJumps=0; G.dashT=0; G.dashCd=0;
   G.tookDamage=false; G.zoneFish=[0,0,0]; dashQueued=false; hideTeach(); renderControlsHelp();
   document.getElementById('dashBtn').classList.remove('show');
-  document.getElementById('collectionScreen').classList.add('hidden');
-  document.getElementById('achScreen').classList.add('hidden');
-  panelReturn=null;
+  closeAllOverlays();
   G.spawn.set(0,0,2); G.pos.copy(G.spawn);
   fishes.forEach(function(f){ f.taken=false; f.mesh.visible=true; });
   checkpoints.forEach(function(c){ c.active=false; c.visual.flag.material.color.set(0x888899); if(c.beam){ c.beam.material.color.set(0x9fb7c9); c.beam.material.opacity=0.13; } });
-  document.getElementById('winScreen').classList.add('hidden');
-  document.getElementById('pauseScreen').classList.add('hidden');
-  document.getElementById('startScreen').classList.add('hidden');
   if(startPlaying)G.state='playing';
   updateHUD();
 }
@@ -1442,6 +1752,11 @@ function step(dt){
         var dl=Math.hypot(ddx,ddz)||1;
         G.dashDirX=ddx/dl; G.dashDirZ=ddz/dl;
         G.dashT=0.18; G.dashCd=0.9; G.facing=Math.atan2(G.dashDirX,G.dashDirZ);
+        /* PP-19: dash and belly-slide are mutually exclusive (explicit
+           movement-state model). A dash fired mid-slide cancels the
+           slide outright — otherwise both blocks fight over velocity
+           in the same step. The slide may re-engage once the dash ends. */
+        G.sliding=false;
         tone(700,0.18,'sine',0.14,0,180);
         spawnBurst(G.pos.x,G.pos.y+0.8,G.pos.z,0x7df0e4,8,1.2,1,-0.5);
         unlockAch('ACH_DASH'); hideTeach();
@@ -1469,7 +1784,12 @@ function step(dt){
       spawnBurst(G.pos.x,G.pos.y+0.2,G.pos.z,0xffffff,6,1.4,0.9,-1);
     }
     if(G.sliding){
-      if(!G.grounded||!slideInput){ G.sliding=false; }
+      /* PP-19: the slide block never runs during a dash — the dash owns
+         the velocity until dashT expires. (Unreachable while the dash
+         activation above clears sliding, but the state model states it
+         explicitly so a future path cannot reintroduce the overlap.) */
+      if(G.dashT>0){ G.sliding=false; }
+      else if(!G.grounded||!slideInput){ G.sliding=false; }
       else{
         var tSX=G.slideDirX*11, tSZ=G.slideDirZ*11;
         G.vel.x+=(tSX-G.vel.x)*Math.min(1,3.5*dt);
@@ -1489,8 +1809,14 @@ function step(dt){
       }
     }
 
-    G.vy-=GRAV*dt; if(G.vy<-22)G.vy=-22;
-    if(G.dashT>0)G.vy=0; /* gravity is suspended during the dash burst */
+    /* PP-27: gravity is SUSPENDED during a dash — vy is preserved, not
+       zeroed. The old `if(G.dashT>0)G.vy=0` ate a jump fired mid-dash
+       (buffer/coyote spent, sfx played, burst spawned, vy zeroed in
+       the same step) and killed all upward velocity on a mid-air dash.
+       Now a jump during a dash is a real dash-jump, and a mid-air dash
+       keeps the jump's arc; a grounded dash is unchanged (vy is 0). */
+    if(G.dashT>0){ /* gravity suspended: vy unchanged */ }
+    else { G.vy-=GRAV*dt; if(G.vy<-22)G.vy=-22; }
     var prevY=G.pos.y;
     G.pos.x+=G.vel.x*dt; G.pos.z+=G.vel.z*dt; G.pos.y+=G.vy*dt;
 
@@ -1521,85 +1847,139 @@ function step(dt){
       if(G.hearts<=0){ gameOver(); } else { toast('Splash! Back to the checkpoint. −1 ♥',1800); respawn(); }
     }
 
-    /* hazards */
-    for(var hi=0;hi<hazards.length;hi++){
-      var hz=hazards[hi];
-      if(Math.abs(G.pos.y-hz.top)<0.4&&Math.hypot(G.pos.x-hz.x,G.pos.z-hz.z)<hz.r){
-        hurtPlayer(hz.x,hz.z,true); break;
-      }
+    /* PP-12: terminal transitions are atomic. A fatal fall, hazard or
+       enemy hit may flip the state to 'over' (or a win) mid-step, so
+       each event group below re-checks the state first — one check at
+       the top of the block is not enough, because the state can change
+       between groups in the same step. */
+    /* PP-29: the patrol runs FIRST, before the damage check — a
+       crab's mesh position is its true patrol position when damage is
+       evaluated, never a stale position from a previous step. */
+    if(G.state==='playing'){
+      /* PP-02/PP-06: enemy patrol is gameplay — frozen while paused. */
+      enemies.forEach(function(e){
+        e.t+=dt*e.speed;
+        var off=Math.sin(e.t)*e.range;
+        if(e.axis==='x'){ e.mesh.position.x=e.cx+off; e.mesh.position.z=e.cz; e.mesh.rotation.y=Math.cos(e.t)>0?Math.PI/2:-Math.PI/2; }
+        else { e.mesh.position.z=e.cz+off; e.mesh.position.x=e.cx; e.mesh.rotation.y=Math.cos(e.t)>0?0:Math.PI; }
+      });
     }
-    /* enemies */
-    enemies.forEach(function(e){
-      var d=Math.hypot(G.pos.x-e.mesh.position.x,G.pos.z-e.mesh.position.z);
-      if(d<1.05&&Math.abs(G.pos.y-e.top)<1.4){ hurtPlayer(e.mesh.position.x,e.mesh.position.z,true); if(!saveData.settings.reduceShake)shake=0.25; }
-    });
-    /* fish pickup */
-    fishes.forEach(function(f){
-      if(f.taken)return;
-      var d=Math.hypot(G.pos.x-f.mesh.position.x,G.pos.z-f.mesh.position.z);
-      var dy=Math.abs((G.pos.y+0.9)-f.mesh.position.y);
-      if(d<0.95&&dy<1.3){
-        f.taken=true; f.mesh.visible=false; G.fish++;
-        G.zoneFish[f.zone-1]++; saveData.lifetimeFish++;
-        if(G.zoneFish[f.zone-1]>(saveData.bestZone[f.zone-1]||0))saveData.bestZone[f.zone-1]=G.zoneFish[f.zone-1];
-        persist();
-        unlockAch('ACH_FIRST_CATCH');
-        if(saveData.lifetimeFish>=50)unlockAch('ACH_FISH_50');
-        if(G.zoneFish[f.zone-1]>=8)unlockAch('ACH_WORLD_FEAST');
-        if(G.fish>=24)unlockAch('ACH_COMPLETIONIST');
-        if(G.time-G.comboT<1.4)G.combo++; else G.combo=0; G.comboT=G.time;
-        sfxCoin(G.combo); updateHUD();
-        spawnBurst(f.mesh.position.x,f.mesh.position.y,f.mesh.position.z,0xffd166,12,1.7,2.4,-2.5);
-        toast('🐟 Fish '+G.fish+' / 20',900);
-      }
-    });
-    /* checkpoints */
-    checkpoints.forEach(function(c){
-      if(!c.active&&Math.hypot(G.pos.x-c.pos.x,G.pos.z-c.pos.z)<3.4&&Math.abs(G.pos.y-c.top)<1.5){
-        c.active=true; G.spawn.copy(c.pos);
-        /* M2: reaching a checkpoint unlocks its world in level select. */
-        if(c.id===1&&saveData.unlockedWorld<2){ saveData.unlockedWorld=2; persist(); renderLevelSelect(); }
-        if(c.id===2&&saveData.unlockedWorld<3){ saveData.unlockedWorld=3; persist(); renderLevelSelect(); }
-        c.visual.flag.material.color.set(0x2ecc71);
-        if(c.beam){ c.beam.material.color.set(0x2ecc71); c.beam.material.opacity=0.3; }
-        spawnBurst(c.pos.x,c.top+1.2,c.pos.z,0x2ecc71,16,2.4,3,-2);
-        sfxCheckpoint(); G.level=c.id+1; updateHUD();
-        toast('✅ Checkpoint '+c.id+' saved! Level '+G.level+' begins',2200);
-        if(c.id===1&&!G.hasDoubleJump){
-          /* Sawtooth: World 2 teaches DOUBLE JUMP here, on this safe island,
-             before the high route ahead needs it. */
-          G.hasDoubleJump=true; G.airJumps=1; renderControlsHelp();
-          showTeach('🦘 NEW MOVE — Double Jump!','You are on a safe island — practise here: jump, then press Space again while mid-air to jump a second time. Ahead in Crab Crossing, a high ledge route holds a bonus fish only a double jump can reach!',0);
-        }
-        if(c.id===2&&!G.hasDash){
-          /* Sawtooth: World 3 teaches DASH here, on this safe island, before
-             the wide gap in Flag Peak needs it. */
-          G.hasDash=true; renderControlsHelp();
-          document.getElementById('dashBtn').classList.add('show');
-          showTeach('💨 NEW MOVE — Dash!','You are on a safe island — practise here: press Shift (or K) for a short burst of speed in the direction you are moving. Ahead in Flag Peak, a wide gap west of the first platform is too far to jump — dash across it to reach a bonus fish!',0);
+    if(G.state==='playing'){
+      /* hazards */
+      for(var hi=0;hi<hazards.length;hi++){
+        var hz=hazards[hi];
+        if(Math.abs(G.pos.y-hz.top)<0.4&&Math.hypot(G.pos.x-hz.x,G.pos.z-hz.z)<hz.r){
+          hurtPlayer(hz.x,hz.z,true); break;
         }
       }
-    });
-    /* level from z if checkpoint skipped visually */
-    /* goal */
-    if(Math.hypot(G.pos.x-flagPos.x,G.pos.z-flagPos.z)<3.2&&Math.abs(G.pos.y-flagPos.y)<1.6){
-      if(G.fish>=20){ winGame(); }
-      else if(!G._flagWarned||G.gameClock-G._flagWarned>3){
-        G._flagWarned=G.gameClock;
-        toast('🏁 You need '+(20-G.fish)+' more fish before the flag counts!',2200);
+    }
+    if(G.state==='playing'){
+      /* enemies */
+      enemies.forEach(function(e){
+        var d=Math.hypot(G.pos.x-e.mesh.position.x,G.pos.z-e.mesh.position.z);
+        if(d<1.05&&Math.abs(G.pos.y-e.top)<1.4){ hurtPlayer(e.mesh.position.x,e.mesh.position.z,true); if(!saveData.settings.reduceShake)shake=0.25; }
+      });
+    }
+    if(G.state==='playing'){
+      /* fish pickup */
+      fishes.forEach(function(f){
+        if(f.taken)return;
+        var d=Math.hypot(G.pos.x-f.mesh.position.x,G.pos.z-f.mesh.position.z);
+        var dy=Math.abs((G.pos.y+0.9)-f.mesh.position.y);
+        if(d<0.95&&dy<1.3){
+          f.taken=true; f.mesh.visible=false; G.fish++;
+          G.zoneFish[f.zone-1]++; saveData.lifetimeFish++;
+          if(G.zoneFish[f.zone-1]>(saveData.bestZone[f.zone-1]||0))saveData.bestZone[f.zone-1]=G.zoneFish[f.zone-1];
+          persist();
+          unlockAch('ACH_FIRST_CATCH');
+          if(saveData.lifetimeFish>=50)unlockAch('ACH_FISH_50');
+          if(G.zoneFish[f.zone-1]>=8)unlockAch('ACH_WORLD_FEAST');
+          if(G.fish>=24)unlockAch('ACH_COMPLETIONIST');
+          if(G.time-G.comboT<1.4)G.combo++; else G.combo=0; G.comboT=G.time;
+          sfxCoin(G.combo); updateHUD();
+          spawnBurst(f.mesh.position.x,f.mesh.position.y,f.mesh.position.z,0xffd166,12,1.7,2.4,-2.5);
+          toast('🐟 Fish '+objectiveFish()+' / '+objectiveTarget()+(G.mode==='world'?' in this world':' required'),900);
+        }
+      });
+    }
+    if(G.state==='playing'){
+      /* checkpoints */
+      checkpoints.forEach(function(c){
+        /* PP-28: the trigger covers the whole checkpoint island, not
+           just a 3.4 circle around the flag — the islands are 11 wide
+           (x) by 9 deep (z), centred on c.pos, so an edge-hugging path
+           never entered the circle. Reaching the island's northern half
+           activates the checkpoint; the circle stays for the direct
+           flag approach, which triggers a little earlier. */
+        var onIsland=Math.abs(G.pos.x-c.pos.x)<=5.5&&Math.abs(G.pos.z-c.pos.z)<=4.5;
+        if(!c.active&&((Math.hypot(G.pos.x-c.pos.x,G.pos.z-c.pos.z)<3.4&&Math.abs(G.pos.y-c.top)<1.5)||(onIsland&&G.pos.z<=c.pos.z&&Math.abs(G.pos.y-c.top)<1.5))){
+          c.active=true; G.spawn.copy(c.pos);
+          /* M2: reaching a checkpoint unlocks its world in level select. */
+          if(c.id===1&&saveData.unlockedWorld<2){ saveData.unlockedWorld=2; persist(); renderLevelSelect(); }
+          if(c.id===2&&saveData.unlockedWorld<3){ saveData.unlockedWorld=3; persist(); renderLevelSelect(); }
+          c.visual.flag.material.color.set(0x2ecc71);
+          if(c.beam){ c.beam.material.color.set(0x2ecc71); c.beam.material.opacity=0.3; }
+          spawnBurst(c.pos.x,c.top+1.2,c.pos.z,0x2ecc71,16,2.4,3,-2);
+          sfxCheckpoint(); G.level=c.id+1; updateHUD();
+          toast('✅ Checkpoint '+c.id+' saved! Level '+G.level+' begins',2200);
+          if(c.id===1&&!G.hasDoubleJump){
+            /* Sawtooth: World 2 teaches DOUBLE JUMP here, on this safe island,
+               before the high route ahead needs it. */
+            G.hasDoubleJump=true; G.airJumps=1; renderControlsHelp();
+            showTeach('🦘 NEW MOVE — Double Jump!','You are on a safe island — practise here: jump, then press Space again while mid-air to jump a second time. Ahead in Crab Crossing, a high ledge route holds a bonus fish only a double jump can reach!',0);
+          }
+          if(c.id===2&&!G.hasDash){
+            /* Sawtooth: World 3 teaches DASH here, on this safe island, before
+               the wide gap in Flag Peak needs it. */
+            G.hasDash=true; renderControlsHelp();
+            document.getElementById('dashBtn').classList.add('show');
+            showTeach('💨 NEW MOVE — Dash!','You are on a safe island — practise here: press Shift (or K) for a short burst of speed in the direction you are moving. Ahead in Flag Peak, a wide gap west of the first platform is too far to jump — dash across it to reach a bonus fish!',0);
+          }
+        }
+      });
+    }
+    if(G.state==='playing'){
+      /* PP-28: level from z if a checkpoint was skipped visually — a
+         player who jumps clean over a checkpoint island still advances
+         the level number once past that island's north edge (CP1 -36.5,
+         CP2 -79.5). The checkpoint itself — spawn, teach, world unlock
+         — still needs the island trigger above. */
+      if(G.mode==='adventure'){
+        if(G.pos.z<-79.5&&G.level<3)G.level=3;
+        else if(G.pos.z<-36.5&&G.level<2)G.level=2;
+      }
+      /* goal — adventure only: a world challenge has its own end (below) */
+      if(G.mode==='adventure'&&Math.hypot(G.pos.x-flagPos.x,G.pos.z-flagPos.z)<3.2&&Math.abs(G.pos.y-flagPos.y)<1.6){
+        if(G.fish>=20){ winGame(); }
+        else if(!G._flagWarned||G.gameClock-G._flagWarned>3){
+          G._flagWarned=G.gameClock;
+          toast('🏁 You need '+(20-G.fish)+' more fish before the flag counts!',2200);
+        }
       }
     }
-    /* PP-02/PP-06: enemy patrol is gameplay — frozen while paused. */
-    enemies.forEach(function(e){
-      e.t+=dt*e.speed;
-      var off=Math.sin(e.t)*e.range;
-      if(e.axis==='x'){ e.mesh.position.x=e.cx+off; e.mesh.position.z=e.cz; e.mesh.rotation.y=Math.cos(e.t)>0?Math.PI/2:-Math.PI/2; }
-      else { e.mesh.position.z=e.cz+off; e.mesh.position.x=e.cx; e.mesh.rotation.y=Math.cos(e.t)>0?0:Math.PI; }
-    });
+    if(G.state==='playing'){
+      /* PP-11: individual-world challenge end — this world's own end, not
+         the 20-fish adventure flag. Checked every step (not only on
+         checkpoint activation), so reaching the end short of 8 fish warns,
+         and finishing the set and coming back still wins. */
+      if(G.mode==='world'){
+        var wEnd=G.world<3?checkpoints[G.world-1]:null;
+        var wEndReached=false;
+        if(wEnd)wEndReached=Math.hypot(G.pos.x-wEnd.pos.x,G.pos.z-wEnd.pos.z)<3.4&&Math.abs(G.pos.y-wEnd.top)<1.5;
+        else wEndReached=Math.hypot(G.pos.x-flagPos.x,G.pos.z-flagPos.z)<3.2&&Math.abs(G.pos.y-flagPos.y)<1.6;
+        if(wEndReached){
+          if(G.zoneFish[G.world-1]>=8)winWorld();
+          else if(!G._flagWarned||G.gameClock-G._flagWarned>3){
+            G._flagWarned=G.gameClock;
+            toast('🏁 World '+G.world+' needs '+(8-G.zoneFish[G.world-1])+' more fish in this world!',2200);
+          }
+        }
+      }
+    }
     /* walk anim phase */
     if(moving&&G.grounded)G.walkPhase+=dt*11; else G.walkPhase*=0.9;
     G.wasGrounded=G.grounded;
-    elTimer.textContent=fmtTime(G.time);
+    setTimerText(fmtTime(G.time)); /* PP-30: cached — one write per displayed second, not per step */
   }
 
   /* ---- ambient animation (all states) ---- */
@@ -1649,7 +2029,10 @@ function step(dt){
   penguin.position.y=G.pos.y+(G.grounded?Math.abs(Math.sin(G.walkPhase))*0.07*runAmt:0);
   ud.scarfTail.rotation.x=0.2+Math.sin(t*3.2)*0.12+(runAmt*0.35);
   ud.scarfTail.rotation.z=0.15+Math.sin(t*4.1)*0.1+(runAmt*Math.sin(G.walkPhase)*0.12);
-  penguin.visible=!(G.invuln>0&&Math.floor(t*14)%2===0);
+  /* PP-41: the invulnerability blink is a playing-field effect only —
+     off the playing field the penguin is always visible, even if
+     invuln somehow survives an end transition. */
+  penguin.visible=!(G.state==='playing'&&G.invuln>0&&Math.floor(t*14)%2===0);
 
   /* M2: landing shadow + objective marker (readability). The shadow sits
      on the highest island top at or below the penguin and shrinks/fades
@@ -1708,18 +2091,54 @@ function loop(){
   pollGamepad(); /* M2: read the gamepad once per rendered frame */
   var realDt=timer.getDelta();
   if(!(realDt>=0))realDt=0; /* guard NaN / negative deltas */
-  G._acc+=Math.min(realDt,1.0); /* cap one frame's backlog; the rest is stall, see below */
-  try{
-    var steps=0;
-    while(G._acc>=FIXED_DT&&steps<MAX_STEPS_PER_FRAME){ step(FIXED_DT); G._acc-=FIXED_DT; steps++; }
-    if(G._acc>=FIXED_DT){ G.stallSeconds+=G._acc; G._acc=0; }
-  }catch(err){ errBox.style.display='block'; errBox.textContent='Error: '+err.message; }
+  /* PP-13: account for ALL lost time. Time beyond the 1 s backlog cap
+     and time beyond MAX_STEPS_PER_FRAME are both stall, and both land
+     in G.stallSeconds — never silently dropped. A stall while a run is
+     in progress marks that run invalid for competitive records.
+     PP-36: stallSeconds is kept to microsecond precision — the
+     over-step remainder is 1.0 minus thirty 1/60 subtractions, which
+     in binary floating point is 0.4999999999999985, not 0.5, so an
+     unrounded sum under-reports a 5 s stall as 4.4999… s. */
+  if(realDt>1.0){ G.stallSeconds=Math.round((G.stallSeconds+realDt-1.0)*1e6)/1e6; if(G.state==='playing')G.runInvalid=true; realDt=1.0; }
+  G._acc+=realDt;
+  /* PP-31: circuit breaker for a persistently failing step(). A throw
+     used to leave _acc unconsumed, so it grew by one frame's dt every
+     frame while the same failing step retried 60x/s. Now a failed frame
+     drains the backlog (the failed steps are discarded, not retried),
+     and after 30 consecutive failures the simulation halts with a
+     visible recovery message instead of spinning forever. While halted
+     the backlog is still drained, so _acc stays bounded. resetGame()
+     clears the halt flag and the error box, so R restarts the run. */
+  if(G.simHalted){ G._acc=0; }
+  else{
+    try{
+      var steps=0;
+      while(G._acc>=FIXED_DT&&steps<MAX_STEPS_PER_FRAME){ step(FIXED_DT); G._acc-=FIXED_DT; steps++; }
+      if(G._acc>=FIXED_DT){ G.stallSeconds=Math.round((G.stallSeconds+G._acc)*1e6)/1e6; if(G.state==='playing')G.runInvalid=true; G._acc=0; }
+      G.stepFailures=0;
+    }catch(err){
+      G._acc=0;
+      G.stepFailures=(G.stepFailures||0)+1;
+      if(G.stepFailures>=30){
+        G.simHalted=true;
+        errBox.style.display='block'; errBox.textContent='The game simulation hit a repeated error and has paused to avoid further problems. Press R to restart the run, or reload the page. ('+err.message+')';
+      }else{
+        errBox.style.display='block'; errBox.textContent='Error: '+err.message;
+      }
+    }
+  }
   renderer.render(scene,camera);
 }
 /* M2: apply the saved settings (renderer quality + keymap) once the
    whole script has run — calling this earlier would be wiped by the
    `var keyMap={}` initializer in the input section below. */
 applySettings();
+/* PP-42: the settings panel body is populated once at boot (it used to
+   be populated as a side effect of applySettings()). applySettings()
+   itself no longer re-renders — slider drags must never rebuild the
+   panel — and the panel re-renders on open (PP-17) and on quality
+   clicks instead. */
+renderSettingsPanel();
 renderLevelSelect();
 updateHUD();
 renderControlsHelp();
@@ -1730,7 +2149,14 @@ window.addEventListener('resize',function(){
   renderer.setSize(window.innerWidth,window.innerHeight);
 });
 /* expose for verification */
-window.__game={G:G,keys:keys,fmtTime1:fmtTime1,_input:{activeCodes:activeCodes,touchHeld:touchHeld,gamepadHeld:gamepadHeld,recomputeKeys:recomputeKeys},loadSave:loadSave,clearAllInput:clearAllInput,handleFocusLoss:handleFocusLoss,clearQueuedActions:clearQueuedActions,clearTransientInput:clearTransientInput,startGame:startGame,resetGame:resetGame,checkpoints:checkpoints,fishes:fishes,penguin:penguin,spawnBurst:spawnBurst,save:saveData,ACHIEVEMENTS:ACHIEVEMENTS,unlockAch:unlockAch,openPanel:openPanel,closePanels:closePanels,showTeach:showTeach,medalLines:medalLines,totalBest:totalBest,collPct:collPct,persist:persist,platforms:platforms,enemies:enemies,hurtPlayer:hurtPlayer,winGame:winGame,gameOver:gameOver,landingShadow:landingShadow,objectiveMarker:objectiveMarker,camera:camera,platformAt:platformAt,COYOTE_TIME:COYOTE_TIME,JUMP_BUFFER:JUMP_BUFFER,AIR_ACCEL:AIR_ACCEL,get slideHeld(){ return slideHeld; },settings:saveData.settings,setBinding:setBinding,applySettings:applySettings,startRebind:startRebind,get toneCalls(){ return toneCalls; },get shake(){ return shake; },renderer:renderer,get rebinding(){ return rebindingAction; },pollGamepad:pollGamepad,get gamepadActive(){ return gamepadActive; },get padSlideHeld(){ return padSlideHeld; },musicTick:musicTick,MUSIC_NOTES:MUSIC_NOTES,startGameAtWorld:startGameAtWorld,renderLevelSelect:renderLevelSelect,get achQueueLen(){ return achToastQueue.length; },get achShowing(){ return achToastShowing; }};
+/* PP-26/SEC-06: the test hook ships only in test builds. Production
+   loads (Electron, web demo) never set window.__PP_TEST_BUILD__, so
+   window.__game — full cheat control (winGame(), unlockAch(), live
+   G/save) — is simply absent there. The harness sets the flag by
+   default; loadGame({testBuild:false}) proves the negative. */
+if(window.__PP_TEST_BUILD__===true){
+window.__game={G:G,keys:keys,fmtTime1:fmtTime1,_input:{activeCodes:activeCodes,touchHeld:touchHeld,gamepadHeld:gamepadHeld,recomputeKeys:recomputeKeys},loadSave:loadSave,clearAllInput:clearAllInput,handleFocusLoss:handleFocusLoss,clearQueuedActions:clearQueuedActions,clearTransientInput:clearTransientInput,startGame:startGame,resetGame:resetGame,checkpoints:checkpoints,fishes:fishes,penguin:penguin,spawnBurst:spawnBurst,save:saveData,ACHIEVEMENTS:ACHIEVEMENTS,unlockAch:unlockAch,openPanel:openPanel,closePanels:closePanels,showTeach:showTeach,medalLines:medalLines,totalBest:totalBest,collPct:collPct,persist:persist,platforms:platforms,enemies:enemies,hurtPlayer:hurtPlayer,winGame:winGame,winWorld:winWorld,gameOver:gameOver,landingShadow:landingShadow,objectiveMarker:objectiveMarker,camera:camera,platformAt:platformAt,COYOTE_TIME:COYOTE_TIME,JUMP_BUFFER:JUMP_BUFFER,AIR_ACCEL:AIR_ACCEL,get slideHeld(){ return slideHeld; },settings:saveData.settings,setBinding:setBinding,restoreDefaultBindings:restoreDefaultBindings,applySettings:applySettings,startRebind:startRebind,get toneCalls(){ return toneCalls; },get shake(){ return shake; },renderer:renderer,get rebinding(){ return rebindingAction; },pollGamepad:pollGamepad,get gamepadActive(){ return gamepadActive; },get padSlideHeld(){ return padSlideHeld; },musicTick:musicTick,MUSIC_NOTES:MUSIC_NOTES,get windGainValue(){ return windGain?windGain.gain.value:null; },startGameAtWorld:startGameAtWorld,renderLevelSelect:renderLevelSelect,get achQueueLen(){ return achToastQueue.length; },get achShowing(){ return achToastShowing; }};
+}
 })();
 </script>
 </body>
