@@ -32,10 +32,10 @@ function unlockedSave() {
 
 console.log('M4QUAL error recovery — corrupt/missing data, invalid selection');
 
-check('PP-43: startGameAtWorld rejects 0, 6, non-integers and non-numbers (no broken run)', () => {
+check('PP-43: startGameAtWorld rejects 0, 7, non-integers and non-numbers (no broken run)', () => {
   const h = loadGame({ save: unlockedSave() });
   const g = h.game, G = g.G;
-  for (const bad of [0, 6, -1, 2.5, 'x', null, undefined, NaN]) {
+  for (const bad of [0, 7, -1, 2.5, 'x', null, undefined, NaN]) {
     g.startGameAtWorld(bad);
     assert.equal(G.state, 'start', 'startGameAtWorld(' + String(bad) + ') started a run (state=' + G.state + ')');
     assert.equal(G.mode, 'adventure', 'startGameAtWorld(' + String(bad) + ') changed mode to ' + G.mode);
@@ -95,7 +95,7 @@ check('corrupt level JSON is refused loudly at parse/normalize time, never half-
 
 check('every level file the manifest orders exists on disk and parses clean', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'levels', 'manifest.json'), 'utf8'));
-  assert.ok(Array.isArray(manifest.worlds) && manifest.worlds.length === 5, 'manifest must list 5 worlds');
+  assert.ok(Array.isArray(manifest.worlds) && manifest.worlds.length === 6, 'manifest must list 6 worlds');
   const seen = [];
   for (const w of manifest.worlds) {
     for (const f of w.levels) {
@@ -107,7 +107,7 @@ check('every level file the manifest orders exists on disk and parses clean', ()
       seen.push(r.level.id);
     }
   }
-  assert.strictEqual(seen.length, 9, 'manifest must order 9 levels, saw ' + seen.length);
+  assert.strictEqual(seen.length, 12, 'manifest must order 12 levels, saw ' + seen.length);
 });
 
 check('a save carrying records for unknown level ids still loads and plays (nothing wiped)', () => {

@@ -40,6 +40,9 @@ const LEVELS = [
   { file: 'world5-level1-first-gust.json', varName: 'LEVEL_WORLD5_1' },
   { file: 'world5-level2-shelter-run.json', varName: 'LEVEL_WORLD5_2' },
   { file: 'world5-level3-whiteout-pass.json', varName: 'LEVEL_WORLD5_3' },
+  { file: 'world6-level1-first-light.json', varName: 'LEVEL_WORLD6_1' },
+  { file: 'world6-level2-rune-garden.json', varName: 'LEVEL_WORLD6_2' },
+  { file: 'world6-level3-the-long-night.json', varName: 'LEVEL_WORLD6_3' },
 ];
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'app', 'index.html'), 'utf8');

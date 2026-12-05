@@ -36,12 +36,13 @@ function counts(g) {
 
 console.log('M4QUAL lifecycle — loads, restarts, transitions, pause/resume');
 
-check('all 9 levels are built once at load: 78 platforms, 75 fish, 14 checkpoints, 15 enemies', () => {
+check('all 12 levels are built once at load: 109 platforms, 99 fish, 20 checkpoints, 21 enemies', () => {
   const h = loadGame();
-  assert.deepStrictEqual(counts(h.game), { platforms: 78, fishes: 75, checkpoints: 14, enemies: 15 });
+  assert.deepStrictEqual(counts(h.game), { platforms: 109, fishes: 99, checkpoints: 20, enemies: 21 });
   assert.strictEqual(h.game.builtLevels.length, 3);
   assert.strictEqual(h.game.builtLevelsW4.length, 3);
   assert.strictEqual(h.game.builtLevelsW5.length, 3);
+  assert.strictEqual(h.game.builtLevelsW6.length, 3);
 });
 
 check('repeated restarts + world starts never rebuild geometry or leak entities', () => {

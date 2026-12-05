@@ -72,6 +72,15 @@ function recordingBuilders() {
         { type: hz.type, x: hz.x, z: hz.z, w: hz.w, d: hz.d, top: hz.top, direction: hz.direction, strength: hz.strength, period: hz.period, duration: hz.duration, phase: hz.phase || 0, world: world }),
       markCollapsing: (p) => rec('markCollapsing', [p], p),
       makeCheckpoint: (x, z, top) => rec('makeCheckpoint', [x, z, top], { x: x, z: z, top: top }),
+      /* WS-W6: light runes + wisps + Aurora Isles decor (same argument
+         shapes as the game builders; addRune returns the rune
+         descriptor, makeWisp the wisp enemy). */
+      addRune: (pz, world) => rec('addRune', [pz, world],
+        { type: 'rune', id: pz.id, x: pz.x, z: pz.z, top: pz.top, lights: pz.lights || [], order: pz.order, world: world }),
+      makeWisp: (x, z, top, range, axis, speed) => rec('makeWisp', [x, z, top, range, axis, speed],
+        { type: 'wisp', x: x, z: z, top: top, range: range, axis: axis, speed: speed }),
+      addLanternArch: (x, top, z, s) => rec('addLanternArch', [x, top, z, s], { type: 'lantern-arch', x: x, top: top, z: z, scale: s }),
+      addNightPine: (x, top, z, s) => rec('addNightPine', [x, top, z, s], { type: 'nightpine', x: x, top: top, z: z, scale: s }),
     }
   };
 }

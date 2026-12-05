@@ -63,8 +63,8 @@ check('World 5 geometry is built: 26 fish, 6 checkpoints, 31 platforms, 6 crabs,
   assert.strictEqual(z1.strength, 18, 'L1 Z1 strength');
   assert.strictEqual(z1.period, 5.5, 'L1 Z1 period');
   assert.strictEqual(z1.duration, 2, 'L1 Z1 duration');
-  assert.strictEqual(g.checkpoints.length, 14, 'total checkpoints (2 + 6 + 6)');
-  assert.strictEqual(g.platforms.length, 5 + 7 + 6 + 29 + 31, 'total platforms (18 + 29 + 31)');
+  assert.strictEqual(g.checkpoints.length, 20, 'total checkpoints (2 + 6 + 6 + 6)');
+  assert.strictEqual(g.platforms.length, 5 + 7 + 6 + 29 + 31 + 31, 'total platforms (18 + 29 + 31 + 31)');
   assert.strictEqual(g.builtLevelsW5.length, 3, 'builtLevelsW5');
   assert.ok(g.w5LevelById('world5-level2-shelter-run'), 'w5LevelById missing from __game');
   assert.strictEqual(g.levelById('world5-level2-shelter-run').name, 'Shelter Run');
