@@ -4,16 +4,16 @@
  * REPRO ONLY (measurement). Standalone, NOT wired into tests/run-all.js.
  * Run: node tests/test-pp56-repro.js   (expect FAIL on d310b59)
  *
- * Evidence: app/index.html:1460-1474 builds ALL 9 levels at load —
- *   BUILT_LEVELS / BUILT_LEVELS_W4 / BUILT_LEVELS_W5 = LEVELS*.map(
+ * Evidence: app/index.html:1460-1474 builds ALL 12 levels at load —
+ *   BUILT_LEVELS (generic runtime) = ALL_LEVELS.map(
  *     lv => buildLevel(normalizeLevel(lv), LEVEL_BUILDERS))
  * — before any world is entered; no lazy/streamed loading, no unload
- * path, and no prior profiling exists (docs/release/PERFORMANCE_REPORT.md
+ * path, and no prior profiling existed (docs/release/PERFORMANCE_REPORT.md
  * contains no startup-construction measurement; grep "startup" there
  * finds only the section stub). Measurement below (this Linux VM,
  * Node harness — NOT device/browser timing): median loadGame() over 5
  * runs, entity counts, heap. Verdict logic: streaming/unloading is
- * recommended ONLY if the measurement justifies it — at 9 levels it
+ * recommended ONLY if the measurement justifies it — at 12 levels it
  * does not (see numbers in the output); the risk is at the 24-level
  * target, where the same pattern builds 24 levels + ~200 fish up front.
  * Fix acceptance: a recorded startup profile (time + memory + counts)
@@ -45,7 +45,7 @@ times.sort((a, b) => a - b);
 const median = times[Math.floor(times.length / 2)];
 const g = sample.game;
 const counts = {
-  levels: g.builtLevels.length + g.builtLevelsW4.length + g.builtLevelsW5.length,
+  levels: g.builtLevels.length,
   platforms: g.platforms.length,
   fishes: g.fishes.length,
   enemies: g.enemies.length,
@@ -62,7 +62,7 @@ console.log('  PERFORMANCE_REPORT.md mentions startup construction cost: ' + /st
 
 check('levels are built lazily (only the starting world at load)', () => {
   assert.strictEqual(counts.levels, 1,
-    counts.levels + ' levels are built at startup (all 9: W1-3 + W4x3 + W5x3) before any world is entered');
+    counts.levels + ' levels are built at startup (all 12: W1-3 + W4x3 + W5x3 + W6x3) before any world is entered');
 });
 
 check('a startup-construction profile exists in PERFORMANCE_REPORT.md', () => {

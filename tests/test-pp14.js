@@ -19,6 +19,27 @@ console.log('PP-14 restart underneath overlays');
 
 function isHidden(h, id) { return h.document.getElementById(id).classList.contains('hidden'); }
 
+/* PP-53: the adventure win is the full 12-level campaign now — the W3
+   flag is a level goal, not the win. Complete levels by direct-state
+   setup (m2a-style): required fish set, penguin on the goal, step()
+   runs the real completeLevel() path. */
+const CAMPAIGN_ORDER = ['world1-level1', 'world2-level1', 'world3-level1',
+  'world4-level1', 'world4-level2', 'world4-level3',
+  'world5-level1-first-gust', 'world5-level2-shelter-run', 'world5-level3-whiteout-pass',
+  'world6-level1-first-light', 'world6-level2-rune-garden', 'world6-level3-the-long-night'];
+function completeLevels(h, n) {
+  const g = h.game, G = g.G;
+  for (let i = 0; i < n; i++) {
+    const id = CAMPAIGN_ORDER[i];
+    const lv = g.levelById(id);
+    assert.equal(G.levelId, id, 'campaign order broke at ' + id + ' (at ' + G.levelId + ')');
+    G.levelFish[id] = lv.fishRequired;
+    G.pos.set(lv.goal.x, lv.goal.top, lv.goal.z);
+    G.vel.set(0, 0, 0);
+    h.runFrames(10, 1 / 60);
+  }
+}
+
 check('R with Settings open: settings dismissed, game restarts underneath', () => {
   const h = loadGame();
   h.game.startGame();
@@ -46,9 +67,7 @@ check('R with Settings open from the pause menu dismisses both', () => {
 check('R with Settings open from the win screen dismisses settings', () => {
   const h = loadGame();
   h.game.startGame();
-  h.game.G.fish = 20;
-  h.game.G.pos.set(0, 5.2, -117);
-  h.runFrames(3, 1 / 60);
+  completeLevels(h, 12); // the full campaign win (PP-53: the flag is a level goal, not the win)
   assert.equal(h.game.G.state, 'won', 'setup failed: did not win');
   h.keyDown('KeyO'); // settings over the win screen
   assert.ok(!isHidden(h, 'settingsScreen'), 'setup failed: settings did not open over win');

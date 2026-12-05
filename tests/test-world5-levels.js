@@ -548,7 +548,7 @@ function check(name, fn) {
 
 console.log('World 5 level validation (schema v1 + wind rules + reachability)');
 const levels = FILES.map((f) => JSON.parse(fs.readFileSync(path.join(LEVELS_DIR, f), 'utf8')));
-const w4l3 = JSON.parse(fs.readFileSync(path.join(LEVELS_DIR, 'world4-level3-heart-of-the-crystal.json'), 'utf8'));
+const w4l3 = JSON.parse(fs.readFileSync(path.join(LEVELS_DIR, 'world4-level3.json'), 'utf8'));
 levels.forEach((lv, i) => {
   const prev = i > 0 ? levels[i - 1] : w4l3; // L1 chains from World 4's goal island
   const errs = validateLevel(lv, prev);

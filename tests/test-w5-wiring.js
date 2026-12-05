@@ -65,8 +65,8 @@ check('World 5 geometry is built: 26 fish, 6 checkpoints, 31 platforms, 6 crabs,
   assert.strictEqual(z1.duration, 2, 'L1 Z1 duration');
   assert.strictEqual(g.checkpoints.length, 20, 'total checkpoints (2 + 6 + 6 + 6)');
   assert.strictEqual(g.platforms.length, 5 + 7 + 6 + 29 + 31 + 31, 'total platforms (18 + 29 + 31 + 31)');
-  assert.strictEqual(g.builtLevelsW5.length, 3, 'builtLevelsW5');
-  assert.ok(g.w5LevelById('world5-level2-shelter-run'), 'w5LevelById missing from __game');
+  assert.strictEqual(g.worldLevels(5).length, 3, 'worldLevels(5)');
+  assert.ok(g.levelById('world5-level2-shelter-run'), 'levelById missing from __game');
   assert.strictEqual(g.levelById('world5-level2-shelter-run').name, 'Shelter Run');
   // the adventure flag is still the World 3 goal — World 5 did not move it
   assert.deepStrictEqual({ x: g.flagPos.x, y: g.flagPos.y, z: g.flagPos.z }, { x: 0, y: 5.2, z: -117 });
@@ -99,7 +99,7 @@ check('startGameAtWorld(5): spawn, moves, blizzard theme + music, L1 teach toast
   assert.deepStrictEqual([fmt(G.pos.x), fmt(G.pos.y), fmt(G.pos.z)], [0, 10.2, -270]);
   assert.ok(G.hasDoubleJump && G.hasDash, 'both moves must be granted for World 5');
   assert.equal(G.musicTrack, 'blizzard-ridge', 'music track');
-  assert.equal(G._w5ToastShown, true, 'L1 teach toast shown at start');
+  assert.equal(G.teachShown['world5-level1-first-gust'], true, 'L1 teach toast shown at start');
   assert.equal(h.elsById.teachTitle.textContent, '🌬️ NEW WORLD — Blizzard Ridge!');
   g.renderLevelSelect();
   assert.ok(h.elsById.levelSelect.innerHTML.indexOf('lvlBtn5') >= 0, 'lvlBtn5 missing');
@@ -127,7 +127,7 @@ check('fish pickup counts per level; objective follows the current level', () =>
   // (objectiveFish/target are not exposed on __game — read the state the
   // same way updateHUD does).
   assert.equal(G.levelFish['world5-level1-first-gust'], 1);
-  assert.equal(g.w5LevelById(G.levelId).fishRequired, 7, 'objectiveTarget must be L1 fishRequired 7');
+  assert.equal(g.levelById(G.levelId).fishRequired, 7, 'objectiveTarget must be L1 fishRequired 7');
   h.runFrames(5, 1 / FPS);
   assert.equal(G.levelFish['world5-level1-first-gust'], 1, 'fish counted twice');
 });
@@ -226,7 +226,7 @@ check('adventure mode switches to the blizzard theme inside World 5, cavern betw
   G.vel.set(0, 0, 0);
   h.runFrames(10, 1 / FPS);
   assert.equal(G.musicTrack, 'blizzard-ridge', 'theme did not switch on entering the blizzard');
-  assert.equal(G._w5ToastShown, true, 'L1 teach toast did not fire on blizzard entry');
+  assert.equal(G.teachShown['world5-level1-first-gust'], true, 'L1 teach toast did not fire on blizzard entry');
   assert.equal(h.elsById.teachTitle.textContent, '🌬️ NEW WORLD — Blizzard Ridge!');
   // Step back south into the cavern band: crystal-caverns.
   G.pos.set(0, 5.2, -200);
@@ -240,7 +240,7 @@ check('adventure mode switches to the blizzard theme inside World 5, cavern betw
   assert.equal(G.musicTrack, 'sunset', 'theme did not restore on leaving the caverns');
 });
 
-check('a restart restores the sunset theme and clears World 5 state', () => {
+check('a restart returns to the world start and clears run state (PP-51: mode/world preserved)', () => {
   const h = loadGame({ save: unlockedSave() });
   const g = h.game, G = g.G;
   g.startGameAtWorld(5);
@@ -249,11 +249,13 @@ check('a restart restores the sunset theme and clears World 5 state', () => {
   h.runFrames(10, 1 / FPS);
   assert.equal(G.levelId, 'world5-level2-shelter-run');
   g.resetGame(true);
-  assert.equal(G.musicTrack, 'sunset');
-  assert.equal(G.levelId, 'world1-level1');
+  assert.equal(G.musicTrack, 'blizzard-ridge', 'restart left the World 5 theme');
+  assert.equal(G.levelId, 'world5-level1-first-gust', 'restart did not return to the World 5 start');
+  assert.equal(G.mode, 'world', 'restart changed the mode');
+  assert.equal(G.world, 5, 'restart changed the world');
   assert.equal(Object.keys(G.levelFish).length, 0, 'levelFish not cleared');
   assert.equal(Object.keys(G.levelsDone).length, 0, 'levelsDone not cleared');
-  assert.equal(G._w5ToastShown, false);
+  assert.equal(G.teachShown['world5-level1-first-gust'], undefined, 'teachShown not cleared');
   assert.equal(G._gustToastFor, null);
 });
 
@@ -282,7 +284,7 @@ check('collection panel shows World 5 (fish count + per-level medals/times)', ()
   assert.ok(html.indexOf('First Gust 8/8') >= 0, 'panel omits the L1 record');
   assert.ok(html.indexOf('Shelter Run 9/9') >= 0, 'panel omits the L2 record');
   assert.ok(html.indexOf('Whiteout Pass 9/9') >= 0, 'panel omits the L3 record');
-  assert.ok(html.indexOf('Fish 24/24') >= 0, 'adventure total changed (must stay 24)');
+  assert.ok(html.indexOf('Fish 50/99') >= 0, 'campaign total wrong (expected 50/99: 24 + 26)');
 });
 
 check('winning World 4 unlocks World 5 in level select', () => {
@@ -307,14 +309,14 @@ check('winning World 4 unlocks World 5 in level select', () => {
   assert.ok(h.elsById.levelSelect.innerHTML.indexOf('World 5 — Blizzard Ridge') >= 0, 'level select does not list World 5 after the unlock');
 });
 
-check('gameOver in a World 5 run reports World 5 of 5', () => {
+check('gameOver in a World 5 run reports World 5 of 6', () => {
   const h = loadGame({ save: unlockedSave() });
   const g = h.game, G = g.G;
   g.startGameAtWorld(5);
   G.hearts = 1;
   g.hurtPlayer(0, 0, 0);
   assert.equal(G.state, 'over', 'hurtPlayer at 1 heart did not end the run');
-  assert.ok(h.elsById.winMedals.innerHTML.indexOf('World 5 of 5') >= 0, 'gameOver does not report World 5 of 5: ' + h.elsById.winMedals.innerHTML);
+  assert.ok(h.elsById.winMedals.innerHTML.indexOf('World 5 of 6') >= 0, 'gameOver does not report World 5 of 6: ' + h.elsById.winMedals.innerHTML);
 });
 
 console.log(failures === 0

@@ -1,0 +1,106 @@
+'use strict';
+/* PP-63 — enemies/fish from inactive levels are live during world-mode
+ * play (engine defect, not W5 data only): W5 L3's crab patrols across
+ * the W6 L1 entry pad and its secret fish is collectible from W6 play.
+ *
+ * Fix: in world mode an enemy, hazard or fish is live only if its
+ * level/world is the current world (entityLive in app/index.html);
+ * adventure mode stays ungated (continuous campaign by design).
+ *
+ * Regression tests (DEFECT_REGISTER.md PP-63 spec + generality probe):
+ *  - start World 6, stand on the L1 entry pad for 10 s, hearts stay 3;
+ *  - no W5-level fish is taken during a W6 L1 completion (including the
+ *    W5 L3 secret fish, which sits just above the shared entry pad);
+ *  - generality: NO enemy from any other world moves during World 6
+ *    play, while the sim itself keeps running (the gate is per-world,
+ *    not a frozen sim).
+ * Usage: node tests/test-pp63.js (wired into run-all.js as pp63).
+ */
+const assert = require('node:assert/strict');
+const { loadGame } = require('./harness');
+
+const FPS = 60;
+let failures = 0;
+function check(name, fn) {
+  try { fn(); console.log('  PASS ' + name); }
+  catch (e) { failures++; console.log('  FAIL ' + name + ': ' + e.message); }
+}
+function unlockedSave() {
+  return JSON.stringify({
+    bestZone: [8, 8, 8], lifetimeFish: 24, wins: 1, bestTime: 100, ach: {},
+    unlockedWorld: 6, schemaVersion: 3, worldBest: {}, levels: {},
+    cosmetics: { owned: ['scarf-red'], equipped: { scarf: 'scarf-red', hat: null, trail: null } },
+    bestRuns: {},
+  });
+}
+
+console.log('PP-63 — cross-world enemy/fish bleed in world mode');
+
+check('World 6 entry pad is safe: 10 s standing where the W5 crab patrols, hearts stay 3', () => {
+  const h = loadGame({ save: unlockedSave() });
+  const g = h.game, G = g.G;
+  g.startGameAtWorld(6);
+  assert.equal(G.hearts, 3, 'setup: hearts not 3 at start');
+  // The W5 L3 crab 3 patrols x 3.4..5.4 at z -457 — stand in its path
+  // on the entry pad (pad #0: x -6..6, z -464..-454, top 16).
+  G.pos.set(4.4, 16, -457);
+  G.vel.set(0, 0, 0);
+  h.runFrames(600, 1 / FPS); // 10 s
+  assert.equal(G.hearts, 3, 'a foreign crab hit the penguin on the entry pad (hearts ' + G.hearts + ')');
+  // The stand really happened on the pad (not a respawn elsewhere).
+  assert.ok(G.pos.x >= -6 && G.pos.x <= 6 && G.pos.z >= -464 && G.pos.z <= -454,
+    'penguin left the entry pad during the stand: (' + G.pos.x.toFixed(1) + ',' + G.pos.z.toFixed(1) + ')');
+  assert.ok(G.gameClock >= 9, 'sim did not run the full 10 s (gameClock ' + G.gameClock + ')');
+});
+
+check('no W5 fish is taken during a W6 L1 completion — not even the secret fish above the pad', () => {
+  const h = loadGame({ save: unlockedSave() });
+  const g = h.game, G = g.G;
+  g.startGameAtWorld(6);
+  // Stand on the W5 L3 secret ledge #11 (9,18.5,-461), directly under
+  // its secret fish (9,19.64,-461) — the old build collected it here.
+  G.pos.set(9, 18.5, -461);
+  G.vel.set(0, 0, 0);
+  h.runFrames(5, 1 / FPS);
+  const secret = g.fishes.find((f) => f.levelId === 'world5-level3-whiteout-pass' && Math.abs(f.mesh.position.x - 9) < 0.5 && Math.abs(f.mesh.position.z + 461) < 0.5);
+  assert.ok(secret, 'setup: W5 L3 secret fish not found');
+  assert.equal(secret.taken, false, 'W5 L3 secret fish was collected from W6 play');
+  assert.strictEqual(G.levelFish['world5-level3-whiteout-pass'], undefined, 'W5 L3 fish counted during W6 play');
+  // Complete the W6 L1 goal for real; still no W5 fish taken.
+  const lv = g.levelById('world6-level1-first-light');
+  G.levelFish[lv.id] = lv.fishRequired;
+  G.pos.set(lv.goal.x, lv.goal.top, lv.goal.z);
+  G.vel.set(0, 0, 0);
+  h.runFrames(10, 1 / FPS);
+  assert.equal(G.levelId, 'world6-level2-rune-garden', 'W6 L1 did not complete');
+  assert.ok(g.fishes.filter((f) => (f.levelId || '').indexOf('world5-') === 0).every((f) => !f.taken),
+    'a World 5 fish was taken during the W6 L1 completion');
+  assert.strictEqual(G.levelFish['world5-level3-whiteout-pass'], undefined, 'W5 L3 fish counted during the W6 L1 completion');
+});
+
+check('generality: no enemy from any other world moves during World 6 play', () => {
+  const h = loadGame({ save: unlockedSave() });
+  const g = h.game, G = g.G;
+  // Capture every enemy's patrol position before the run starts.
+  const before = g.enemies.map((e) => ({ id: e.levelId, x: e.mesh.position.x, z: e.mesh.position.z }));
+  g.startGameAtWorld(6);
+  G.pos.set(0, 16, -457);
+  G.vel.set(0, 0, 0);
+  h.runFrames(600, 1 / FPS); // 10 s
+  assert.ok(G.gameClock >= 9, 'sim did not run the full 10 s');
+  g.enemies.forEach((e, i) => {
+    if ((e.levelId || '').indexOf('world6-') === 0) return; // the current world's enemies are live
+    assert.strictEqual(e.mesh.position.x, before[i].x, 'foreign enemy moved in x: ' + e.levelId);
+    assert.strictEqual(e.mesh.position.z, before[i].z, 'foreign enemy moved in z: ' + e.levelId);
+  });
+  // The sim itself kept running: at least one World 6 wisp patrolled.
+  const moved = g.enemies.filter((e) => (e.levelId || '').indexOf('world6-') === 0)
+    .some((e, j) => {
+      const b = before[g.enemies.indexOf(e)];
+      return Math.hypot(e.mesh.position.x - b.x, e.mesh.position.z - b.z) > 0.05;
+    });
+  assert.ok(moved, 'no World 6 enemy moved — the sim may be frozen, not gated');
+});
+
+if (failures) { console.log(`PP-63: ${failures} FAILURE(S)`); process.exitCode = 1; }
+else console.log('PP-63: ALL PASS');

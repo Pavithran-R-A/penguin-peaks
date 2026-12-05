@@ -60,8 +60,8 @@ check('World 6 geometry is built: 24 fish, 6 checkpoints, 31 platforms, 6 wisps,
   assert.strictEqual(g.runes.filter((r) => (r.levelId || '').indexOf('world6-') === 0).length, 7, 'W6 runes (1+3+3)');
   assert.strictEqual(g.checkpoints.length, 20, 'total checkpoints (14 + 6)');
   assert.strictEqual(g.platforms.length, 5 + 7 + 6 + 29 + 31 + 31, 'total platforms (18 + 29 + 31 + 31)');
-  assert.strictEqual(g.builtLevelsW6.length, 3, 'builtLevelsW6');
-  assert.ok(g.w6LevelById('world6-level2-rune-garden'), 'w6LevelById missing from __game');
+  assert.strictEqual(g.worldLevels(6).length, 3, 'worldLevels(6)');
+  assert.ok(g.levelById('world6-level2-rune-garden'), 'levelById missing from __game');
   assert.strictEqual(g.levelById('world6-level2-rune-garden').name, 'Rune Garden');
   // the adventure flag is still the World 3 goal — World 6 did not move it
   assert.deepStrictEqual({ x: g.flagPos.x, y: g.flagPos.y, z: g.flagPos.z }, { x: 0, y: 5.2, z: -117 });
@@ -94,7 +94,7 @@ check('startGameAtWorld(6): spawn, moves, aurora theme + music, L1 teach toast, 
   assert.deepStrictEqual([fmt(G.pos.x), fmt(G.pos.y), fmt(G.pos.z)], [0, 16.0, -457]);
   assert.ok(G.hasDoubleJump && G.hasDash, 'both moves must be granted for World 6');
   assert.equal(G.musicTrack, 'aurora-isles', 'music track');
-  assert.equal(G._w6ToastShown, true, 'L1 teach toast shown at start');
+  assert.equal(G.teachShown['world6-level1-first-light'], true, 'L1 teach toast shown at start');
   assert.equal(h.elsById.teachTitle.textContent, '🌌 NEW WORLD — Aurora Isles!');
   g.renderLevelSelect();
   assert.ok(h.elsById.levelSelect.innerHTML.indexOf('lvlBtn6') >= 0, 'lvlBtn6 missing');
@@ -117,7 +117,7 @@ check('fish pickup counts per level; objective follows the current level', () =>
   h.runFrames(5, 1 / FPS);
   assert.equal(G.levelFish['world6-level1-first-light'], 1, 'L1 fish not counted');
   assert.equal(G.fish, 1);
-  assert.equal(g.w6LevelById(G.levelId).fishRequired, 6, 'objectiveTarget must be L1 fishRequired 6');
+  assert.equal(g.levelById(G.levelId).fishRequired, 6, 'objectiveTarget must be L1 fishRequired 6');
   h.runFrames(5, 1 / FPS);
   assert.equal(G.levelFish['world6-level1-first-light'], 1, 'fish counted twice');
 });
@@ -218,7 +218,7 @@ check('adventure mode switches to the aurora theme inside World 6, blizzard/cave
   G.vel.set(0, 0, 0);
   h.runFrames(10, 1 / FPS);
   assert.equal(G.musicTrack, 'aurora-isles', 'theme did not switch on entering the aurora');
-  assert.equal(G._w6ToastShown, true, 'L1 teach toast did not fire on aurora entry');
+  assert.equal(G.teachShown['world6-level1-first-light'], true, 'L1 teach toast did not fire on aurora entry');
   assert.equal(h.elsById.teachTitle.textContent, '🌌 NEW WORLD — Aurora Isles!');
   // Step back south into the blizzard band: blizzard-ridge.
   G.pos.set(0, 10.4, -282);
@@ -237,7 +237,7 @@ check('adventure mode switches to the aurora theme inside World 6, blizzard/cave
   assert.equal(G.musicTrack, 'sunset', 'theme did not restore on leaving the caverns');
 });
 
-check('a restart restores the sunset theme and clears World 6 state', () => {
+check('a restart returns to the world start and clears run state (PP-51: mode/world preserved)', () => {
   const h = loadGame({ save: unlockedSave() });
   const g = h.game, G = g.G;
   g.startGameAtWorld(6);
@@ -246,11 +246,13 @@ check('a restart restores the sunset theme and clears World 6 state', () => {
   h.runFrames(10, 1 / FPS);
   assert.equal(G.levelId, 'world6-level2-rune-garden');
   g.resetGame(true);
-  assert.equal(G.musicTrack, 'sunset');
-  assert.equal(G.levelId, 'world1-level1');
+  assert.equal(G.musicTrack, 'aurora-isles', 'restart left the World 6 theme');
+  assert.equal(G.levelId, 'world6-level1-first-light', 'restart did not return to the World 6 start');
+  assert.equal(G.mode, 'world', 'restart changed the mode');
+  assert.equal(G.world, 6, 'restart changed the world');
   assert.equal(Object.keys(G.levelFish).length, 0, 'levelFish not cleared');
   assert.equal(Object.keys(G.levelsDone).length, 0, 'levelsDone not cleared');
-  assert.equal(G._w6ToastShown, false);
+  assert.equal(G.teachShown['world6-level1-first-light'], undefined, 'teachShown not cleared');
 });
 
 check('collection panel shows World 6 (fish count + per-level medals/times)', () => {
@@ -278,7 +280,7 @@ check('collection panel shows World 6 (fish count + per-level medals/times)', ()
   assert.ok(html.indexOf('First Light 7/7') >= 0, 'panel omits the L1 record');
   assert.ok(html.indexOf('Rune Garden 8/8') >= 0, 'panel omits the L2 record');
   assert.ok(html.indexOf('The Long Night 9/9') >= 0, 'panel omits the L3 record');
-  assert.ok(html.indexOf('Fish 24/24') >= 0, 'adventure total changed (must stay 24)');
+  assert.ok(html.indexOf('Fish 48/99') >= 0, 'campaign total wrong (expected 48/99: 24 + 24)');
 });
 
 check('winning World 5 unlocks World 6 in level select', () => {

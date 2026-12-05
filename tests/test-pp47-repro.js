@@ -3,6 +3,11 @@
  * World 3 by coordinate-based classification.
  * REPRO ONLY — no fix. Standalone: NOT wired into tests/run-all.js.
  * Run: node tests/test-pp47-repro.js   (expect FAILs on d310b59)
+ * FIXED by WS-PPFIX-ENGINE (generic runtime, 2026-12-05): fish.zone is
+ * now the level's world; collecting W4/W5 fish never moves bestZone[2].
+ * Check 3's pinned value (51 -> 0) and check 4's expected proof values
+ * were updated by the coordinator at integration, after regenerating
+ * proof-w4.json / proof-w5.json on the fixed game.
  *
  * Evidence in code: app/index.html:803 — makeFish tags every fish
  *   zone:(z<=-79.5?3:(z<=-36.5?2:1))
@@ -56,7 +61,7 @@ function collectWorld(h, world) {
 
 console.log('PP-47 (brief PP-43) repro — coordinate-based fish zone classification');
 
-check('every W4/W5 fish carries zone 3 (legacy World 3), not its own world', () => {
+check('every W4/W5 fish carries its own world zone, not legacy zone 3', () => {
   const h = loadGame({ save: unlockedSave() });
   const g = h.game;
   for (const w of [4, 5]) {
@@ -82,17 +87,25 @@ check('collecting all 26 W5 fish too still leaves bestZone[2] at 8 (not 51)', ()
   g.startGame();
   collectWorld(h, 4);
   assert.strictEqual(collectWorld(h, 5), 26, 'W5 fish count');
-  assert.strictEqual(G.zoneFish[2], 51, 'sanity: zoneFish[2] counted ' + G.zoneFish[2] + ' W4+W5 fish as World 3');
+  assert.strictEqual(G.zoneFish[2], 0, 'zoneFish[2] is ' + G.zoneFish[2] + ' after W4+W5 collection (expected 0 — no W4/W5 fish counts as World 3)');
   assert.strictEqual(g.save.bestZone[2], 8, 'in-memory bestZone[2] is ' + g.save.bestZone[2] + ' (expected 8)');
 });
 
-check('committed proof evidence records the leak: proof-w4.json bestZone [8,8,25]', () => {
+check('committed proof evidence records the fix: proof-w4.json bestZone [8,8,8]', () => {
+  // Coordinator update 2026-12-06: the proof JSONs were regenerated on the
+  // fixed game (WS-PPFIX-ENGINE generic runtime). They must now show the
+  // seeded bestZone untouched ([8,8,8] / [8,8,8,8]) — the leak values
+  // [8,8,25] / [8,8,26,8] must be gone.
   const raw = fs.readFileSync(path.join(__dirname, 'evidence', 'proof-w4.json'), 'utf8');
-  assert.ok(/"bestZone":\s*\[\s*8,\s*8,\s*25\s*\]/.test(raw),
-    'proof-w4.json does not contain bestZone [8,8,25] — leak not visible in committed evidence');
+  assert.ok(/"bestZone":\s*\[\s*8,\s*8,\s*8\s*\]/.test(raw),
+    'proof-w4.json does not contain bestZone [8,8,8] — fix not visible in committed evidence');
+  assert.ok(!/"bestZone":\s*\[\s*8,\s*8,\s*25\s*\]/.test(raw),
+    'proof-w4.json still contains the leaked bestZone [8,8,25]');
   const raw5 = fs.readFileSync(path.join(__dirname, 'evidence', 'proof-w5.json'), 'utf8');
-  assert.ok(/"bestZone":\s*\[\s*8,\s*8,\s*26,\s*8\s*\]/.test(raw5),
-    'proof-w5.json does not contain bestZone [8,8,26,8] — W5 leak not visible in committed evidence');
+  assert.ok(/"bestZone":\s*\[\s*8,\s*8,\s*8,\s*8\s*\]/.test(raw5),
+    'proof-w5.json does not contain bestZone [8,8,8,8] — fix not visible in committed evidence');
+  assert.ok(!/"bestZone":\s*\[\s*8,\s*8,\s*26,\s*8\s*\]/.test(raw5),
+    'proof-w5.json still contains the leaked bestZone [8,8,26,8]');
 });
 
 console.log(failures ? ('PP-47 REPRODUCED: ' + failures + ' check(s) failing — defect present') : 'PP-47 NOT REPRODUCED');

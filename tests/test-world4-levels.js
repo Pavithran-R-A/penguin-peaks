@@ -24,8 +24,8 @@ const assert = require('node:assert/strict');
 const { parseLevel } = require('../src/levelFormat');
 
 const LEVELS_DIR = path.join(__dirname, '..', 'src', 'levels');
-const FILES = ['world4-level1-crystal-entry.json', 'world4-level2-shard-descent.json',
-  'world4-level3-heart-of-the-crystal.json'];
+const FILES = ['world4-level1.json', 'world4-level2.json',
+  'world4-level3.json'];
 const EXPECTED_FISH = [8, 8, 9];
 /* Collapsing-gate expectation per level (M4): 4-1 has an alternative route
  * past its bridge; 4-2's bridge is the only way down; 4-3's bridges gate
