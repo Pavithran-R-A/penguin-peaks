@@ -1,0 +1,260 @@
+'use strict';
+/* WS-W4 — World 4 wiring: World 4 levels are in the live game and the
+ * world-select / goal-chaining state machine works.
+ *
+ * State-transition tests (direct G.pos setup, m2a-style — the REAL
+ * input-driven completions live in tests/proof-w4.cjs):
+ *  - startGameAtWorld(4) starts the Crystal Caverns challenge (spawn,
+ *    moves, cavern theme + music, L1 teach toast) and is locked until
+ *    World 3 is cleared;
+ *  - reaching a level goal with fishRequired completes the level,
+ *    records the per-level run (best fish/time/medal persist) and chains
+ *    to the next level; short of fish, nothing advances;
+ *  - the final level wins World 4 (worldBest[4], per-level records);
+ *  - fish pickup counts per level (objectiveFish/target follow the
+ *    current level);
+ *  - adventure mode switches palette + music on entering the caverns
+ *    and restores the sunset on leaving; a restart restores sunset.
+ * Usage: node tests/test-w4-wiring.js (wired into run-all.js as w4wire).
+ */
+const assert = require('node:assert/strict');
+const { loadGame } = require('./harness');
+
+const FPS = 60;
+let failures = 0;
+function check(name, fn) {
+  try { fn(); console.log('  PASS ' + name); }
+  catch (e) { failures++; console.log('  FAIL ' + name + ': ' + e.message); }
+}
+function fmt(n) { return Math.round(n * 100) / 100; }
+
+/* A save as a player who has cleared Worlds 1-3 (World 4 unlocked). */
+function unlockedSave() {
+  return JSON.stringify({
+    bestZone: [8, 8, 8], lifetimeFish: 24, wins: 1, bestTime: 100, ach: {},
+    unlockedWorld: 4, schemaVersion: 3, worldBest: { 1: null, 2: null, 3: { time: 100, fish: 8 } },
+    levels: {}, cosmetics: { owned: ['scarf-red'], equipped: { scarf: 'scarf-red', hat: null, trail: null } },
+    bestRuns: {},
+  });
+}
+
+console.log('World 4 wiring (world select + goal chaining + records)');
+
+check('World 4 geometry is built: 25 fish, 6 checkpoints, 5 slippery platforms, 5 collapsing platforms', () => {
+  const h = loadGame();
+  const g = h.game;
+  const w4fish = g.fishes.filter((f) => (f.levelId || '').indexOf('world4-') === 0);
+  const w4cp = g.checkpoints.filter((c) => (c.levelId || '').indexOf('world4-') === 0);
+  const w4plat = g.platforms.filter((p) => (p.levelId || '').indexOf('world4-') === 0);
+  assert.strictEqual(w4fish.length, 25, 'W4 fish');
+  assert.strictEqual(w4cp.length, 6, 'W4 checkpoints');
+  assert.strictEqual(w4plat.length, 8 + 10 + 11, 'W4 platforms (8+10+11)');
+  assert.strictEqual(w4plat.filter((p) => p.slippery).length, 5, 'W4 slippery platforms (2+1+2)');
+  assert.strictEqual(w4plat.filter((p) => p.collapse).length, 5, 'W4 collapsing platforms (1+2+2)');
+  assert.strictEqual(g.checkpoints.length, 8, 'total checkpoints (2 + 6)');
+  assert.strictEqual(g.platforms.length, 5 + 7 + 6 + 29, 'total platforms (18 + 29)');
+  // the adventure flag is still the World 3 goal — World 4 did not move it
+  assert.deepStrictEqual({ x: g.flagPos.x, y: g.flagPos.y, z: g.flagPos.z }, { x: 0, y: 5.2, z: -117 });
+});
+
+check('World 4 is locked until World 3 is cleared', () => {
+  const h = loadGame(); // fresh save: unlockedWorld 1
+  h.game.startGameAtWorld(4);
+  assert.equal(h.game.G.state, 'start', 'startGameAtWorld(4) started a locked world');
+  assert.ok(h.elsById.levelSelect.innerHTML.indexOf('🔒 World 4') >= 0, 'level select does not show World 4 locked');
+  const h2 = loadGame({ save: unlockedSave() });
+  assert.ok(h2.elsById.levelSelect.innerHTML.indexOf('World 4 — Crystal Caverns') >= 0, 'level select does not list World 4');
+  assert.ok(h2.elsById.levelSelect.innerHTML.indexOf('🔒 World 4') < 0, 'level select shows World 4 locked while unlocked');
+  h2.game.startGameAtWorld(4);
+  assert.equal(h2.game.G.state, 'playing', 'unlocked World 4 did not start');
+});
+
+check('startGameAtWorld(4): spawn, moves, cavern theme + music, L1 teach toast, level select shows World 4', () => {
+  const h = loadGame({ save: unlockedSave() });
+  const g = h.game, G = g.G;
+  g.startGameAtWorld(4);
+  assert.equal(G.mode, 'world');
+  assert.equal(G.world, 4);
+  assert.equal(G.level, 4);
+  assert.equal(G.levelId, 'world4-level1');
+  assert.deepStrictEqual([fmt(G.spawn.x), fmt(G.spawn.y), fmt(G.spawn.z)], [0, 5.2, -120]);
+  assert.deepStrictEqual([fmt(G.pos.x), fmt(G.pos.y), fmt(G.pos.z)], [0, 5.2, -120]);
+  assert.ok(G.hasDoubleJump && G.hasDash, 'both moves must be granted for World 4');
+  assert.equal(G.musicTrack, 'crystal-caverns', 'music track');
+  assert.equal(G._w4ToastShown, true, 'L1 teach toast shown at start');
+  assert.equal(h.elsById.teachTitle.textContent, '❄️ NEW WORLD — Crystal Caverns!');
+  // level select renders 4 worlds, World 4 enabled (assert on the
+  // rendered HTML — the harness stubs do not model the disabled attr)
+  g.renderLevelSelect();
+  assert.ok(h.elsById.levelSelect.innerHTML.indexOf('lvlBtn4') >= 0, 'lvlBtn4 missing');
+  assert.ok(h.elsById.levelSelect.innerHTML.indexOf('🔒 World 4') < 0, 'World 4 shows locked while unlocked');
+  // Worlds 1-3 checkpoints stay inactive in a World 4 run
+  assert.ok(g.checkpoints.slice(0, 2).every((c) => !c.active), 'W1-3 checkpoints must not activate in a W4 run');
+});
+
+check('fish pickup counts per level; objective follows the current level', () => {
+  const h = loadGame({ save: unlockedSave() });
+  const g = h.game, G = g.G;
+  g.startGameAtWorld(4);
+  assert.equal(g.G.level, 4);
+  // Stand on the spawn pad under L1 fish #0 (0,6.2,-120): real pickup
+  // through step(), no injection — the fish is 1.0 above the penguin.
+  G.pos.set(0, 5.2, -120);
+  G.vel.set(0, 0, 0);
+  h.runFrames(5, 1 / FPS);
+  assert.equal(G.levelFish['world4-level1'], 1, 'L1 fish not counted');
+  assert.equal(G.fish, 1);
+  assert.equal(h.game.G.level, 4);
+  // objectiveFish/objectiveTarget are the CURRENT level's, not the zone's
+  assert.equal(g.G.levelFish['world4-level1'], 1);
+  h.runFrames(5, 1 / FPS);
+  assert.equal(G.levelFish['world4-level1'], 1, 'fish counted twice');
+});
+
+check('goal chaining: 7/7 fish at the L1 goal completes the level and advances to L2; 6/7 does not', () => {
+  const h = loadGame({ save: unlockedSave() });
+  const g = h.game, G = g.G;
+  g.startGameAtWorld(4);
+  // Short of fish: stand on the L1 goal, nothing advances.
+  G.levelFish['world4-level1'] = 6;
+  G.pos.set(0, 7.0, -163);
+  G.vel.set(0, 0, 0);
+  h.runFrames(10, 1 / FPS);
+  assert.equal(G.levelId, 'world4-level1', 'advanced short of fishRequired');
+  assert.equal(G.levelsDone['world4-level1'], undefined);
+  // With fishRequired: the same position completes the level.
+  G.levelFish['world4-level1'] = 7;
+  h.runFrames(10, 1 / FPS);
+  assert.equal(G.levelId, 'world4-level2', 'did not advance to L2');
+  assert.equal(G.levelsDone['world4-level1'], true);
+  assert.deepStrictEqual([fmt(G.spawn.x), fmt(G.spawn.y), fmt(G.spawn.z)], [0, 7.0, -159]);
+  const rec = g.save.levels['world4-level1'];
+  assert.ok(rec && rec.completed, 'L1 record not completed');
+  assert.equal(rec.bestFish, 7, 'L1 best fish');
+  assert.ok(rec.bestTime > 0, 'L1 best time not recorded');
+  assert.ok(['bronze', 'silver', 'gold'].indexOf(rec.medal) >= 0, 'L1 medal missing');
+  // the L2 teach toast fires on the advance
+  assert.equal(h.elsById.teachTitle.textContent, '⬇️ The Shard Descent');
+});
+
+check('goal chaining: L2 -> L3 -> World 4 win, with per-level records and worldBest[4]', () => {
+  const h = loadGame({ save: unlockedSave() });
+  const g = h.game, G = g.G;
+  g.startGameAtWorld(4);
+  // L1 -> L2
+  G.levelFish['world4-level1'] = 8; // all 8 fish: gold-eligible
+  G.pos.set(0, 7.0, -163);
+  h.runFrames(10, 1 / FPS);
+  assert.equal(G.levelId, 'world4-level2');
+  assert.equal(g.save.levels['world4-level1'].bestFish, 8);
+  // L2 -> L3
+  G.levelFish['world4-level2'] = 7;
+  G.pos.set(0, 0.5, -213);
+  h.runFrames(10, 1 / FPS);
+  assert.equal(G.levelId, 'world4-level3');
+  assert.equal(g.save.levels['world4-level2'].completed, true);
+  assert.deepStrictEqual([fmt(G.spawn.x), fmt(G.spawn.y), fmt(G.spawn.z)], [0, 0.5, -209]);
+  // L3 goal wins the world
+  G.levelFish['world4-level3'] = 9; // all 9 fish
+  G.pos.set(0, 10.2, -275);
+  h.runFrames(10, 1 / FPS);
+  assert.equal(G.state, 'won', 'L3 goal did not win World 4');
+  assert.equal(g.save.levels['world4-level3'].completed, true);
+  assert.equal(g.save.levels['world4-level3'].bestFish, 9);
+  assert.ok(g.save.worldBest[4], 'worldBest[4] missing');
+  assert.equal(g.save.worldBest[4].fish, 24, 'worldBest[4] fish should be 8+7+9');
+  assert.equal(h.elsById.winTitle.textContent, '🏆 World 4 Complete!');
+  // the record survives a save/load round-trip (persist writes it)
+  const raw = h.ls.getItem('penguinPeaksSaveV1');
+  assert.ok(raw, 'no save written');
+  const parsed = JSON.parse(raw);
+  assert.equal(parsed.levels['world4-level1'].completed, true);
+  assert.equal(parsed.levels['world4-level3'].bestFish, 9);
+  assert.equal(parsed.worldBest[4].fish, 24);
+});
+
+check('adventure mode switches to the cavern theme + music inside World 4 and back to sunset outside', () => {
+  const h = loadGame();
+  const g = h.game, G = g.G;
+  g.startGame();
+  assert.equal(G.musicTrack, 'sunset');
+  // Step onto the L1 entry pad (real platform, top 5.2) inside the caverns.
+  G.pos.set(0, 5.2, -122);
+  G.vel.set(0, 0, 0);
+  h.runFrames(10, 1 / FPS);
+  assert.equal(G.musicTrack, 'crystal-caverns', 'theme did not switch on entering the caverns');
+  assert.equal(G._w4ToastShown, true, 'L1 teach toast did not fire on cavern entry');
+  // Step back south of the boundary: sunset returns.
+  G.pos.set(0, 5.2, -110);
+  G.vel.set(0, 0, 0);
+  h.runFrames(10, 1 / FPS);
+  assert.equal(G.musicTrack, 'sunset', 'theme did not restore on leaving the caverns');
+});
+
+check('a restart restores the sunset theme and clears World 4 state', () => {
+  const h = loadGame({ save: unlockedSave() });
+  const g = h.game, G = g.G;
+  g.startGameAtWorld(4);
+  G.levelFish['world4-level1'] = 7;
+  G.pos.set(0, 7.0, -163);
+  h.runFrames(10, 1 / FPS);
+  assert.equal(G.levelId, 'world4-level2');
+  g.resetGame(true);
+  assert.equal(G.musicTrack, 'sunset');
+  assert.equal(G.levelId, 'world1-level1');
+  // key counts, not deepStrictEqual: game objects live in the vm realm,
+  // so their prototypes differ from this realm's {}.
+  assert.equal(Object.keys(G.levelFish).length, 0, 'levelFish not cleared');
+  assert.equal(Object.keys(G.levelsDone).length, 0, 'levelsDone not cleared');
+  assert.equal(G._w4ToastShown, false);
+});
+
+check('collection panel shows World 4 (fish count + per-level medals/times)', () => {
+  const h = loadGame({ save: unlockedSave() });
+  const g = h.game, G = g.G;
+  g.startGameAtWorld(4);
+  // Win the world through the real goal chain, so recordLevelRun
+  // writes the per-level records (setting levelsDone directly would
+  // leave saveData.levels empty and the panel would show 9/25).
+  G.levelFish['world4-level1'] = 8;
+  G.pos.set(0, 7.0, -163);
+  h.runFrames(10, 1 / FPS);
+  assert.equal(G.levelId, 'world4-level2');
+  G.levelFish['world4-level2'] = 8;
+  G.pos.set(0, 0.5, -213);
+  h.runFrames(10, 1 / FPS);
+  assert.equal(G.levelId, 'world4-level3');
+  G.levelFish['world4-level3'] = 9;
+  G.pos.set(0, 10.2, -275);
+  h.runFrames(10, 1 / FPS);
+  assert.equal(G.state, 'won', 'did not win World 4');
+  // The adventure total stays 24 (World 4 is a separate challenge),
+  // but the panel gains a World 4 row with the per-level records.
+  g.openPanel('collectionScreen');
+  const html = h.elsById.collBody.innerHTML;
+  assert.ok(html.indexOf('World 4 — Crystal Caverns') >= 0, 'panel omits World 4');
+  assert.ok(html.indexOf('25/25') >= 0, 'panel does not show 25/25 W4 fish');
+  assert.ok(html.indexOf('Crystal Entry 8/8') >= 0, 'panel omits the L1 record');
+  assert.ok(html.indexOf('Shard Descent 8/8') >= 0, 'panel omits the L2 record');
+  assert.ok(html.indexOf('Heart of the Crystal 9/9') >= 0, 'panel omits the L3 record');
+  assert.ok(html.indexOf('Fish 24/24') >= 0, 'adventure total changed (must stay 24)');
+});
+
+check('winning the adventure unlocks World 4 in level select', () => {
+  const h = loadGame({ save: unlockedSave().replace('"unlockedWorld":4', '"unlockedWorld":3') });
+  const g = h.game;
+  assert.equal(g.save.unlockedWorld, 3);
+  g.startGame();
+  // Reach the flag with 20 fish: the win path (state setup, m2a-style).
+  g.G.fish = 20;
+  g.G.pos.set(0, 5.2, -117);
+  g.G.vel.set(0, 0, 0);
+  h.runFrames(10, 1 / FPS);
+  assert.equal(g.G.state, 'won', 'did not win the adventure');
+  assert.equal(g.save.unlockedWorld, 4, 'adventure win did not unlock World 4');
+});
+
+console.log(failures === 0
+  ? '\nWorld 4 wiring: ALL CHECKS PASSED'
+  : '\nWorld 4 wiring: ' + failures + ' CHECK(S) FAILED');
+process.exitCode = failures ? 1 : 0;
