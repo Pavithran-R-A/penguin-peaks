@@ -337,7 +337,187 @@ wired into `tests/run-all.js`.
   the screenshot run reports `music=blizzard-ridge` on start.
 - **Status:** RESOLVED — WS-W5 (`9ff3aac`).
 
-> NOTE (coordinator 2026-12-05): register PP-47..PP-61 are confirmed in `docs/release/PP47_61_REPRODUCTION.md`; their register entries are to be added by the PP-47..61 fix wave. The two defects below were filed by WS-W6 as PP-47/PP-48 and renumbered PP-62/PP-63 at integration because register PP-47/PP-48 already belong to the 2026-12-05 owner brief's findings.
+## New — PP-47..PP-61 (owner brief PP-43..PP-57, reproduced WS-PPREPRO 2026-12-05)
+
+Reproduced on base `d310b59` (suite 66/66); report +
+standalone repro tests `tests/test-pp47-repro.js` …
+`tests/test-pp61-repro.js` in `docs/release/PP47_61_REPRODUCTION.md`.
+Identifier mapping brief→register: PP-43→47, PP-44→48, PP-45→49,
+PP-46→50, PP-47→51, PP-48→52, PP-49→53, PP-50→54, PP-51→55,
+PP-52→56, PP-53→57, PP-54→58, PP-55→59, PP-56→60, PP-57→61.
+Severities below are assigned by WS-PPFIX-DOCS — neither the owner
+brief nor the repro report states severities; the coordinator may
+reclassify. All engine fixes belong to the PP-47..61 fix wave
+(WS-PPFIX-ENGINE, parallel workstream); the docs/provenance/CI
+fixes for PP-56/58/59/60 are in this workstream (WS-PPFIX-DOCS).
+
+> NOTE: the two defects below (PP-62/PP-63) were filed by WS-W6 as
+> PP-47/PP-48 and renumbered at integration because register
+> PP-47/PP-48 already belong to the 2026-12-05 owner brief's findings.
+
+### PP-47 — High — W4/W5 fish assigned to legacy World 3 by z-coordinate
+
+- **File:** `app/index.html`
+- **Lines:** 803 (`makeFish` zone tag), 3558–3564 (pickup path)
+- **Reproduction:** `makeFish` tags every fish `zone:(z<=-79.5?3:(z<=-36.5?2:1))`, so all 51 W4/W5 fish (z −120…−462) get zone 3. Live counts: fish by world 8/8/8/25/26, but zone-3 fish = 59 (8 W3 + 25 W4 + 26 W5). Collecting W4-only fish moves `zoneFish[2]`/`bestZone[2]`; committed proof evidence shows `bestZone: [8, 8, 25]` (`tests/evidence/proof-w4.json`). `tests/test-pp47-repro.js` (3 fail).
+- **Root cause:** positional ownership — the pickup path increments `G.zoneFish[f.zone-1]` / `saveData.bestZone[f.zone-1]` off `f.zone` and never consults the authoritative `f.levelId`/`f.fishIndex` that `buildLevel` tags (`:1294-1295`). `persist()` clamps the *written* copy (0..8), so stored bytes show 8 while in-memory `bestZone[2]` reads 51 — the two disagree until reload.
+- **Proposed fix:** fish ownership derives from level/world metadata (`levelId`); collecting W4/W5 fish never moves `bestZone[2]`; `bestZone` in-memory and on-disk agree; proof evidence regenerated shows `[8,8,8]`. Shares a root cause with PP-48/PP-54 — fix together.
+- **Regression test:** `tests/test-pp47-repro.js` (standalone, not wired into `run-all.js`).
+- **Verification evidence:** repro fails on `d310b59` (`world 4 fish zones are [3] (expected [4])`; `zoneFish[2] is 25 after W4-only collection`; `in-memory bestZone[2] is 51`).
+- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+
+### PP-48 — Medium — W4 awards legacy 24-fish completionist achievements
+
+- **File:** `app/index.html`
+- **Lines:** 3563–3564 (fish pickup, mode-independent), 2209–2210 (achievement definitions)
+- **Reproduction:** `if(G.zoneFish[f.zone-1]>=8)unlockAch('ACH_WORLD_FEAST')`; `if(G.fish>=24)unlockAch('ACH_COMPLETIONIST')`. Via PP-47, 8 W4 fish satisfy FEAST and 24 W4/W5 fish satisfy COMPLETIONIST. `proof-w4.json`'s save block shows both achievements true after a W4-only run. `tests/test-pp48-repro.js` (2 fail).
+- **Root cause:** the achievements describe the W1–3 adventure ("all 8 fish in a single world", "all 24 fish in a single run") but the pickup check is mode-independent and reads the misclassified zone counts.
+- **Proposed fix:** FEAST/COMPLETIONIST award only on genuine adventure (W1–3) fish; W4/W5 runs award only their scoped achievements (`ACH_BLIZZARD_RIDGE`, `ACH_RIDGE_SECRETS` pattern); existing wrongly-awarded achievements handled (decision at fix time).
+- **Regression test:** `tests/test-pp48-repro.js` (standalone).
+- **Verification evidence:** repro fails on `d310b59` (fresh save, adventure mode, collect 8 W4 fish → `ACH_WORLD_FEAST unlocked`; collect all 25 → `ACH_COMPLETIONIST unlocked (G.fish=25, zero W1-3 fish)`).
+- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+
+### PP-49 — Medium — Invalid runs update `worldBest` (no guard in `winWorld`)
+
+- **File:** `app/index.html`
+- **Lines:** 3115–3116 (`winWorld`), cf. 3141–3146 (`winGame`, PP-13)
+- **Reproduction:** `winWorld` records `if(!prev||G.time<prev.time)saveData.worldBest[w]={time:G.time,fish:wFish};` with no `runInvalid` check, while `winGame()` guards bestTime + `ACH_SPEEDY` inside `if(!G.runInvalid){...}`. `tests/test-pp49-repro.js` (2 fail, 1 control pass).
+- **Root cause:** the eligibility guard present in `winGame()` was never added to `winWorld()`.
+- **Proposed fix:** `winWorld()` records `worldBest` only when `!G.runInvalid` (win display unchanged); regression tests for W1/W4/W5. Shares a root cause with PP-50 — fix together.
+- **Regression test:** `tests/test-pp49-repro.js` (standalone).
+- **Verification evidence:** repro fails on `d310b59` (invalid W4 run, 5 s, prior `{time:100,fish:25}` → `worldBest[4].time is 5`; same for World 1; control passes — invalid adventure run leaves `bestTime` 100).
+- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+
+### PP-50 — Medium — Invalid runs improve time-dependent medals
+
+- **File:** `src/saveStore.js` (canonical) + inlined copy in `app/index.html`
+- **Lines:** `recordLevelRun()` (`src/saveStore.js:2120-2136`, inlined `:2120-2136`); `w4Medal`/`w5Medal` (`:1651-1671`); `completeW4Level`/`completeW5Level` (`:1685`/`:1707`)
+- **Reproduction:** `bestTime` IS gated (`if (run.valid && run.time > 0 && ...)`), but `bestFish` and `medal` are NOT (`if (run.fish > rec.bestFish)...`, rank comparison). Medals are time-dependent (gold needs all fish AND the gold par), so a stalled clock earns a gold medal whose time is (correctly) never recorded. `tests/test-pp50-repro.js` (3 fail, 1 control pass).
+- **Root cause:** `completeW4Level`/`completeW5Level` pass `valid:!G.runInvalid` — the flag arrives, it is just ignored for fish/medal.
+- **Proposed fix:** when `run.valid` is false, `bestFish`/`medal`/`secrets` do not improve either; `bestTime` protection stays; game-path test for W4 + W5.
+- **Regression test:** `tests/test-pp50-repro.js` (standalone).
+- **Verification evidence:** repro fails on `d310b59` (invalid run, fish 8, time 1 s, gold → `bestFish became 8`, `medal became gold`; game path W4 L1, `runInvalid=true`, 5 s < gold par 20 s → `stored medal=gold (bestTime 0)`; control passes).
+- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+
+### PP-51 — Medium — Restart / Play Again resets world challenge to W1 adventure
+
+- **File:** `app/index.html`
+- **Lines:** 3187 (`resetGame`), 2950–2951 (pause Restart, win Play Again), 3196 (`G.levelId='world1-level1'`)
+- **Reproduction:** `resetGame` sets `G.mode='adventure'; G.world=1;` unconditionally. Both pause-screen Restart and win-screen Play Again call `resetGame(true)`; R routes there. `tests/test-pp51-repro.js` (2 fail).
+- **Root cause:** no preservation of the current mode/world in the restart path — only an explicit menu action should switch mode.
+- **Proposed fix:** Restart / Play Again re-starts the CURRENT mode+world (same world challenge); only an explicit menu action switches mode.
+- **Regression test:** `tests/test-pp51-repro.js` (standalone).
+- **Verification evidence:** repro fails on `d310b59` (`startGameAtWorld(4)` then `resetGame(true)` → `mode after resetGame is adventure (expected world)`, `world ... is 1 (expected 4)`; same after winning W5 then Play Again).
+- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+
+### PP-52 — Medium — SaveStore validates W1–3 records, not W4+
+
+- **File:** `src/saveStore.js` (canonical) + inlined copy in `app/index.html`
+- **Lines:** `sanitize()` and `migrate()` (`for (var w = 1; w <= 3; w++)` over `worldBest`)
+- **Reproduction:** `worldBest` entries for worlds 4..8 pass through untouched (no type/time/fish check). A "clamp to 8" fix would corrupt them — `worldBest[4]` legitimately holds fish ≤ 25, `[5]` ≤ 26. Related gap, same function: `levels` records ARE validated generically (bestFish 0..99, medal allowlist) but with NO existence check — orphan ids are kept. `tests/test-pp52-repro.js` (3 fail, 1 control pass).
+- **Root cause:** the validation loops were written when only Worlds 1–3 existed and were never extended; per-world fish caps must come from level data, not a new hardcoded table (else PP-55's generalization is undone).
+- **Proposed fix:** `sanitize()`+`migrate()` validate `worldBest[1..8]` with per-world fish caps (8/8/8/25/26, future worlds from level data); malformed entries reset to null; unknown level ids dropped/flagged.
+- **Regression test:** `tests/test-pp52-repro.js` (standalone).
+- **Verification evidence:** repro fails on `d310b59` (control passes — W1 corrupt entry clamped/reset; `worldBest[4] survived sanitize unvalidated: {"time":-3,"fish":999}`; `load()` returns `worldBest[4].fish=999`, `worldBest[5].time=-5`; orphan `world9-level9` / `world1-level3` records kept verbatim).
+- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+
+### PP-53 — Medium — Adventure victory terminates at World 3
+
+- **File:** `app/index.html`
+- **Lines:** 3626–3631 (step, goal — adventure only), 3132 (`winGame()`)
+- **Reproduction:** adventure win triggers at the flag `(0,5.2,-117)` when `G.fish>=20` — the flag IS the W3 goal (`LEVELS[2].goal`). W4/W5 lie north of the flag (z −120…−462) and are world-select challenges only; nothing in the adventure path requires, chains to, or mentions them. `winGame()` ends the campaign. Worlds 6–8 have no levels (at `d310b59`). `tests/test-pp53-repro.js` (1 fail, 1 control pass).
+- **Root cause:** the adventure campaign was never extended past World 3 when Worlds 4–6 landed as world-select challenges.
+- **Proposed fix:** adventure victory requires the complete intended campaign, OR the campaign scope is formally revised and the win screen/copy says the adventure ends at World 3 (decision at fix time).
+- **Regression test:** `tests/test-pp53-repro.js` (standalone).
+- **Verification evidence:** repro fails on `d310b59` (adventure, `G.fish=20`, zero W4/W5 fish, place at flag → `adventure run WON at the World 3 flag (state=won, wins=1)`; control passes — all 51 W4/W5 fish north of the flag).
+- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+
+### PP-54 — Medium — Collection totals hardcoded to 24
+
+- **File:** `app/index.html`
+- **Lines:** 2202 (`totalBest()`), 2203 (`collPct()`), 101 (HUD), 143, 1752/2294/3075/3100 (renders), 3082 (`GOLD_FISH=24`), 2210 (`ACH_COMPLETIONIST`)
+- **Reproduction:** `totalBest()` = `Math.min(24, bestZone[0]+bestZone[1]+bestZone[2])`; `collPct()` divides by 24; HUD `Collection 0/24`, "24 fish hidden across the three worlds". Game ships 75 fish (8/8/8/25/26 at `d310b59`). W4/W5 already have their own panel rows (x/25, x/26), so the `/24` total contradicts its own panel. `tests/test-pp54-repro.js` (3 fail, 1 pass).
+- **Root cause:** the /24 constants predate Worlds 4–5 and were never derived from level data.
+- **Proposed fix:** totals derive from authoritative level data (sum of fish across levels/manifest); HUD, pause, win screen, collection panel and achievements all agree on the same total. Shares a root cause with PP-47/PP-48 — fix together.
+- **Regression test:** `tests/test-pp54-repro.js` (standalone).
+- **Verification evidence:** repro fails on `d310b59` (75-fish count passes; collect exactly the 24 legacy fish → `collPct() is 100% after 24/75 fish (expected 32%)`; collect all 75 → `totalBest() is 24 (capped at 24)`; HUD reads `Collection 1/24 · 4%`).
+- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+
+### PP-55 — Low — W4-specific progression functions must be generalized
+
+- **File:** `app/index.html`
+- **Lines:** 1630 (`levelById`, generic — the model), 1634/1639 (`w4LevelById`/`w5LevelById`), 1643/1651/1657/1665 (`w5Theme`/`w5Medal`/`w4Theme`/`w4Medal`), 1678/1700 (`completeW4Level`/`completeW5Level`), 1626 (`objectiveTarget`), 1738 (`updateHUD`), 3111–3114 (`winWorld`), 2268–2293 (`renderPanels`), 3042–3060 (`startGameAtWorld`), 3663–3674 (step goal-chaining), 3686–3687 (adventure theme bands)
+- **Reproduction:** WS-W5 copied the W4 pattern verbatim instead of generalizing it. Occurrence counts (measured by `test-pp55-repro.js`): `LEVELS_W4/W5` 34 · `BUILT_LEVELS_W4/W5` 9 · `w4LevelById/w5LevelById` 18 · `completeW4Level/completeW5Level` 7 · `w4Medal/w5Medal` 8 · `w4Theme/w5Theme` 6 · `G.world===4/5` / `w===4/5` branches 26 · hardcoded W4/W5 level-id lists 44 · `TEACH_W4_*/W5_*` 20 · `_w4ToastShown/_w5ToastShown` 11. No W6 copies exist yet (control passes) — but W6 was being built on the same pattern. `tests/test-pp55-repro.js` (1 fail, 1 pass).
+- **Root cause:** each new world copied the previous world's progression functions instead of generalizing the registry; the owner brief's campaign-scalability requirement (generic runtime before substantial new world development) is unmet.
+- **Proposed fix:** one `LEVELS` registry + generic `completeLevel(id)` / `medalFor(level)` / `themeFor(level)`; `winWorld()`/`renderPanels()`/`startGameAtWorld()` compute from level data; no new per-world function for W6–W8. Do NOT generalize as a side effect of the PP-47–PP-54 fixes without a separate plan — the surface is 10 duplicated functions + 26 world branches + 44 hardcoded id references.
+- **Regression test:** `tests/test-pp55-repro.js` (standalone).
+- **Verification evidence:** repro fails on `d310b59` (`per-world progression copies still present (10/10)`).
+- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE; separate plan, not a side effect of PP-47–PP-54).
+
+### PP-56 — Low — Profile startup level-construction cost (PARTIAL)
+
+- **File:** `app/index.html` (`:1460-1474`, builds ALL levels at load) + `docs/release/PERFORMANCE_REPORT.md` (no profile on record)
+- **Reproduction:** `BUILT_LEVELS`/`BUILT_LEVELS_W4`/`BUILT_LEVELS_W5` = `LEVELS*.map(lv => buildLevel(normalizeLevel(lv), LEVEL_BUILDERS))` before any world is entered; no lazy/streamed loading, no unload path, and no prior profiling existed. `tests/test-pp56-repro.js` (2 fail).
+- **Measurement (this Linux VM, Node harness — NOT device/browser timing):** at 9 levels (`d310b59`): `loadGame()` wall time over 5 runs 84, 108, 109, 202, 397 ms — **median 109 ms**; entities 9 levels, 78 platforms, 75 fishes, 15 enemies, 10 hazards, 14 checkpoints, 12 wind zones; heap after load 22 MB. Re-measured at 12 levels (`96c4bb7`, WS-PPFIX-DOCS): 3 sets × 5 runs, pooled median **516 ms** (range 204–1507 ms); 12 levels, 109 platforms, 99 fish, 21 enemies, 10 hazards, 20 checkpoints, 12 wind zones, 7 runes; heap 25–30 MB.
+- **Root cause:** all levels are built at startup by design; the gap was the absence of any measurement, not a measured problem.
+- **Proposed fix / resolution:** PARTIAL — the recorded startup profile (time + memory + counts) now exists in `PERFORMANCE_REPORT.md` §1e with an explicit scale trigger (revisit streaming when the campaign reaches 24 levels, OR median `loadGame()` exceeds 2,000 ms, OR heap after load exceeds 100 MB). Streaming/unloading is NOT justified at 9–12 levels and is NOT implemented; it is built only if a re-profile at the trigger justifies it.
+- **Regression test:** `tests/test-pp56-repro.js` (standalone) — its profile-existence check now PASSES; its lazy-loading check still fails BY DESIGN (streaming deliberately not implemented — see above).
+- **Verification evidence:** repro fails on `d310b59` (2 checks); profile recorded 2026-12-05 by WS-PPFIX-DOCS at `96c4bb7` (`PERFORMANCE_REPORT.md` §1e).
+- **Status:** PARTIAL — docs/profile part RESOLVED by WS-PPFIX-DOCS; streaming decision deferred to the scale trigger (engine work only if triggered).
+
+### PP-57 — Low — Validate campaign manifest
+
+- **File:** `src/levels/manifest.json`, `scripts/validate-levels.js:25`, `app/index.html:1338-1354`
+- **Reproduction:** (a) schema drift — W5 files carry `level`/`prev`/`next`/`unlocks`; W1–4 files carry NONE; the manifest is the only ordering and it is unread by the game, which hardcodes `LEVELS`/`LEVELS_W4`/`LEVELS_W5` order and chains by array index; (b) identifier mismatch — manifest lists FILENAMES (`world1-level1-sunset-shallows.json`) while level ids are `world1-level1` (two naming schemes, no stated mapping); (c) completeness — 9 levels vs the 24-level target at `d310b59`; worlds 6–8 absent; W1–3 have 1 level each vs 3 each in W4/W5; (d) unlock relationships — only W5 declares `unlocks`; the game unlocks W4/W5 via hardcoded `winWorld()` branches, not manifest data. `tests/test-pp57-repro.js` (6 fail).
+- **Root cause:** the manifest is ordering metadata for authors/tools that the game never reads (M4_QUALIFICATION §2) and the validator explicitly excludes it (`scripts/validate-levels.js:25`).
+- **Proposed fix:** one manifest the game actually reads (or a documented decision it stays metadata); uniform `prev`/`next`/`level`/`unlocks` on every level; filename↔id mapping stated and checked; unlock chain validated end-to-end; 24-level target tracked (9/24 at `d310b59`, 12/24 at `96c4bb7`).
+- **Regression test:** `tests/test-pp57-repro.js` (standalone).
+- **Verification evidence:** repro fails on `d310b59` (all 6 checks fail).
+- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+
+### PP-58 — Low — Build provenance from clean release commit
+
+- **File:** `build-info.json`, `scripts/build-info.js`, `package.json` (`pack:win32`)
+- **Reproduction:** committed `build-info.json` (`git show HEAD:build-info.json`) read `gitSha c13324a5806e3108921c80db43119b9e1303d8e0`, `gitBranch ws-w4`, `gitClean false`, `builtAt 2026-12-04T20:14:16.812Z`. `c13324a` is an ancestor of `d310b59`, **28 commits behind HEAD**; `ws-w4` is not the current branch. The generator is correct — `scripts/build-info.js` records `rev-parse HEAD` + branch + clean + timestamp — but it only runs via `npm run build:info` / `pack:win32` or as a side effect of `tests/test-m2g-save.js:53-61` (regenerates on every suite run, dirtying the tree — PP-34 caveat calls this "by design"). Nothing regenerated it at commit time, so the tracked file lagged HEAD after every commit by construction. `tests/test-pp58-repro.js` (4 fail).
+- **Root cause:** no regeneration step at commit/release time; the committed snapshot is a stale artifact of an old packaging-time run.
+- **Proposed fix / resolution:** provenance regenerated from the exact clean release commit at packaging time (`pack:win32` runs `build:info` first, PP-34) + on release commits (procedure now documented in `scripts/build-info.js` header: commit other work, verify a clean tree, run `build:info`, commit ONLY build-info.json). Honest limit, by design: a file cannot contain its own commit's SHA, so a committed snapshot is always exactly 1 commit behind HEAD (the snapshot commit itself) — the repro's SHA/0-behind checks are unsatisfiable for any committed file; its branch/clean checks pass on a correctly regenerated snapshot. The defect was 28 behind with a wrong branch and a dirty tree, not the unavoidable 1.
+- **Regression test:** `tests/test-pp58-repro.js` (standalone).
+- **Verification evidence:** repro fails on `d310b59` (all 4 checks); regenerated 2026-12-05 by WS-PPFIX-DOCS from the clean tip (see commit history on `ws-ppfix-docs`).
+- **Status:** RESOLVED — WS-PPFIX-DOCS (snapshot regenerated + procedure documented; the 1-commit lag is by design, see above).
+
+### PP-59 — Low — Outdated release documentation
+
+- **File:** `docs/release/RELEASE_VERIFICATION.md`, `docs/release/RELEASE_CHECKLIST.md`, `package.json`, `docs/release/M4_QUALIFICATION.md`
+- **Reproduction:** at base `d310b59` (suite 66/66, 5 worlds / 9 levels / 75 fish): `RELEASE_VERIFICATION.md` header still said "Base commit: `07b7662`" with a suite row expecting "57/57 test files passed" (verified at `01811af`); `RELEASE_CHECKLIST.md:27` still cited "57/57 green at `01811af`", `:44` still said "24 fish, 3 worlds"; `package.json` description still said "reaches the flag across three levels of floating islands" / "collects 20 fish"; `M4_QUALIFICATION.md` §2 still said the manifest "orders 6 levels" and §5 counted "47 platforms / 49 fish / 8 checkpoints" (then 78/75/14). WS-M3REVAL's currency pass fixed PP-37/38/39 staleness at `01811af`; these items went stale AFTER it, at the M4QUAL integration + W5 landing. `tests/test-pp59-repro.js` (4 fail, 1 control pass).
+- **Root cause:** release docs were written at a fixed base and not re-based when the campaign grew (M4QUAL integration + W5/W6 landings).
+- **Proposed fix / resolution:** verification + checklist + package description + M4_QUALIFICATION counts re-based to `96c4bb7` / 69/69 / 12 levels / 99 fish / 6 worlds by WS-PPFIX-DOCS 2026-12-05, with dated currency notes marking what is historical vs current. Brief-premise correction (DISPROVEN sub-premise, recorded): the brief
+claimed the latest CI run was green — FALSE, no Actions run has ever
+executed (billing block, PP-38); no doc may repeat the brief's
+premise, and the repro control asserts the honest statement survives.
+- **Regression test:** `tests/test-pp59-repro.js` (standalone).
+- **Verification evidence:** repro fails on `d310b59` (4 fail, control passes); re-based docs verified by re-running the repro checks on the `ws-ppfix-docs` tip (see WS-PPFIX-DOCS report).
+- **Status:** RESOLVED — WS-PPFIX-DOCS.
+
+### PP-60 — Low — Expand CI beyond harness tests
+
+- **File:** `.github/workflows/ci.yml`
+- **Reproduction:** single job `test`, ubuntu-latest, covered exactly: checkout, setup-node 20, `npm ci`, `validate-levels.js`, `run-all.js`, `run-arch.js`. Missing: security checks (no `npm audit` — RELEASE_VERIFICATION §4 records "`npm audit` clean — NOT VERIFIED — never ran (PP-37)"); production build (no `build:info` / `pack:win32` / electron-packager); packaging verification (no asar/dist/fuses step); application smoke test (no Electron launch — provers are on-demand only, TEST_MATRIX.md:297). Dependency installation WAS covered (`npm ci` — PP-45). Billing block (context, not a code defect): no run has ever executed — even the covered steps have only ever run locally. `tests/test-pp60-repro.js` (4 fail, 2 pass).
+- **Root cause:** the workflow landed (WS-MIG Step 0) as a harness-only pipeline and was never expanded.
+- **Proposed fix / resolution:** `ci.yml` now has two jobs. Linux job, in order: `npm ci` → `validate-levels.js` → `run-all.js` → `run-arch.js` → `npm audit --audit-level=high` → `npm run build:info` → Electron boot smoke test (real app launches under Xvfb and serves its start page). Windows job (`windows-latest`): `npm ci` → `npm run build:info` → `npm run pack:win32` → packaging verification (packaged exe + game files exist in `dist/`). Validated locally 2026-12-05 by WS-PPFIX-DOCS: YAML parses; every step references a real file/command; the suite steps fail on test failure; the boot smoke was run locally end-to-end (page "Penguin Peaks — 3D Platformer" served). Honest limits (in the workflow header): `npm audit` never ran in this sandbox (registry 403); the smoke step asserts boot only — `tests/live-electron-check.cjs` fails on this tree (exit 1, 105 identical THREE `computeBoundingSphere(): Computed radius is NaN` console errors, 35 per viewport — a new defect signal for the engine workstream, follow-up to PP-60); packaging verification does NOT assert asar/fuses/exclusions (`pack:win32` does not enable them yet, SEC-08 OPEN); the Windows pack job is YAML/command-validated only (no Windows machine locally) — its first real run is its validation. Windows packaging runs on Windows because `npm run pack:win32` was VERIFIED to fail on Linux without Wine ("Wrapper command 'wine64' not found", both with and without --version-string flags — electron-packager stamps win32metadata from package.json by default), so no Linux pack step is claimed. The CI *gate* stays BLOCKED (billing) — the defect (harness-only CI) is fixed; no green run is claimed.
+- **Regression test:** `tests/test-pp60-repro.js` (standalone).
+- **Verification evidence:** repro fails on `d310b59` (4 fail, 2 pass); expanded workflow validated locally on the `ws-ppfix-docs` tip (see WS-PPFIX-DOCS report).
+- **Status:** RESOLVED (defect) / BLOCKED (gate) — WS-PPFIX-DOCS. Same pattern as PP-38: the pipeline exists and is validated locally; no Actions run has executed (allowance exhausted — do NOT touch billing).
+
+### PP-61 — High — Validate backup-save structure before overwriting `.bak`
+
+- **File:** `src/saveStore.js` (canonical) + inlined copy in `app/index.html`
+- **Lines:** `SaveStore.save()` (previous-primary → `BACKUP_KEY` copy)
+- **Reproduction:** `save()` copies the previous primary to `BACKUP_KEY` when it merely PARSES: `var prevParsed = JSON.parse(previous); if (prevParsed && typeof prevParsed === 'object') { storage.setItem(BACKUP_KEY, previous); }`. `typeof [] === 'object'`, so a parseable ARRAY qualifies as a "good" backup; a malformed OBJECT (`{"nonsense":true}`, no schemaVersion, no fields) qualifies too — no schemaVersion check, no field check, no `sanitize()` on the previous value. The recovery side is stricter: `_recover()` rejects Array backups (`!Array.isArray(parsed)`) — so the save path can install a backup the load path will itself refuse, destroying the last known good copy. A corrupt primary is the exact moment the backup matters most, and that is when `save()` is most likely to overwrite it (every `persist()` after a corruption event). `tests/test-pp61-repro.js` (3 fail, 1 control pass).
+- **Root cause:** the save path validates parseability only; the load path validates shape — the two disagree, and the save path is the permissive one.
+- **Proposed fix:** `save()` copies the previous primary to `.bak` ONLY after it validates as a v3-shaped save (object, non-array, numeric schemaVersion ≤ 3, required fields sane — reuse `sanitize()` / load-shape validation); otherwise the good backup is left untouched.
+- **Regression test:** `tests/test-pp61-repro.js` (standalone).
+- **Verification evidence:** repro fails on `d310b59` (array primary `'[]'` → backup overwritten with `'[]'`; malformed object → backup overwritten with `'{"nonsense":true}'`; future-schema primary (v99) → backup overwritten; CONTROL passes — `_recover()` refuses an array backup → status `corrupt`).
+- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
 
 ## New — PP-62 (World 6, WS-W6, 2026-12-05)
 
@@ -425,6 +605,18 @@ wired into `tests/run-all.js`.
   `tests/evidence/shot-w6-world6-level1-first-light-entry.png`
   shows the W5 windmill hut + crab 3 on the W6 entry pad.
 - **Status:** OPEN — COORDINATOR DECISION 2026-12-05 ~22:15 IST: deferred to the PP-47..61 fix wave. The fix wave must first determine whether this is W5-data-only or a general "enemies from inactive levels are live during world-mode play" engine defect (check whether other levels' enemies are active during other levels' play), then fix at the right layer + add the regression test specified above (10 s entry-pad stand, hearts stay 3; no W5 fish taken during a W6 L1 completion). World 6 is still shippable as built: the intended route never touches the crab.
+
+## New — PP-64 (found by WS-PPFIX-DOCS, 2026-12-05)
+
+### PP-64 — Medium — 105 identical THREE.js NaN console errors on the real Electron app (degenerate geometry)
+
+- **File:** unknown — geometry built by the shipped renderer (suspect: a W5/W6 mesh with a degenerate dimension; the M3REVAL probe on the M4 tree reported 0 console errors, so this appeared with the W5/W6 landings).
+- **Reproduction:** `node tests/live-electron-check.cjs` on this tree → exit 1 with **105 identical** `THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN` console errors (35 per viewport at 640×400 / 720p / 1080p).
+- **Why it matters:** a NaN bounding sphere means a mesh whose geometry has no valid bounds — it can break frustum culling / raycasting for that mesh and signals malformed level geometry in the shipped game. It also blocks any console-clean smoke gate: the CI smoke step asserts boot only, and `tests/proof-live-smoke.cjs` is unusable as a CI smoke step (it never injects `__PP_TEST_BUILD__`, so `window.__game` is undefined since the PP-26 gating — it would throw). Both limits are documented in the `ci.yml` header and the PP-60 register entry.
+- **Proposed fix:** diagnose which mesh produces the NaN sphere (bisect W5/W6 level geometry), fix the degenerate data or the geometry construction, then re-run `live-electron-check.cjs` to 0 console errors.
+- **Regression test:** a live-Electron console-error assertion (0 errors on boot) once the geometry is fixed; do not add it while it fails.
+- **Verification evidence:** WS-PPFIX-DOCS report (2026-12-05 ~23:26 IST); `live-electron-check.cjs` exit 1 on tip `e4e4c85`.
+- **Status:** OPEN — assigned to the resumed WS-PPFIX-ENGINE worker (added to its scope 2026-12-05 ~23:30 IST).
 
 ## Investigated and cleared (no defect filed)
 

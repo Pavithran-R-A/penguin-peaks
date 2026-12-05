@@ -140,6 +140,27 @@ Workflow: `.github/workflows/ci.yml` (landed WS-MIG Step 0
   **verified-local + workflow-validated; the CI gate stays BLOCKED**
   with that evidence. No green CI run is claimed.
 
+**Addendum (WS-PPFIX-DOCS, 2026-12-05, PP-60):** the workflow was
+expanded beyond the steps listed above into two jobs. Linux job:
+`npm audit --audit-level=high`, `npm run build:info`, and an Electron
+boot smoke test (real app launches under Xvfb and serves its start
+page — run locally end-to-end 2026-12-05). Windows job
+(`windows-latest`): `npm run pack:win32` + packaging verification
+(packaged exe + game files exist in `dist/`). Windows packaging runs
+on Windows because `npm run pack:win32` was VERIFIED to fail on Linux
+without Wine ("Wrapper command 'wine64' not found", with and without
+--version-string flags — electron-packager stamps win32metadata from
+package.json by default); the Windows job is YAML/command-validated
+only, its first real run is its validation. Honest limits (see
+`.github/workflows/ci.yml` header): `npm audit` never ran in this
+sandbox, registry 403; the smoke step asserts boot only, because
+`tests/live-electron-check.cjs` fails on this tree with 105 THREE
+NaN console errors — a new defect signal for the engine workstream;
+packaging verification does not assert asar/fuses/exclusions (SEC-08
+OPEN). **CI itself is still BLOCKED** — no Actions run has ever
+executed, and nothing in the expansion changes that. No green CI run
+is claimed.
+
 ## 4. PP-39 — doc currency (all 12 §25 docs)
 
 | Doc | Exists | Current w.r.t. M4? | Action in this workstream |

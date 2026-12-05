@@ -1,15 +1,25 @@
 # Penguin Peaks — Release Checklist
 
-**Branch:** `release/penguin-peaks-commercial-v1` · **Base commit:** `07b7662`
-· **Date:** 2026-12-05 · **Author:** WS-P39 (M4, PP-39)
+**Branch:** `release/penguin-peaks-commercial-v1` · **Base commit:** `96c4bb7`
+· **Date:** 2026-12-05 · **Author:** WS-P39 (M4, PP-39); re-based to
+`96c4bb7` by WS-PPFIX-DOCS 2026-12-05 (PP-59)
 **Mission doc:** `~/workspace/penguin-peaks-release-mission/MASTER_EXECUTION_MISSION.md`
 (§24 gates; §26 final delivery; §27 verdicts).
 
 **How to read this:** every item is DONE, OPEN, or OWNER-GATED with
-its evidence. A tick means evidence exists in the repo at `07b7662`
+its evidence. A tick means evidence exists in the repo at `96c4bb7`
 (or is cited from a named commit). Nothing is ticked on the strength
 of a plan. Overall verdict today: **PARTIALLY QUALIFIED — REQUIRED
 WORK REMAINS** (mission §27) — see `REQUIREMENTS_TRACEABILITY.md`.
+
+**Currency note (WS-PPFIX-DOCS, 2026-12-05, PP-59):** this checklist
+was written at `07b7662` and went stale at the M4QUAL integration +
+W5/W6 landings. Suite counts (§1), campaign state (§2) and the
+defect-register row (§6) are now re-based to `96c4bb7` (69/69, 6 worlds
+/ 12 levels / 99 fish). Items that record a dated verification on an
+earlier tip keep their original commit/date. CI status is unchanged:
+**no GitHub Actions run has ever executed** (billing block, PP-38);
+the CI gate stays BLOCKED, never "green".
 
 ## 1. Code & tests (§24 gates)
 
@@ -24,13 +34,14 @@ WORK REMAINS** (mission §27) — see `REQUIREMENTS_TRACEABILITY.md`.
   *gate* stays BLOCKED on the exhausted Actions allowance — see the CI
   row below. DONE as a defect.
 - [x] **Original regression tests all passing** — `node tests/run-all.js`
-  57/57 green at `01811af`, re-run by WS-M3REVAL 2026-12-05 (log
-  `tests/logs/run-all-2026-12-05T11-43-18-262Z.log`; 268 PASS lines,
+  69/69 green at `96c4bb7`, run by WS-PPFIX-DOCS 2026-12-05 (log
+  `tests/logs/run-all-2026-12-05T17-15-34-366Z.log`; 449 PASS lines,
   0 FAIL). DONE at this tip.
-- [x] **New regression tests all passing** — arch prototype 40/40 green
-  (`node tests/run-arch.js`); World 4 levels 17/17 green; pp37/38/39
-  wired into `run-all.js` by WS-M3REVAL (3/3 via the runner filter;
-  full 60/60 run in `TEST_MATRIX.md` §1B). DONE at this tip.
+- [x] **New regression tests all passing** — arch prototype 8 files green
+  (`node tests/run-arch.js`, `ALL ARCH PROTOTYPE TESTS GREEN (8 files)`,
+  re-run by WS-PPFIX-DOCS 2026-12-05 at `96c4bb7`); World 4 levels
+  green within the 69/69 run; pp37/38/39 wired into `run-all.js`.
+  DONE at this tip.
 - [ ] **CI passing on exact release commit** — workflow
   `.github/workflows/ci.yml` exists on the mission branch and is
   validated locally (YAML parses; `npm ci` + validate-levels +
@@ -40,32 +51,56 @@ WORK REMAINS** (mission §27) — see `REQUIREMENTS_TRACEABILITY.md`.
 
 ## 2. Campaign (§9 Phase F; GDD §4/§12)
 
-- [x] **Worlds 1–3 shipped** (Sunset Shallows, Crab Crossing, Flag
-  Peak; 24 fish, 3 worlds). DONE.
-- [x] **World 4 levels 1–3 as schema-v1 data** — `src/levels/world4-level*.json`,
-  check A green (`tests/test-world4-levels.js` 17/17). DONE (data only).
-- [ ] **World 4 checks B–J** — reachability prover, deterministic
-  gameplay proof (category (a)), par times, visual/audio/save/
-  accessibility per level. Needs the WS-C loader (ARCHITECTURE.md
-  Step 4) + shipped game. OPEN.
-- [ ] **Worlds 5–8 levels** — designed (`WORLD_DESIGNS.md`) but no level
-  files. World 6 blocked on the format v1.1 `puzzles` decision —
-  **decided by WS-P39 2026-12-05** (see `LEVEL_FORMAT.md` §6), so
-  World 6 is now unblocked for design/build. OPEN.
-- [ ] **Worlds 1–3 transcribed to schema-v1 JSON** (WS-C Step 1) —
-  required before `LEVEL_VALIDATION_PLAN.md` checks A–B can apply to
-  them as data. OPEN.
+- [x] **Worlds 1–6 shipped as level data** — Sunset Shallows, Crab
+  Crossing, Flag Peak (W1–3, 1 level each, 24 fish); Blizzard Ridge
+  (W4, 3 levels, 25 fish); Whiteout Pass (W5, 3 levels, 26 fish);
+  Aurora Isles (W6, 3 levels, 24 fish). **12 levels, 99 fish,
+  6 worlds** at `96c4bb7` (manifest + `src/levels/*.json`;
+  `node scripts/validate-levels.js` — "All 12 level file(s) valid").
+  DONE as data; per-world runtime acceptance is the rows below.
+- [x] **World 4 levels 1–3 as schema-v1 data, wired into the shipped
+  game** — `src/levels/world4-level*.json`, check A green
+  (`tests/test-world4-levels.js` within the 69/69 run); loader +
+  inlining proven by WS-M4QUAL (`M4_QUALIFICATION.md`); deterministic
+  gameplay proof (category (a)) `tests/proof-w4.cjs` — 9/9 sections,
+  5/5 chained completionist runs 25/25 fish. DONE (no longer
+  data-only).
+- [ ] **World 4 checks B–J** — par times, visual/audio/save/
+  accessibility per level. The WS-C loader (ARCHITECTURE.md Step 4)
+  exists and W4 is shipped + proven (category (a), see row above);
+  remaining per-level sign-off is par times + visual/audio/save/
+  accessibility. OPEN.
+- [ ] **Worlds 5–8 levels** — World 5 (3 levels, 26 fish) and World 6
+  (3 levels, 24 fish) now exist as level files with deterministic
+  gameplay proofs (category (a)): `tests/proof-w5.cjs` (7/7 sections,
+  5/5 chained 26/26) and `tests/proof-w6.cjs` (par section 5/5 won
+  with 24/24 fish; zero section 24/24 with 3 hearts). Worlds 7–8
+  designed (`WORLD_DESIGNS.md`) but no level files. OPEN.
+- [x] **Worlds 1–3 transcribed to schema-v1 JSON** (WS-C Step 1) —
+  `src/levels/world1-level1-sunset-shallows.json`,
+  `world2-level1-crab-crossing.json`,
+  `world3-level1-flag-peak.json`; all 12 level files valid
+  (`node scripts/validate-levels.js`, re-run 2026-12-05 by
+  WS-PPFIX-DOCS); arch4 JSON-vs-former-world cross-check green in
+  the 69/69 run. DONE.
 - [ ] **Every level completion verified** — Worlds 1–3:
   deterministic gameplay proof only (category (a): System 1, 24/24
-  on 3 seeds); real-application input-driven 20-fish win
-  (category (c)) only on the older M2 tree. World 4+: not run. OPEN.
+  on 3 seeds); World 4: proof-w4 (category (a)); World 5: proof-w5
+  (category (a)); World 6: proof-w6 (category (a)). Real-application
+  input-driven 20-fish win (category (c)) still only on the older
+  M2 tree; no full real-application win on this tip. OPEN.
 - [ ] **Medal par times from prover runs (category (a))** (best of 5
-  per level) — none recorded for any level. OPEN.
+  per level) — World 5 has prover-derived pars in its level JSONs
+  (5-seed prover 2026-12-05, recorded in each level's `notes`:
+  L1 gold 19 / silver 20, L2 gold 18 / silver 19, L3 gold 19 /
+  silver 20). Worlds 1–4 and 6 have none (W6 JSONs carry placeholder
+  pars, marked as such in their `notes`, until the 5-seed prover
+  derives real ones). OPEN.
 - [ ] **Visual checklist passed per world** (GDD §7) — no per-world
   visual sign-off recorded. OPEN.
-- [ ] **No placeholders** — World 4 levels: no TODOs in `notes`
-  (check J partially satisfied for data); Worlds 5–8 have no levels
-  to check. OPEN (campaign-wide).
+- [ ] **No placeholders** — World 4 levels: no TODOs in `notes`;
+  World 5/6 levels: placeholder par times in their JSON `notes`
+  (see medal-par row above). OPEN (campaign-wide).
 
 ## 3. Quality & feel
 
@@ -124,8 +159,12 @@ WORK REMAINS** (mission §27) — see `REQUIREMENTS_TRACEABILITY.md`.
 - [ ] **Steam preparation** — not started; needs owner Steam partner
   account. OWNER-GATED (`OWNER_ACTIONS.md` #8).
 - [ ] **Build hashes** — `build-info.json` is tracked and regenerated
-  by `pack:win32` (PP-34); no release-candidate hash recorded yet.
-  OPEN.
+  from the exact clean release tip on release commits (PP-58
+  procedure in `scripts/build-info.js`) and fresh at packaging time
+  by `pack:win32` (PP-34). The committed snapshot names its release
+  commit; the unavoidable 1-commit lag (a file cannot contain its
+  own commit's SHA) is documented in the procedure. No
+  release-candidate hash recorded yet. OPEN.
 - [ ] **Wine install approval (exe version stamping)** — owner-only.
   OWNER-GATED (`OWNER_ACTIONS.md` #1).
 
@@ -134,8 +173,9 @@ WORK REMAINS** (mission §27) — see `REQUIREMENTS_TRACEABILITY.md`.
 - [x] **§25 ledger complete (12/12)** — this workstream (WS-P39):
   the 7 missing docs created; `tests/test-pp39.js` re-run — see
   `TEST_MATRIX.md` §5 for the observed result. DONE (this commit).
-- [x] **Defect register current** — `DEFECT_REGISTER.md` (PP-01..PP-42,
-  statuses + evidence). DONE.
+- [x] **Defect register current** — `DEFECT_REGISTER.md` (PP-01..PP-63,
+  statuses + evidence; PP-47..PP-61 added 2026-12-05 by WS-PPFIX-DOCS,
+  PP-62/PP-63 by WS-W6). DONE.
 - [x] **Security report** — `SECURITY_REPORT.md` (WS-N). DONE.
 - [x] **Asset licenses documented** — `ASSET_LICENSES.md` (this
   workstream). DONE.

@@ -1,7 +1,18 @@
 # Penguin Peaks — Release Verification
 
-**Branch:** `release/penguin-peaks-commercial-v1` · **Base commit:** `07b7662`
-· **Date:** 2026-12-05 · **Author:** WS-P39 (M4, PP-39)
+**Branch:** `release/penguin-peaks-commercial-v1` · **Base commit:** `96c4bb7`
+· **Date:** 2026-12-05 · **Author:** WS-P39 (M4, PP-39); re-based to
+`96c4bb7` by WS-PPFIX-DOCS 2026-12-05 (PP-59 — see currency note below)
+
+**Currency note (WS-PPFIX-DOCS, 2026-12-05, PP-59):** this doc was
+written at `07b7662` and went stale at the M4QUAL integration + W5/W6
+landings. The suite rows in §1 are now re-based to `96c4bb7` (69/69,
+6 worlds / 12 levels / 99 fish). Rows in §2–§8 that record a dated
+verification on an earlier tip keep their original commit/date — they
+are historical evidence, not current-state claims. CI status is
+unchanged and honest throughout: **no GitHub Actions run has ever
+executed** (billing block, PP-38); "CI green on the release commit"
+appears only as a gate name/aspiration, never as a claim.
 
 **Purpose:** for each release claim, the exact command to run, the
 expected output, and where the evidence lives. A claim is VERIFIED
@@ -23,10 +34,10 @@ its evidence actually supports.
 
 ## 1. Regression suite
 
-| Claim | Command | Expected output | Evidence location | Status at `07b7662` |
+| Claim | Command | Expected output | Evidence location | Status at `96c4bb7` |
 |---|---|---|---|---|
-| Full regression suite green | `node tests/run-all.js` | Exit 0; `57/57 test files passed`, `ALL GREEN` | `tests/logs/run-all-<timestamp>.log` | **VERIFIED** — WS-M3REVAL run 2026-12-05 at `01811af`: exit 0, 57/57, 268 PASS lines, 0 FAIL; log `tests/logs/run-all-2026-12-05T11-43-18-262Z.log` |
-| Arch prototype tests green | `node tests/run-arch.js` | Exit 0; `ALL ARCH PROTOTYPE TESTS GREEN (3 files)` | stdout (no log file is written) | **VERIFIED** — WS-P39 run 2026-12-05: exit 0, 15+12+13 = 40 checks |
+| Full regression suite green | `node tests/run-all.js` | Exit 0; `69/69 test files passed`, `ALL GREEN` | `tests/logs/run-all-<timestamp>.log` | **VERIFIED** — WS-PPFIX-DOCS run 2026-12-05 at `96c4bb7`: exit 0, 69/69, 449 PASS lines, 0 FAIL; log `tests/logs/run-all-2026-12-05T17-15-34-366Z.log` (prior: WS-M3REVAL run at `01811af`, 268 PASS lines, 0 FAIL) |
+| Arch prototype tests green | `node tests/run-arch.js` | Exit 0; `ALL ARCH PROTOTYPE TESTS GREEN (8 files)` | stdout (no log file is written) | **VERIFIED** — WS-PPFIX-DOCS run 2026-12-05 at `96c4bb7`: exit 0, 8 files green (was 3 files / 40 checks at `07b7662`; extended to 8 files by WS-M4QUAL, see `M4_QUALIFICATION.md` §9) |
 | `npm test` runs the suite | `npm test` | Same as `node tests/run-all.js` (`package.json` script `test`) | `tests/logs/` | **VERIFIED** — `npm test` is defined as `node tests/run-all.js`; WS-P39 ran the underlying command directly |
 | PP-37 Electron currency | `node tests/test-pp37.js` | Exit 0; `ALL CHECKS PASSED` | stdout | **VERIFIED** — WS-M3REVAL 2026-12-05 at `01811af`: lockfile Electron 45.6.1, still the latest stable (`npm view electron version` → 45.6.1; 46.0.0 alpha, stable 2027-01-05) |
 | PP-38 CI exists | `node tests/test-pp38.js` | Exit 0; `ALL CHECKS PASSED` | stdout | **VERIFIED** — WS-M3REVAL 2026-12-05 at `01811af`: `.github/workflows/ci.yml` exists and runs `node tests/run-all.js`; workflow validated locally (see `M3_REVALIDATION.md` PP-38). No Actions run has executed (allowance exhausted — BLOCKED, not a test failure) |
@@ -64,7 +75,7 @@ its evidence actually supports.
 | Claim | Command / procedure | Expected output | Evidence location | Status |
 |---|---|---|---|---|
 | `pack:win32` runs `build:info` first | `node tests/test-pp34.js` | `PP-34: ALL PASS` | stdout / run-all log | **VERIFIED in harness** — WS-P39 run-all run |
-| Packaged `dist/` contents correct (asar on; tests/docs/scripts excluded; fuses flipped) | `npm run pack:win32`, then list `dist/` and run `npx @electron/fuses read` | asar present; no `tests/`/`docs/`/`scripts/` in `resources/app`; fuses `RunAsNode`/`nodeOptions`/`nodeCliInspect`/`GrantFileProtocolExtraPrivileges` off | `dist/` listing (to be recorded) | **NOT VERIFIED** — no pack run evidenced at this tip |
+| Packaged `dist/` contents correct (asar on; tests/docs/scripts excluded; fuses flipped) | `npm run pack:win32`, then list `dist/` and run `npx @electron/fuses read` | asar present; no `tests/`/`docs/`/`scripts/` in `resources/app`; fuses `RunAsNode`/`nodeOptions`/`nodeCliInspect`/`GrantFileProtocolExtraPrivileges` off | `dist/` listing (to be recorded) | **NOT VERIFIED** — no pack run evidenced at this tip. CI now has a build + pack + packaging-verification step (PP-60, `.github/workflows/ci.yml`), but no Actions run has ever executed (BLOCKED), so the step is validated locally only — it does not verify this row |
 | Windows `.exe` runs on real Windows (category (d)) | Owner hardware run | Install, launch, gameplay, save, uninstall | Owner evidence (to be recorded) | **NOT VERIFIED — OWNER-GATED** |
 
 ## 6. Performance (Phase K)

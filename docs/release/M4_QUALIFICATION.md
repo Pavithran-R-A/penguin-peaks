@@ -6,6 +6,16 @@
 **Scope:** mission brief §7 — confirm the M4 migration is complete in the
 ACTUAL shipping application, not just in unit tests.
 
+**Currency note (WS-PPFIX-DOCS, 2026-12-05, PP-59):** this doc records
+the WS-M4QUAL workstream at base `01811af` (6 levels, 49 fish). The
+campaign has since grown to 6 worlds / 12 levels / 99 fish at `96c4bb7`
+(W5 + W6 landed). Counts that describe the *current* campaign are
+updated below to `96c4bb7`; passages that record what WS-M4QUAL
+observed on its own tip keep their original numbers and are labelled
+with the tip. The inline game file is now 4,401 lines (was 3,526 at
+`01811af`). CI status is unchanged: **no GitHub Actions run has ever
+executed** (billing block, PP-38).
+
 **Headline:** the four adopted modules (level format, level loader,
 input, save) ARE integrated into the production app and proven in the
 harness and in the real Linux-VM Electron app (category (c)) — but
@@ -22,7 +32,8 @@ proofs); *live Electron* means the real Electron app on this Linux VM,
 driven over CDP — **real application input-driven completion/testing
 (category (c))**, never packaged Windows execution (category (d));
 *direct-state setup* is not completion evidence in any category.
-The game still ships as one 3,526-line inline file. That is the honest
+The game still ships as one 4,401-line inline file (3,526 at `01811af`;
+grown by the W5/W6 landings). That is the honest
 shape of M4: Steps 0–4 complete and qualified here; Steps 5–13 remain.
 
 **Suite on this workstream's tip:** `node tests/run-all.js` — 63/63 test
@@ -50,12 +61,12 @@ here, RC-11).
 
 | # | Area | Verdict | Evidence (short form; details below) |
 |---|------|---------|--------------------------------------|
-| 1 | Level format + validation | **PASS** | `src/levelFormat.js` inlined verbatim `app/index.html:678-960`; arch1 15 checks; arch4 cross-check JSON == former hard-coded world; all 6 JSON files parse with 0 errors (m4q2 manifest check). |
-| 2 | Level manifest + loading | **PASS with note** | `src/levels/manifest.json` orders 6 levels; game loads them via inlined `buildLevel` (`:1006`, `:1242`, `:1248`) — NOT by reading the manifest or the JSON files at runtime (see §2). arch8 loader diff: stub-built summaries == harness-loaded game arrays per level, W1–W4. Real Electron app (category (c)): 47 platforms / 49 fish / 8 checkpoints, secret ledge + Heart markers present (§5). |
+| 1 | Level format + validation | **PASS** | `src/levelFormat.js` inlined verbatim `app/index.html:678-960`; arch1 15 checks; arch4 cross-check JSON == former hard-coded world; all 12 JSON files parse with 0 errors (m4q2 manifest check; was 6 files at `01811af`). |
+| 2 | Level manifest + loading | **PASS with note** | `src/levels/manifest.json` orders 12 levels (6 at `01811af`); game loads them via inlined `buildLevel` (`:1006`, `:1242`, `:1248`) — NOT by reading the manifest or the JSON files at runtime (see §2). arch8 loader diff: stub-built summaries == harness-loaded game arrays per level, W1–W4. Built-entity counts at `96c4bb7` (harness, regression evidence): 109 platforms / 99 fish / 20 checkpoints / 21 enemies; the real-application (category (c)) counts recorded at `01811af` are superseded — see §5 currency note. Secret ledge + Heart markers present (§5). |
 | 3 | Input abstraction | **PASS** | `src/input.js` inlined verbatim `:2140-2341`; `recomputeKeys()` (`:1372`) is a thin adapter copying `InputState` into the legacy `keys` shape — not a second implementation. arch2 (module) + arch6 (live adoption) green; PP-03/07/15/16/17/21 wired tests green. |
 | 4 | Game state machine | **GAP** | No extracted lifecycle module (plan Step 5 not done). Transitions live inline in `G.state` + `startGame`/`startGameAtWorld`/`pauseGame`/`resumeGame`/`winGame`/`winWorld`/`gameOver`/`resetGame` (`:2691-2900`). Behaviour is tested (PP-14, PP-20, m4q1 pause/resume + restart), but there is no single `transitionTo()` with an allowed-transition table. |
 | 5 | Player physics | **GAP** | `step(dt)` still inline (`:2945`); constants preserved (`SPEED=7.2`, `GRAV=26`, `JUMP=10.5`, `FIXED_DT=1/60`). Steps 6–8 (fixed-step, movement, physics modules) not done. Covered by M2a/M2b + PP-02/13/19/36 tests; no physics change was made by this workstream. |
-| 6 | World lifecycle | **PASS** | `startGameAtWorld(1-4)` + `completeW4Level()` (`:1431`) + `winWorld()` chain 4-1→4-2→4-3; re-verified on this tree (m4q1: successive starts, chain + restart; w4wire; real-application (category (c)) chaining L1→L2 in §5). PP-43 guard added (invalid world rejected). |
+| 6 | World lifecycle | **PASS** | `startGameAtWorld(1–6)` (was 1–4 at `01811af`; guard extended with the W5/W6 landings, `app/index.html:3398`) + `completeW4Level()` (`:1431`) + `winWorld()` chain 4-1→4-2→4-3; re-verified on this tree (m4q1: successive starts, chain + restart; w4wire; real-application (category (c)) chaining L1→L2 in §5). PP-43 guard added (invalid world rejected). |
 | 7 | SaveStore | **PASS** | `src/saveStore.js` inlined verbatim `:1501-1875`; `loadSave()` (`:1893`) delegates fully. v1→v3 / v2→v3 / corrupt / backup-recovery / future-schema all proven in the harness-loaded real game code (arch7) AND in the real Electron app (category (c), §5). PP-44 fixed (migration seeded orphaned level ids). |
 | 8 | Progression + achievements | **PASS with note** | Per-level records (`recordLevelRun`, `:1848` in store) + `worldBest` + `bestZone` coexist; W4 records persist across reload (m4q3; real Electron app, category (c), §5). Note: two truths remain — `bestZone`/`totalBest()` (adventure /24) is still the HUD/collection source for W1–3, while W4 is shown as a separate /25 row (deliberate, `renderPanels` `:1988-2006`). The positional fish-zone derivation (§3) is the remaining legacy piece. |
 | 9 | Rendering | **GAP** | Scene setup, camera, overlays still inline; the harness stubs THREE, so rendering is untested by the suite (ARCHITECTURE.md risk 3). Rendered Electron screenshots (category (b)) confirm the game renders (start screen + W4, `/tmp/m4qual-live/m4qual-*.png` — probe output, not committed). No rendering change made here. |
@@ -70,8 +81,8 @@ The honest answer is the opposite of the literal wording — and it is
 deliberate, documented, and test-enforced:
 
 - The game is still a single file. `src/levelFormat.js`,
-  `src/levelLoader.js`, `src/input.js`, `src/saveStore.js` and the six
-  `src/levels/*.json` files are **inlined verbatim** into
+  `src/levelLoader.js`, `src/input.js`, `src/saveStore.js` and the twelve
+  `src/levels/*.json` files (six at `01811af`) are **inlined verbatim** into
   `app/index.html` between `BEGIN`/`END` markers (levelFormat
   `:678-960`, levelLoader `:961-1113`, level JSON as `LEVEL_WORLD1`,
   `LEVEL_WORLD2`, `LEVEL_WORLD3`, `LEVEL_WORLD4_1..3` at `:1115-1131`,
@@ -147,12 +158,23 @@ Probe: `/tmp/m4qual-live.cjs` (one-off, not committed) + `/tmp/m4qual-heart.cjs`
 Electron 45.6.1, `PP_SOFTWARE_RENDERING=1`, isolated profile
 `/tmp/pp-electron-profile-m4qual`, 1280x720. Observed:
 
+**Currency note (WS-PPFIX-DOCS, 2026-12-05, PP-59):** this probe ran at
+`01811af`, when the campaign was 6 levels (W1–3 + W4). The entity
+counts it recorded are superseded, not re-measured in the real app:
+at `96c4bb7` the harness-built game holds **109 platforms, 99 fish,
+20 checkpoints, 21 enemies, 10 hazards, 12 wind zones** (measured
+2026-12-05 in the Node harness — regression evidence, not a new
+real-application (category (c)) probe). No new category (c) entity
+count has been measured at `96c4bb7`. The per-level observations
+below that still hold at `96c4bb7` are W1 (5 platforms / 8 fish) and
+W4L1 (`world4-level1`, 8 fish) — both unchanged level data.
+
 - **Production boot (no test flag):** `window.__game === undefined`,
   `__PP_TEST_BUILD__` unset, `<canvas>` present, start screen visible,
   **zero page errors** (no exceptions, no console errors, no log errors).
-- **Levels from JSON** (test flag injected, then inspected): 3 + 3 built
-  levels; 47 platforms, 49 fish, 8 checkpoints, 9 enemies; W1 5
-  platforms / 8 fish; W4L1 id `world4-level1`, 8 fish.
+- **Levels from JSON** (test flag injected, then inspected): 6 built
+  levels at that tip (3 W1–3 + 3 W4); W1 5 platforms / 8 fish;
+  W4L1 id `world4-level1`, 8 fish.
   JSON-only markers present in the real app (category (c)):
   - W4L1 secret-ledge platform at `(-12, 8.5, -163)` — exists only in
     `src/levels/world4-level1-crystal-entry.json`.
@@ -193,7 +215,11 @@ unchanged.
   three W4 records + `worldBest[4]` survive reload after a full W4
   win; a slower replay never overwrites a better best time/fish/medal.
 - **Lifecycle:** m4q1 — 5× restart/world-start cycles leave entity
-  counts at 47/49/8/9 (no rebuild, no leak); restart resets fish,
+  counts unchanged (no rebuild, no leak); the counts at `01811af`
+  were 47 platforms, 49 fish, 8 checkpoints, 9 enemies — at
+  `96c4bb7` the harness-built counts are 109, 99, 20, 21
+  (currency note, WS-PPFIX-DOCS 2026-12-05; the no-rebuild behaviour
+  is what m4q1 asserts, not the absolute numbers). Restart resets fish,
   collapsing bridges, checkpoints, run state; successive world starts
   land on the right spawns in any order; pause freezes `vy`/`time`/
   `gameClock` for 60 frames and resume continues; L1→L2 chain restarts
@@ -202,7 +228,8 @@ unchanged.
   undefined/NaN)` all rejected with no run started (PP-43); unknown
   level ids return null and a bogus in-run level id is a no-op;
   corrupt level JSON throws loudly at parse/normalize (never
-  half-builds); manifest lists 6 existing, valid levels; a save with
+  half-builds); manifest lists 12 existing, valid levels (6 at
+  `01811af`); a save with
   unknown level records loads, plays, and sanitizes the junk fields;
   corrupt save quarantines and plays fresh.
 
@@ -332,7 +359,7 @@ new). `run-arch.js` now runs all 8 arch files (was 3 — the stale
 | RC | Disposition | Evidence |
 |----|-------------|----------|
 | RC-02 — prove production integration of the modular architecture | **PARTIAL** | The 4 adopted modules ARE in the shipping app and proven in the harness and the real Electron app (category (c)): inlined verbatim + arch5 byte-sync + arch8 loader diff + real-application JSON markers (§2, §5). But Steps 5–13 are not done — lifecycle, physics, audio, renderer remain monolithic inline code; no module loading at runtime (inlining, not imports); the manifest is not read by the game. Production integration of *what M4 adopted* is proven; of *the target architecture* is not. |
-| RC-03 — demonstrate complete campaign execution | **PARTIAL** | Campaign is Worlds 1–4 only (6 levels, 49 fish). W1–3 adventure completion + W4 4-1→4-2→4-3 chaining are proven (deterministic gameplay proofs, category (a), on earlier tips; direct-state chaining re-verified here — setup, not completion evidence; real-application (category (c)) chaining L1→L2). Worlds 5–8 do not exist (designs only). No complete 8-world campaign can be demonstrated yet — record honestly as PARTIAL. |
+| RC-03 — demonstrate complete campaign execution | **PARTIAL** | Campaign is Worlds 1–6 (12 levels, 99 fish at `96c4bb7`; was Worlds 1–4 only, 6 levels, at `01811af`). W1–3 adventure completion + W4 4-1→4-2→4-3 chaining are proven (deterministic gameplay proofs, category (a), on earlier tips; direct-state chaining re-verified here — setup, not completion evidence; real-application (category (c)) chaining L1→L2). Worlds 5–6 now have deterministic gameplay proofs (category (a)): proof-w5 (5/5 chained 26/26) and proof-w6 (5/5 won 24/24). Worlds 7–8 do not exist (designs only). No complete 8-world campaign can be demonstrated yet — record honestly as PARTIAL. |
 | RC-06 — complete World 4 runtime acceptance | **PARTIAL** | W4 geometry, slippery/collapsing mechanics, goal chaining, per-level records and theme switching are verified in the harness (w4mech, w4wire, world4, m4q1–m4q3) and the real Electron app (category (c), §5). NOT complete: no deterministic gameplay proof (category (a)) of full W4 completion re-run on *this* tip (proof-w4 ran on `edb8e9a`, the same tree content as base `01811af` for game code — but it is a manual script, not a suite result), and no real-application input-driven completion (category (c)) of W4 at all; no human playtest (category (e)); no real-Windows run (category (d)); no audio-by-ear check. |
 | RC-11 — unify all required test runners | **PARTIAL** | Fixed in this workstream: pp37/38/39 wired into `run-all.js` (were passing standalone only); `run-arch.js` extended from 3 to all 8 arch files; m4q1–m4q3 added. `run-all.js` is now the single canonical runner (63 files). Remaining: the harness provers (category (a)) (`proof-*.cjs`) and real-application Electron drivers (category (c)) (`live-electron-check.cjs`) are still separate manual scripts by design (they need Xvfb/minutes) — unification of *those* into the suite is not feasible headlessly and is not claimed. |
 | RC-13 — harden production CSP following modularization | **PARTIAL** | Meta CSP present and as tight as the single-file build allows (`:7-14`); Electron navigation/window/permission guards in `main.js:108-111`; no session-level CSP; `'unsafe-inline'` still required because all game JS is inline — modularization-by-inlining did not enable `script-src 'self'`. The injection fix remains PP-25 (allowlist + escaping), verified. Full hardening needs Step 13 (external JS file), not done. |
@@ -340,8 +367,10 @@ new). `run-arch.js` now runs all 8 arch files (was 3 — the stale
 ## 11. What is still NOT qualified (for the parent/coordinator)
 
 - Steps 5–13 of the migration plan (ARCHITECTURE.md §4).
-- Worlds 5–8 (designs only; World 6 puzzle-schema decision recorded
-  in LEVEL_FORMAT.md §6, implementation not started).
+- Worlds 7–8 (designs only). Worlds 5–6 are built since this doc was
+  written (levels + deterministic gameplay proofs (category (a)),
+  see `RELEASE_CHECKLIST.md` §2); the World 6 puzzle-schema decision
+  in `LEVEL_FORMAT.md` §6 is implemented.
 - Completion evidence on this exact tip, in either category:
   deterministic gameplay proof (category (a)) and real-application
   input-driven completion (category (c)). (Proof scripts are manual;

@@ -74,7 +74,46 @@ vs theory 2.12; double-jump apex **3.83** vs theory 3.99; dash gap
 **7.5** crossed vs 10.3 theory range (`COMPLETABILITY_PROOF.md` §1e).
 These are simulation correctness numbers, not frame-rate numbers.
 
-### 1e. Resource bounds (static, from source review)
+### 1e. Startup level-construction profile (PP-56 — measured 2026-12-05)
+
+**Base:** `96c4bb7` (12 levels, 6 worlds) · **Measured by:** WS-PPFIX-DOCS,
+2026-12-05 · **Method:** `tests/harness.js` `loadGame()` in Node on this
+Linux VM — **NOT device/browser timing and NOT a cold-start measurement.**
+`loadGame()` includes the Node `vm` parse of the inline game script +
+THREE stub; the `buildLevel` share is a subset of the total, so these
+numbers are an **upper bound** on the construction cost, not the
+construction cost itself. Same method as the WS-PPREPRO measurement at
+9 levels (median 109 ms, 78 platforms / 75 fish — see
+`docs/release/PP47_61_REPRODUCTION.md` PP-56).
+
+| Measurement | Value |
+|---|---|
+| `loadGame()` wall time, 3 sets × 5 runs (ms) | Set 1: 204, 397, 398, 582, 829 (median **398**); set 2: 225, 236, 301, 446, 516 (median **301**); set 3: 572, 713, 765, 1338, 1507 (median **765**). Pooled 15 runs: median **516 ms**, range 204–1507 ms. Run-to-run variance is VM load, not the game — the entity counts below are identical in every run |
+| Levels built at load | **12** (3 W1–3 + 3 W4 + 3 W5 + 3 W6 — all levels, before any world is entered; `app/index.html` builds `BUILT_LEVELS` / `BUILT_LEVELS_W4` / `BUILT_LEVELS_W5` / `BUILT_LEVELS_W6` at load, no lazy loading, no unload path) |
+| Entities built at startup | **109 platforms, 99 fish, 21 enemies, 10 hazards, 20 checkpoints, 12 wind zones, 7 runes** (counts read from the harness-loaded game arrays; identical across all 15 runs) |
+| Heap after load (`process.memoryUsage().heapUsed`) | **25–30 MB** (25, 26, 28 MB on first load across the three probes; 30 MB after a second `loadGame()` in the same process — heap varies by run) |
+
+**Verdict (PP-56 PARTIAL, remedy not justified):** a sub-second-to-~1.5 s
+harness load for the whole 12-level campaign, at 25–30 MB heap, is
+trivial. Level streaming / unloading / resource disposal is **NOT**
+justified at this scale and is **not implemented**. The risk identified
+by the repro is at the 24-level target (~2× the entities), where the
+same build-everything-at-load pattern would build ~200 fish up front.
+
+**Scale trigger — revisit streaming when ANY of these is crossed**
+(budgets stated here, not measured; re-profile at that point, do not
+assume): the campaign reaches **24 levels**; OR median `loadGame()`
+exceeds **2,000 ms** on this VM's harness; OR heap after load exceeds
+**100 MB**. The trigger is a re-measurement point, not an automatic
+streaming implementation — streaming is built only if the new profile
+justifies it. Until then, the build-everything-at-load pattern stands.
+
+**Not covered by this profile:** cold-start time (title → playing) on
+any machine — §2's load-time row stays open; frame rate; per-world
+render cost. This profile answers only "what does constructing all
+levels at startup cost", in the harness.
+
+### 1f. Resource bounds (static, from source review)
 
 - Particle pool bounded: `PMAX=280` ring buffer; no unbounded
   arrays/timers found (`achToastQueue` capped by 10 achievements);
