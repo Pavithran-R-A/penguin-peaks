@@ -1,0 +1,129 @@
+{
+  "generatedAt": "2026-12-05T14:46:56.598Z",
+  "width": 1920,
+  "height": 1080,
+  "shots": [
+    {
+      "levelId": "world5-level1-first-gust",
+      "view": "entry",
+      "x": 0,
+      "y": 10.2,
+      "z": -270,
+      "note": "spawn pad, wide safe bridge + windsock ahead",
+      "file": "shot-w5-world5-level1-first-gust-entry.png",
+      "bytes": 277241
+    },
+    {
+      "levelId": "world5-level1-first-gust",
+      "view": "mid",
+      "x": 8.5,
+      "y": 10.4,
+      "z": -282,
+      "note": "shelter alcove + lantern, crab patrol west",
+      "file": "shot-w5-world5-level1-first-gust-mid.png",
+      "bytes": 264511
+    },
+    {
+      "levelId": "world5-level1-first-gust",
+      "view": "goal",
+      "x": 0,
+      "y": 12.4,
+      "z": -320,
+      "note": "goal island, windmill + windsock",
+      "file": "shot-w5-world5-level1-first-gust-goal.png",
+      "bytes": 298351
+    },
+    {
+      "levelId": "world5-level1-first-gust",
+      "view": "secret",
+      "x": -9,
+      "y": 14.9,
+      "z": -322,
+      "note": "secret ledge behind the windmill",
+      "file": "shot-w5-world5-level1-first-gust-secret.png",
+      "bytes": 277737
+    },
+    {
+      "levelId": "world5-level2-shelter-run",
+      "view": "entry",
+      "x": 0,
+      "y": 12.4,
+      "z": -318,
+      "note": "spawn pad, shelter platform ahead",
+      "file": "shot-w5-world5-level2-shelter-run-entry.png",
+      "bytes": 286486
+    },
+    {
+      "levelId": "world5-level2-shelter-run",
+      "view": "mid",
+      "x": -3,
+      "y": 12.8,
+      "z": -336,
+      "note": "shelter platform + lantern, crab patrol west",
+      "file": "shot-w5-world5-level2-shelter-run-mid.png",
+      "bytes": 238758
+    },
+    {
+      "levelId": "world5-level2-shelter-run",
+      "view": "goal",
+      "x": 0,
+      "y": 13.8,
+      "z": -388,
+      "note": "goal island, windsock + shelter",
+      "file": "shot-w5-world5-level2-shelter-run-goal.png",
+      "bytes": 264162
+    },
+    {
+      "levelId": "world5-level2-shelter-run",
+      "view": "secret",
+      "x": -5,
+      "y": 16.6,
+      "z": -374,
+      "note": "updraft ledge, high fish",
+      "file": "shot-w5-world5-level2-shelter-run-secret.png",
+      "bytes": 213507
+    },
+    {
+      "levelId": "world5-level3-whiteout-pass",
+      "view": "entry",
+      "x": 0,
+      "y": 13.8,
+      "z": -386,
+      "note": "spawn pad, first gust bridge ahead",
+      "file": "shot-w5-world5-level3-whiteout-pass-entry.png",
+      "bytes": 224663
+    },
+    {
+      "levelId": "world5-level3-whiteout-pass",
+      "view": "mid",
+      "x": 0,
+      "y": 14.8,
+      "z": -427,
+      "note": "shelter checkpoint platform + lantern, crab west",
+      "file": "shot-w5-world5-level3-whiteout-pass-mid.png",
+      "bytes": 220468
+    },
+    {
+      "levelId": "world5-level3-whiteout-pass",
+      "view": "goal",
+      "x": 0,
+      "y": 16,
+      "z": -459,
+      "note": "hut island, windmill hut landmark",
+      "file": "shot-w5-world5-level3-whiteout-pass-goal.png",
+      "bytes": 283265
+    },
+    {
+      "levelId": "world5-level3-whiteout-pass",
+      "view": "secret",
+      "x": 9,
+      "y": 18.5,
+      "z": -461,
+      "note": "hut ledge behind the windmill hut",
+      "file": "shot-w5-world5-level3-whiteout-pass-secret.png",
+      "bytes": 184994
+    }
+  ],
+  "errors": [],
+  "pass": true
+}
