@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-05T11:46:46.244Z",
+  "electron": "45.6.1",
+  "runs": {
+    "production": {
+      "windowInnerSize": {
+        "w": 1280,
+        "h": 320
+      },
+      "gameHookType": "undefined",
+      "cspMeta": "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; media-src 'none'",
+      "threeLoaded": "object",
+      "canvasPresent": true,
+      "titleVisible": true,
+      "ariaLive": {
+        "toast": "polite",
+        "toastRole": "status",
+        "achToast": "polite",
+        "teach": "polite"
+      },
+      "tabFocusSequence": [
+        "pauseBtn",
+        "collBtn",
+        "achBtn",
+        "settingsBtn",
+        "startBtn",
+        "lvlBtn1"
+      ],
+      "settingsOpen": true,
+      "sliderDrag": {
+        "rect": {
+          "x": 382,
+          "y": 258.625,
+          "w": 505,
+          "h": 16
+        },
+        "before": {
+          "value": "80",
+          "attached": true
+        },
+        "after": {
+          "value": "91",
+          "sameElement": true,
+          "markerStillThere": true,
+          "label": "91%",
+          "settingsStillOpen": true
+        }
+      },
+      "sliderDragMoved": true,
+      "consoleErrors": [],
+      "mainStderr": ""
+    },
+    "testBuild": {
+      "gameHookType": "undefined",
+      "hookHasWinGame": false,
+      "canvasPresent": false
+    }
+  }
+}

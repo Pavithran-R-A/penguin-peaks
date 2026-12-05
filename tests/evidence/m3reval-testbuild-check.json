@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-05T11:50:21.047Z",
+  "attempts": [
+    {
+      "t": 2,
+      "canvas": true
+    }
+  ],
+  "booted": true,
+  "gameHookType": "object",
+  "hookHasWinGame": "function",
+  "hookHasG": "object",
+  "titleVisible": true,
+  "consoleErrors": [],
+  "mainStderr": ""
+}
