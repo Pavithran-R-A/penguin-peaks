@@ -20,6 +20,27 @@ function check(name, fn) {
 
 console.log('PP-12 terminal-state processing');
 
+/* PP-53: the adventure win is the full 12-level campaign now — the W3
+   flag is a level goal, not the win. Complete levels by direct-state
+   setup (m2a-style): required fish set, penguin on the goal, step()
+   runs the real completeLevel() path. */
+const CAMPAIGN_ORDER = ['world1-level1', 'world2-level1', 'world3-level1',
+  'world4-level1', 'world4-level2', 'world4-level3',
+  'world5-level1-first-gust', 'world5-level2-shelter-run', 'world5-level3-whiteout-pass',
+  'world6-level1-first-light', 'world6-level2-rune-garden', 'world6-level3-the-long-night'];
+function completeLevelAt(h, id) {
+  const g = h.game, G = g.G;
+  const lv = g.levelById(id);
+  assert.equal(G.levelId, id, 'expected level ' + id + ' (at ' + G.levelId + ')');
+  G.levelFish[id] = lv.fishRequired;
+  G.pos.set(lv.goal.x, lv.goal.top, lv.goal.z);
+  G.vel.set(0, 0, 0);
+  h.runFrames(10, 1 / 60);
+}
+function completeLevels(h, n) {
+  for (let i = 0; i < n; i++) completeLevelAt(h, CAMPAIGN_ORDER[i]);
+}
+
 check('fatal spike damage + fish in the same step: fish is NOT collected', () => {
   const h = loadGame();
   h.game.startGame();
@@ -77,16 +98,24 @@ check('non-fatal damage in the same step as a fish still collects the fish', () 
   assert.equal(h.game.G.fish, 1, 'fish was not collected on a surviving step');
 });
 
-check('legit win still works: 20th fish then flag in the same run', () => {
+check('legit win still works: final fish then goal in the same run', () => {
   const h = loadGame();
   h.game.startGame();
-  h.game.G.fish = 19;
-  const f = h.game.fishes[16]; // fish at (3.5,6.2,-119), on the flag island
-  f.mesh.position.set(0.5, 6.2, -117);
-  h.game.G.pos.set(0, 5.2, -117);
+  completeLevels(h, 11); // through World 6 Level 2
+  // The final level, one fish short: its last fish sits on the goal
+  // island — collecting it in the same run as the goal completes the
+  // campaign and wins (the PP-53 analogue of the old 20th-fish-at-the-
+  // flag setup: the flag is a level goal now, not the win).
+  const g = h.game, G = g.G;
+  const lv = g.levelById('world6-level3-the-long-night');
+  G.levelFish[lv.id] = lv.fishRequired - 1;
+  const f = g.fishes.find((x) => x.levelId === lv.id && !x.taken);
+  f.mesh.position.set(lv.goal.x, lv.goal.top + 1.0, lv.goal.z);
+  G.pos.set(lv.goal.x, lv.goal.top, lv.goal.z);
+  G.vel.set(0, 0, 0);
   h.runFrames(5, 1 / 60);
-  assert.equal(h.game.G.fish, 20, '20th fish was not collected at the flag');
-  assert.equal(h.game.G.state, 'won', 'win did not fire after the 20th fish at the flag');
+  assert.equal(G.levelFish[lv.id], lv.fishRequired, 'final fish was not collected at the goal');
+  assert.equal(G.state, 'won', 'win did not fire after the final fish at the goal');
 });
 
 if (failures) { console.log(`PP-12: ${failures} FAILURE(S) — defect reproduced on baseline`); process.exitCode = 1; }
