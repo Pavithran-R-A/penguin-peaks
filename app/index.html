@@ -98,14 +98,14 @@
 <div id="game"></div>
 
 <div id="hud">
-  <div class="plate" id="hudFish">🐟 <span id="fishCount">0</span><span id="fishTarget"> / 20 required</span><div id="fishBarWrap"><div id="fishBar"></div></div><div id="hudColl">Collection 0/24 · 0%</div></div>
+  <div class="plate" id="hudFish">🐟 <span id="fishCount">0</span><span id="fishTarget"> / 8 required</span><div id="fishBarWrap"><div id="fishBar"></div></div><div id="hudColl">Collection 0/99 · 0%</div></div>
   <div class="plate" id="hudLevel">LEVEL 1<br><span style="font-size:11px;color:#d6f3ff">Sunset Shallows</span></div>
   <div style="display:flex;gap:8px">
     <div class="plate" id="hudHearts"><span id="hearts">♥♥♥</span></div>
     <div class="plate" id="hudTimer">⏱ <span id="timer">0:00</span></div>
   </div>
 </div>
-<div id="objective">Collect 20 fish, then reach the flag! 🏁</div>
+<div id="objective">Collect 8 fish, then reach the goal! 🏁</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="teach" aria-live="polite"><b id="teachTitle"></b><span id="teachText"></span></div>
 <div id="achToast" role="status" aria-live="polite"></div>
@@ -138,9 +138,9 @@
 <div class="overlay" id="startScreen">
   <div class="card">
     <h1>🐧 Penguin Peaks</h1>
-    <p><b>Pebbles the penguin</b> (red scarf, big dreams) must cross the icy floating islands at sunset. Gather <b style="color:#ffd166">20 fish</b> and reach the checkered flag on the far peak!</p>
+    <p><b>Pebbles the penguin</b> (red scarf, big dreams) must cross the icy floating islands at sunset. Gather the fish in each level and reach its goal — clear all twelve levels across six worlds to win the whole campaign!</p>
     <p>Dodge the grumpy crabs, watch for ice spikes, ride the moving sled-platforms, and tap the checkpoint flags so a tumble doesn't cost you the whole climb.</p>
-    <p style="font-size:12.5px;color:#cfc4ee">There are <b style="color:#ffd166">24 fish</b> hidden across the three worlds. Your best collection per world and your trophies are saved on this device — chase 100%!</p>
+    <p style="font-size:12.5px;color:#cfc4ee">There are <b style="color:#ffd166">99 fish</b> hidden across the six worlds. Your best collection per world and your trophies are saved on this device — chase 100%!</p>
     <div class="keys"><b>WASD / Arrows</b> Move &nbsp; <b>Space</b> Jump &nbsp; <b>X (hold)</b> Belly Slide &nbsp; <b>P</b> Pause &nbsp; <b>R</b> Restart<br>World 2 teaches <b>Double Jump</b> · World 3 teaches <b>Dash</b> · <b>C</b> Collection · <b>T</b> Trophies</div>
     <button class="bigbtn" id="startBtn">▶ Start Adventure</button><br>
     <div id="levelSelect" style="margin-top:10px"></div>
@@ -152,8 +152,8 @@
 <div class="overlay hidden" id="pauseScreen">
   <div class="card">
     <h2>⏸ Paused</h2>
-    <p>Fish: <b id="pauseFish">0 / 20 required</b> &nbsp;•&nbsp; Time: <b id="pauseTime">0:00</b></p>
-    <p>Collection: <b id="pauseColl">0/24 · 0%</b></p>
+    <p>Fish: <b id="pauseFish">0 / 8 required</b> &nbsp;•&nbsp; Time: <b id="pauseTime">0:00</b></p>
+    <p>Collection: <b id="pauseColl">0/99 · 0%</b></p>
     <button class="bigbtn" id="resumeBtn">Resume</button><br>
     <button class="ghostbtn" id="pauseCollBtn">🐟 Collection</button><button class="ghostbtn" id="pauseAchBtn">🏆 Achievements</button><br>
     <button class="bigbtn" id="restartBtn2" style="background:#5ec8e6;box-shadow:0 4px 0 #2f7d99">Restart (R)</button>
@@ -165,9 +165,9 @@
   <div class="card">
     <h2 id="winTitle">🏆 You Win!</h2>
     <p id="winText">You reached the flag!</p>
-    <p>🐟 Fish collected: <b id="winFish">0 / 20 required</b><br>⏱ Final time: <b id="winTime">0:00</b><br>♥ Hearts left: <b id="winHearts">3</b></p>
+    <p>🐟 Fish collected: <b id="winFish">0 / 8 required</b><br>⏱ Final time: <b id="winTime">0:00</b><br>♥ Hearts left: <b id="winHearts">3</b></p>
     <div id="winMedals"></div>
-    <div style="margin-top:10px;font-size:13px;color:#ffe9c9">Collection <b id="winCollText">0/24 · 0%</b></div>
+    <div style="margin-top:10px;font-size:13px;color:#ffe9c9">Collection <b id="winCollText">0/99 · 0%</b></div>
     <div class="barWrap"><div class="barFill" id="winCollBar" style="width:0%"></div></div>
     <button class="bigbtn" id="playAgainBtn">Play Again</button>
   </div>
@@ -589,7 +589,12 @@ function sfxCollapse(){ tone(90,0.35,'sine',0.20,0,40); }
 var pineGreen=new THREE.MeshStandardMaterial({color:0x2e6e4e,roughness:0.9});
 var pineSnow=new THREE.MeshStandardMaterial({color:0xeaf6ff,roughness:0.8});
 function addPine(x,top,z,s){
-  var g=new THREE.Group();
+  var g=new THREE.Group(); s=s||1; /* PP-64: the ONLY scale-taking
+    builder that did not default a missing scale — every sibling does
+    s=s||1. A pine without scale multiplied all its dimensions by
+    undefined (NaN), so its trunk + 6 cones all got NaN bounding
+    spheres: 7 NaN geometries per pine, 35 per viewport across the
+    five scaleless W5 pines. */
   var trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.09*s,0.12*s,0.5*s,6),woodMat); trunk.position.y=0.25*s; g.add(trunk);
   for(var i=0;i<3;i++){
     var cone=new THREE.Mesh(new THREE.ConeGeometry((0.85-i*0.2)*s,0.75*s,8),pineGreen);
@@ -600,7 +605,7 @@ function addPine(x,top,z,s){
   g.position.set(x,top,z); scene.add(g); return g;
 }
 function addMound(x,top,z,s){
-  var m=new THREE.Mesh(new THREE.SphereGeometry(s,12,8),pineSnow);
+  var m=new THREE.Mesh(new THREE.SphereGeometry(s||1,12,8),pineSnow); /* PP-64: same guard as addPine — THREE defaults an undefined radius to 1, but a 0/NaN scale would still break the sphere. */
   m.scale.y=0.45; m.position.set(x,top,z); m.receiveShadow=true; scene.add(m); return m;
 }
 function addSnowman(x,top,z){
@@ -916,7 +921,12 @@ function resetRunes(){
 var fishes=[];
 var fishBodyMat=new THREE.MeshStandardMaterial({color:0xff9f2e,roughness:0.4,emissive:0x552f00});
 var fishTailMat=new THREE.MeshStandardMaterial({color:0xff6b35,roughness:0.4});
-function makeFish(x,y,z){
+/* PP-47: a fish's zone is its WORLD, passed by the loader from level
+   data — never derived from its coordinates. The old z-formula
+   (z<=-79.5 -> 3) assigned every World 4/5/6 fish to legacy World 3.
+   The z-formula survives only as a fallback for callers that do not
+   pass a world (there are none in the game — buildLevel always does). */
+function makeFish(x,y,z,world){
   var g=new THREE.Group();
   var body=new THREE.Mesh(new THREE.SphereGeometry(0.34,14,12),fishBodyMat);
   body.scale.set(1.35,0.85,0.55); body.castShadow=true; g.add(body);
@@ -930,7 +940,7 @@ function makeFish(x,y,z){
   var glow=new THREE.Sprite(new THREE.SpriteMaterial({map:snowTex,color:0xffb84d,transparent:true,opacity:0.5,depthWrite:false}));
   glow.scale.set(1.6,1.6,1); g.add(glow);
   g.position.set(x,y,z); scene.add(g);
-  var f={mesh:g,glow:glow,baseY:y,taken:false,phase:Math.random()*6.28,zone:(z<=-79.5?3:(z<=-36.5?2:1))};
+  var f={mesh:g,glow:glow,baseY:y,taken:false,phase:Math.random()*6.28,zone:(world!==undefined?world:(z<=-79.5?3:(z<=-36.5?2:1)))};
   fishes.push(f); return f;
 }
 /* M4 Step 4: fish now come from the level data (LEVELS, below) via
@@ -997,6 +1007,21 @@ function makeFish(x,y,z){
  * like a crab and hurts on touch; decor gains "lantern-arch" and
  * "nightpine" (World 6 art, all original procedural geometry).
  *
+ * PP-57 (WS-PPFIX-ENGINE): campaign chaining + teach + theme render
+ * fields. Every shipped level carries `level` (its 1-based position in
+ * its world), `prev`/`next` (neighbour level ids in the same world,
+ * null at the ends) and `unlocks` (the level number completing this
+ * level unlocks, null on a world's final level). `teach` (optional)
+ * is the intro copy the engine shows when the level is entered:
+ * `{title, body, atZ?}` where `atZ` is the adventure-mode z at which
+ * the teach fires (L1 levels only). `theme` may carry the five render
+ * keys `sunIntensity`/`hemiIntensity`/`fillIntensity`/`sea`/`seaGlow`
+ * (W4/W5/W6 levels do); absent they fall back to the sunset defaults
+ * in defaultTheme(). Cross-level chain consistency (next/prev
+ * reciprocity, unlocks targets) is checked by validateManifest(), which
+ * sees the whole campaign; validateLevel() checks each field in
+ * isolation plus the id/world/level agreement.
+ *
  * Coordinate convention (matches app/index.html today): +x east, +z south
  * (the course runs toward -z), y up, `top` is the platform surface height.
  * All distances are in world units; the penguin runs at SPEED 7.2 u/s and
@@ -1033,7 +1058,13 @@ function defaultTheme() {
   return {
     fog: 0xf2824f, skyTop: 0xff9e64, skyBottom: 0x51386e,
     sunColor: 0xffb066, hemiSky: 0xffd9a0, hemiGround: 0x3a5a8c,
-    music: 'sunset', ambience: 'wind'
+    music: 'sunset', ambience: 'wind',
+    // PP-57: the five render keys the engine's themeFor() reads.
+    // These are the Sunset Shallows (World 1) values — the same
+    // numbers as SUNSET_THEME in app/index.html; W4/W5/W6 levels
+    // override them in their own theme objects.
+    sunIntensity: 2.0, hemiIntensity: 0.85, fillIntensity: 0.45,
+    sea: 0x51386e, seaGlow: 0.16
   };
 }
 
@@ -1086,6 +1117,68 @@ function validateLevel(data) {
     else data.mechanics.forEach(function (m) {
       if (MECHANICS.indexOf(m) < 0) err('unknown mechanic "' + m + '" (see MECHANICS)');
     });
+  }
+
+  /* PP-57: campaign chaining + teach + theme render keys. The id
+     encodes world and level (worldN-levelM[-slug]); when the fields
+     are present they must agree with it, so a renamed file or a
+     copy-paste id can never silently point at the wrong neighbour. */
+  var idParts = (typeof data.id === 'string') ? data.id.match(/^world(\d+)-level(\d+)(?:-|$)/) : null;
+  if (idParts) {
+    if (isNum(data.world) && data.world !== +idParts[1]) {
+      err('world (' + data.world + ') disagrees with id ' + JSON.stringify(data.id));
+    }
+    if (data.level !== undefined && data.level !== +idParts[2]) {
+      err('level (' + data.level + ') disagrees with id ' + JSON.stringify(data.id));
+    }
+  }
+  if (data.level !== undefined &&
+      (!isNum(data.level) || Math.floor(data.level) !== data.level || data.level < 1)) {
+    err('level must be a positive integer, got ' + JSON.stringify(data.level));
+  }
+  ['prev', 'next'].forEach(function (field) {
+    if (data[field] !== undefined && data[field] !== null &&
+        (typeof data[field] !== 'string' || !ID_RE.test(data[field]))) {
+      err(field + ' must be null or a kebab-case level id, got ' + JSON.stringify(data[field]));
+    }
+  });
+  if (data.unlocks !== undefined && data.unlocks !== null &&
+      (!isNum(data.unlocks) || Math.floor(data.unlocks) !== data.unlocks || data.unlocks < 1)) {
+    err('unlocks must be null or a positive integer level number, got ' + JSON.stringify(data.unlocks));
+  }
+  if (data.teach !== undefined) {
+    if (!data.teach || typeof data.teach !== 'object' || Array.isArray(data.teach)) {
+      err('teach must be an object {title, body, atZ?}');
+    } else {
+      if (typeof data.teach.title !== 'string' || !data.teach.title.trim()) {
+        err('teach.title must be a non-empty string');
+      }
+      if (typeof data.teach.body !== 'string' || !data.teach.body.trim()) {
+        err('teach.body must be a non-empty string');
+      }
+      if (data.teach.atZ !== undefined && !isNum(data.teach.atZ)) {
+        err('teach.atZ must be a finite number, got ' + JSON.stringify(data.teach.atZ));
+      }
+    }
+  }
+  if (data.theme !== undefined) {
+    if (!data.theme || typeof data.theme !== 'object' || Array.isArray(data.theme)) {
+      err('theme must be an object');
+    } else {
+      ['sunIntensity', 'hemiIntensity', 'fillIntensity'].forEach(function (k) {
+        if (data.theme[k] !== undefined && (!isNum(data.theme[k]) || data.theme[k] < 0 || data.theme[k] > 4)) {
+          err('theme.' + k + ' must be a finite number in [0, 4], got ' + JSON.stringify(data.theme[k]));
+        }
+      });
+      if (data.theme.sea !== undefined &&
+          (!isNum(data.theme.sea) || Math.floor(data.theme.sea) !== data.theme.sea ||
+           data.theme.sea < 0 || data.theme.sea > 0xFFFFFF)) {
+        err('theme.sea must be an integer colour 0..0xFFFFFF, got ' + JSON.stringify(data.theme.sea));
+      }
+      if (data.theme.seaGlow !== undefined && (!isNum(data.theme.seaGlow) || data.theme.seaGlow < 0 || data.theme.seaGlow > 1)) {
+        err('theme.seaGlow must be a finite number in [0, 1], got ' + JSON.stringify(data.theme.seaGlow));
+      }
+    }
   }
 
   // Platforms: the ground truth every other entity is checked against.
@@ -1327,9 +1420,127 @@ function validateLevel(data) {
 }
 
 /**
- * Fill defaults and freeze the shape a level consumer can rely on.
- * Throws on invalid input (use validateLevel first for user-facing errors).
+ * Validate the campaign manifest against the parsed levels.
+ * `levelsById` maps level id -> parsed level object (validateLevel ok).
+ * Returns { ok, errors: string[], warnings: string[] }.
+ *
+ * Checks: world ids 1..8 unique and ascending; non-empty names;
+ * every listed filename exists and its contained id equals the
+ * filename; no level id appears twice; prev/next reciprocity and
+ * unlocks targets within each world; totals against targetLevels /
+ * targetWorlds when present; winAch/secretAch/winText shapes.
+ * The manifest is the campaign's source of truth — a chain that
+ * disagrees with the level files is a data error, not a warning.
  */
+function validateManifest(manifest, levelsById) {
+  var errors = [];
+  var warnings = [];
+  function err(msg) { errors.push(msg); }
+  function warn(msg) { warnings.push(msg); }
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    return { ok: false, errors: ['manifest must be a JSON object'], warnings: warnings };
+  }
+  if (!Array.isArray(manifest.worlds) || manifest.worlds.length === 0) {
+    return { ok: false, errors: ['manifest.worlds must be a non-empty array'], warnings: warnings };
+  }
+  if (manifest.targetLevels !== undefined &&
+      (!isNum(manifest.targetLevels) || Math.floor(manifest.targetLevels) !== manifest.targetLevels ||
+       manifest.targetLevels < 1)) {
+    err('targetLevels must be a positive integer');
+  }
+  if (manifest.targetWorlds !== undefined &&
+      (!isNum(manifest.targetWorlds) || Math.floor(manifest.targetWorlds) !== manifest.targetWorlds ||
+       manifest.targetWorlds < 1)) {
+    err('targetWorlds must be a positive integer');
+  }
+  var seenWorlds = {};
+  var seenLevels = {};
+  var totalLevels = 0;
+  var prevWorldId = 0;
+  manifest.worlds.forEach(function (w, wi) {
+    var at = 'worlds[' + wi + ']';
+    if (!isNum(w.id) || Math.floor(w.id) !== w.id || w.id < 1 || w.id > MAX_WORLD) {
+      err(at + '.id must be an integer 1..' + MAX_WORLD);
+      return;
+    }
+    if (seenWorlds[w.id]) { err(at + '.id ' + w.id + ' is duplicated'); return; }
+    seenWorlds[w.id] = true;
+    if (w.id <= prevWorldId) err(at + '.id ' + w.id + ' is out of order (worlds must ascend)');
+    prevWorldId = w.id;
+    if (typeof w.name !== 'string' || !w.name.trim()) err(at + '.name must be a non-empty string');
+    if (!Array.isArray(w.levels) || w.levels.length === 0) {
+      err(at + '.levels must be a non-empty array of filenames');
+      return;
+    }
+    if (w.winAch !== undefined && (typeof w.winAch !== 'string' || !w.winAch)) {
+      err(at + '.winAch must be a non-empty string');
+    }
+    if (w.secretAch !== undefined && (typeof w.secretAch !== 'string' || !w.secretAch)) {
+      err(at + '.secretAch must be a non-empty string');
+    }
+    if (w.winText !== undefined && (typeof w.winText !== 'string' || !w.winText.trim())) {
+      err(at + '.winText must be a non-empty string');
+    }
+    w.levels.forEach(function (file, li) {
+      var lat = at + '.levels[' + li + ']';
+      if (typeof file !== 'string' || !/\.json$/.test(file)) {
+        err(lat + ' must be a level filename ending in .json');
+        return;
+      }
+      var id = file.replace(/\.json$/, '');
+      var level = levelsById[id];
+      if (!level) { err(lat + ': no parsed level with id "' + id + '" (filename must match the contained id)'); return; }
+      if (seenLevels[id]) { err(lat + ': level id "' + id + '" is listed twice'); return; }
+      seenLevels[id] = true;
+      totalLevels++;
+      if (level.world !== w.id) {
+        err(lat + ': level "' + id + '" belongs to world ' + level.world + ', not world ' + w.id);
+      }
+      if (level.level !== li + 1) {
+        err(lat + ': level "' + id + '" is position ' + (li + 1) + ' in the manifest but carries level ' + level.level);
+      }
+      // Chain consistency within the world.
+      if (level.prev !== undefined && level.prev !== null) {
+        var prev = levelsById[level.prev];
+        if (!prev) err(lat + ': prev "' + level.prev + '" is not a known level');
+        else if (prev.next !== id) err(lat + ': prev "' + level.prev + '" does not point back (its next is ' + JSON.stringify(prev.next) + ')');
+        else if (prev.world !== w.id) err(lat + ': prev "' + level.prev + '" is in another world');
+      } else if (li > 0) {
+        err(lat + ': non-first level "' + id + '" has no prev');
+      }
+      if (level.next !== undefined && level.next !== null) {
+        var next = levelsById[level.next];
+        if (!next) err(lat + ': next "' + level.next + '" is not a known level');
+        else if (next.prev !== id) err(lat + ': next "' + level.next + '" does not point back (its prev is ' + JSON.stringify(next.prev) + ')');
+        else if (next.world !== w.id) err(lat + ': next "' + level.next + '" is in another world');
+      } else if (li < w.levels.length - 1) {
+        err(lat + ': non-final level "' + id + '" has no next');
+      }
+      if (level.unlocks !== undefined && level.unlocks !== null) {
+        var target = null;
+        w.levels.forEach(function (f) {
+          var lv = levelsById[f.replace(/\.json$/, '')];
+          if (lv && lv.level === level.unlocks) target = lv;
+        });
+        if (!target) err(lat + ': unlocks ' + level.unlocks + ' names no level in world ' + w.id);
+        else if (target.id !== level.next) err(lat + ': unlocks ' + level.unlocks + ' (' + target.id + ') disagrees with next (' + JSON.stringify(level.next) + ')');
+      } else if (li < w.levels.length - 1) {
+        err(lat + ': non-final level "' + id + '" has no unlocks');
+      }
+    });
+  });
+  if (manifest.targetLevels !== undefined && totalLevels > manifest.targetLevels) {
+    err(totalLevels + ' levels listed but targetLevels is ' + manifest.targetLevels);
+  }
+  if (manifest.targetWorlds !== undefined && manifest.worlds.length > manifest.targetWorlds) {
+    err(manifest.worlds.length + ' worlds listed but targetWorlds is ' + manifest.targetWorlds);
+  }
+  // Note: shipping fewer levels than targetLevels is the normal
+  // in-progress state (12/24 today) — the count is printed by the
+  // validator's OK line, not raised as a warning, so CI does not fail
+  // on the known-incomplete campaign. Over target is an error above.
+  return { ok: errors.length === 0, errors: errors, warnings: warnings };
+}
 function normalizeLevel(data) {
   var v = validateLevel(data);
   if (!v.ok) throw new Error('invalid level "' + (data && data.id) + '": ' + v.errors.join('; '));
@@ -1337,6 +1548,15 @@ function normalizeLevel(data) {
   level.theme = Object.assign(defaultTheme(), level.theme || {});
   level.fishRequired = level.fishRequired !== undefined ? level.fishRequired : level.fish.length;
   level.par = level.par || { goldTime: 120, silverTime: 180 };
+  // PP-57: chaining defaults come from the id so a v1 file without
+  // them still loads as a single-level world.
+  if (level.level === undefined) {
+    var m = (level.id || '').match(/^world\d+-level(\d+)(?:-|$)/);
+    level.level = m ? +m[1] : 1;
+  }
+  if (level.prev === undefined) level.prev = null;
+  if (level.next === undefined) level.next = null;
+  if (level.unlocks === undefined) level.unlocks = null;
   level.mechanics = level.mechanics || [];
   level.enemies = level.enemies || [];
   level.hazards = level.hazards || [];
@@ -1368,7 +1588,7 @@ if (typeof module !== 'undefined' && module.exports) {
     MAX_WORLD: MAX_WORLD,
     ENEMY_TYPES: ENEMY_TYPES, HAZARD_TYPES: HAZARD_TYPES,
     DECOR_TYPES: DECOR_TYPES, MECHANICS: MECHANICS, PUZZLE_TYPES: PUZZLE_TYPES,
-    validateLevel: validateLevel, normalizeLevel: normalizeLevel,
+    validateLevel: validateLevel, validateManifest: validateManifest, normalizeLevel: normalizeLevel,
     parseLevel: parseLevel, defaultTheme: defaultTheme
   };
 }
@@ -1561,9 +1781,13 @@ function buildLevel(level, builders) {
     }
   });
   level.fish.forEach(function (f, i) {
-    var fish = builders.makeFish(f.x, f.y, f.z);
+    var fish = builders.makeFish(f.x, f.y, f.z, level.world);
     fish.levelId = level.id;
     fish.fishIndex = i;
+    // PP-47: a fish carries its world, so ownership never depends on
+    // coordinates (the loader's caller — the game — tags zone from
+    // this too, via makeFish's world argument above).
+    fish.world = level.world;
     out.fishes.push(fish);
   });
   level.checkpoints.forEach(function (c) {
@@ -1588,6 +1812,17 @@ function buildLevel(level, builders) {
     enemy.levelId = level.id;
     out.enemies.push(enemy);
   });
+  // PP-63: every built entity carries its world, so the sim can tell
+  // whether it is live during world-mode play — an entity from another
+  // level is never live in this world's challenge (a crab from the
+  // level below must not patrol or hurt across the entry pad, and a
+  // fish from another level must not be collectible from this one).
+  // The tag rides the same objects the game arrays hold, so the sim
+  // reads it without a lookup.
+  [out.platforms, out.fishes, out.enemies, out.hazards, out.checkpoints,
+   out.decor, out.puzzles].forEach(function (arr) {
+    arr.forEach(function (e) { if (e && typeof e === 'object') e.world = level.world; });
+  });
   return out;
 }
 
@@ -1595,51 +1830,123 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = { buildLevel: buildLevel };
 }
 /* ==== END src/levelLoader.js ==== */
-/* ==== BEGIN src/levels/world1-level1-sunset-shallows.json ==== */
-var LEVEL_WORLD1 = {"checkpoints":[{"top":1.2,"x":3.8,"z":-29}],"decor":[{"top":0,"type":"snowman","x":-6.2,"z":6.2},{"scale":1.1,"top":0,"type":"pine","x":6.8,"z":7.6},{"scale":0.9,"top":0,"type":"pine","x":-7,"z":-3.5},{"scale":0.9,"top":0,"type":"mound","x":5.5,"z":-4},{"scale":1.0,"top":1.2,"type":"pine","x":-4.5,"z":-35.3},{"scale":0.85,"top":1.2,"type":"pine","x":4.5,"z":-35.3},{"scale":0.7,"top":1.2,"type":"mound","x":-4.6,"z":-28.6}],"enemies":[{"axis":"z","range":1.2,"speed":1.5,"top":1.2,"type":"crab","x":-4.5,"z":-32}],"fish":[{"x":0,"y":1.0,"z":-9.5},{"x":-3.5,"y":1.6,"z":-17},{"x":3.5,"y":2.1,"z":-24},{"x":-2,"y":2.2,"z":-31},{"x":2.5,"y":2.2,"z":-34},{"x":-5,"y":1.0,"z":4},{"x":5,"y":1.0,"z":0},{"x":0,"y":1.0,"z":-4}],"fishRequired":8,"formatVersion":1,"goal":{"top":1.2,"x":3.8,"z":-29},"hazards":[{"top":1.1,"type":"spikes","x":1.2,"z":-24}],"id":"world1-level1","mechanics":["walk","jump"],"name":"Sunset Shallows","notes":"M4 Step 1 transcription (1:1 from app/index.html addPlatform/fishSpots/makeCrab/addSpikes/addPine/addMound/addSnowman calls, game call order preserved). World 1 ends at Checkpoint 1, so the goal IS Checkpoint 1 (same coordinates in both fields). Spawn is the adventure start (0,0,2). Theme omitted: the format defaults ARE the Sunset Shallows theme. The six decorative mini-islet cylinders in the source are pure scenery with no format-v1 decor type, so they are not transcribed (noted, not lost — see the Step 4 loader).","platforms":[{"d":15,"top":0,"w":16,"x":0,"z":2},{"d":5,"top":0,"w":6,"x":0,"z":-9.5},{"d":5,"top":0.6,"w":5,"x":-3.5,"z":-17},{"d":5,"top":1.1,"w":5,"x":3.5,"z":-24},{"d":9,"top":1.2,"w":11,"x":0,"z":-32}],"spawn":{"x":0,"y":0,"z":2},"world":1};
-/* ==== END src/levels/world1-level1-sunset-shallows.json ==== */
-/* ==== BEGIN src/levels/world2-level1-crab-crossing.json ==== */
-var LEVEL_WORLD2 = {"checkpoints":[{"top":3.1,"x":3.8,"z":-72}],"decor":[{"scale":1.0,"top":3.1,"type":"pine","x":4.5,"z":-78.2},{"scale":0.8,"top":3.1,"type":"mound","x":-4.6,"z":-71.8},{"scale":0.5,"top":5.4,"type":"mound","x":1.9,"z":-56.6}],"enemies":[{"axis":"z","range":1.4,"speed":1.2,"top":2.6,"type":"crab","x":-4,"z":-60},{"axis":"z","range":1.2,"speed":1.8,"top":3.1,"type":"crab","x":-4.5,"z":-75}],"fish":[{"x":0,"y":2.7,"z":-42},{"x":0,"y":3.2,"z":-51},{"x":-4,"y":3.6,"z":-60},{"x":4,"y":4.0,"z":-67},{"x":-2.5,"y":4.1,"z":-74},{"x":3,"y":4.1,"z":-77},{"x":0,"y":6.4,"z":-55},{"x":-2,"y":3.6,"z":-62}],"fishRequired":8,"formatVersion":1,"goal":{"top":3.1,"x":3.8,"z":-72},"hazards":[{"top":2.6,"type":"spikes","x":-1.8,"z":-60}],"id":"world2-level1","mechanics":["walk","jump","doubleJump","movingPlatform"],"name":"Crab Crossing","notes":"M4 Step 1 transcription (1:1 from app/index.html, game call order preserved). The two high-route ledges (tops 5.0/5.4) and the fish at (0,6.4,-55) are the double-jump route taught at Checkpoint 1 — a single jump cannot reach them. World 2 ends at Checkpoint 2, so the goal IS Checkpoint 2 (same coordinates in both fields). Spawn (0,1.2,-32) is the Checkpoint 1 island, matching startGameAtWorld(2).","platforms":[{"d":5,"top":1.7,"w":6,"x":0,"z":-42},{"d":5,"move":{"axis":"x","range":3.4,"speed":1.1},"top":2.2,"w":5,"x":0,"z":-51},{"d":5,"top":2.6,"w":5,"x":-4,"z":-60},{"d":5,"top":3.0,"w":5,"x":4,"z":-67},{"d":9,"top":3.1,"w":11,"x":0,"z":-75},{"d":4,"top":5.0,"w":5,"x":0,"z":-47},{"d":4,"top":5.4,"w":5,"x":0,"z":-55}],"spawn":{"x":0,"y":1.2,"z":-32},"world":2};
-/* ==== END src/levels/world2-level1-crab-crossing.json ==== */
-/* ==== BEGIN src/levels/world3-level1-flag-peak.json ==== */
-var LEVEL_WORLD3 = {"checkpoints":[],"decor":[{"scale":0.85,"top":3.6,"type":"pine","x":-13.2,"z":-87.6},{"scale":1.15,"top":5.2,"type":"pine","x":-5.2,"z":-121.5},{"scale":0.95,"top":5.2,"type":"pine","x":5.4,"z":-113},{"top":5.2,"type":"snowman","x":4.9,"z":-121},{"scale":0.8,"top":5.2,"type":"mound","x":-5.4,"z":-112.8}],"enemies":[{"axis":"x","range":4.0,"speed":2.0,"top":5.2,"type":"crab","x":0,"z":-117}],"fish":[{"x":0,"y":4.6,"z":-85},{"x":0,"y":5.1,"z":-93},{"x":-3.5,"y":5.6,"z":-101},{"x":3,"y":6.1,"z":-108},{"x":-3,"y":6.2,"z":-115},{"x":3.5,"y":6.2,"z":-119},{"x":-12,"y":4.6,"z":-85},{"x":-2,"y":6.2,"z":-113}],"fishRequired":8,"formatVersion":1,"goal":{"top":5.2,"x":0,"z":-117},"hazards":[{"top":4.6,"type":"spikes","x":1.8,"z":-101},{"top":5.2,"type":"spikes","x":-3,"z":-117}],"id":"world3-level1","mechanics":["walk","jump","doubleJump","dash","movingPlatform"],"name":"Flag Peak","notes":"M4 Step 1 transcription (1:1 from app/index.html, game call order preserved). The dash spur (-12,-85) and its fish are the World 3 dash route — a plain jump cannot cross the 7.5-wide gap. Goal is the flag position flagPos (0,5.2,-117); the flag POLE stands at z=-120 on the same island. No checkpoints in World 3 (the flag is the end). Spawn (0,3.1,-75) is the Checkpoint 2 island, matching startGameAtWorld(3).","platforms":[{"d":5,"top":3.6,"w":5,"x":0,"z":-85},{"d":5,"move":{"axis":"x","range":3.8,"speed":1.35},"top":4.1,"w":5,"x":0,"z":-93},{"d":5,"top":4.6,"w":5,"x":-3.5,"z":-101},{"d":5,"top":5.1,"w":5,"x":3,"z":-108},{"d":11,"top":5.2,"w":13,"x":0,"z":-117},{"d":5,"top":3.6,"w":4,"x":-12,"z":-85}],"spawn":{"x":0,"y":3.1,"z":-75},"world":3};
-/* ==== END src/levels/world3-level1-flag-peak.json ==== */
-/* ==== BEGIN src/levels/world4-level1-crystal-entry.json ==== */
-var LEVEL_WORLD4_1 = {"checkpoints":[{"top":6.4,"x":1.2,"z":-144.2},{"top":7.0,"x":3.8,"z":-158}],"decor":[{"scale":1.2,"top":5.2,"type":"crystal","x":4,"z":-120},{"scale":1.0,"top":5.6,"type":"arch","x":-1,"z":-127},{"scale":0.9,"top":6.0,"type":"lantern","x":-4,"z":-140},{"scale":1.0,"top":7.0,"type":"pine","x":4.5,"z":-164},{"scale":0.8,"top":7.0,"type":"mound","x":-4.5,"z":-159.5}],"enemies":[{"axis":"x","range":1.2,"speed":1.5,"top":6.0,"type":"crab","x":-4,"z":-138}],"fish":[{"x":0,"y":6.2,"z":-120},{"x":0,"y":6.6,"z":-130},{"x":-4,"y":7.0,"z":-138},{"x":3,"y":7.4,"z":-146},{"x":-2,"y":8.0,"z":-160},{"x":-5,"y":7.6,"z":-150},{"x":3,"y":8.0,"z":-165},{"x":-12,"y":9.5,"z":-163}],"fishRequired":7,"formatVersion":1,"goal":{"top":7.0,"x":0,"z":-163},"hazards":[{"top":6.4,"type":"spikes","x":4.5,"z":-146},{"top":6.8,"type":"collapsing-ice","x":0,"z":-154}],"id":"world4-level1","mechanics":["walk","jump","doubleJump","slide","slippery","collapsingIce"],"name":"Crystal Entry","notes":"WS-F handcrafted World 4 Level 1 (replaces the WS-C format fixture geometry; same id/name). Entry pad is the southern tip of the World 3 flag island. Slippery is taught on wide safe platforms (indices 1-2) before any hazard. The collapsing platform (index 5) is 3 deep so a full-speed crossing (~0.42s, ~0.52s from standstill) fits the fixed 0.8s crack time with margin; a rest ledge (index 4) gives an alternative route past it, so the bridge is a teach, not a gate. Secret ledge (index 7): gap 4.5 + rise 1.5 defeats a single jump (max 4.12) \u2014 dash or double jump required. The goal trigger radius in the current engine is 3.2; the dash path around the goal's north side stays >5 clear of it. Crystal spikes are schema spikes rendered as crystal under the World 4 theme (M4: no new enemy/hazard type).","par":{"goldTime":20,"silverTime":21},"platforms":[{"d":7,"top":5.2,"w":9,"x":0,"z":-122},{"d":5,"slippery":true,"top":5.6,"w":6,"x":0,"z":-130},{"d":5,"slippery":true,"top":6.0,"w":5,"x":-4,"z":-138},{"d":5,"top":6.4,"w":5,"x":3,"z":-146},{"d":4,"top":6.6,"w":4,"x":-5,"z":-150},{"d":3,"top":6.8,"w":6,"x":0,"z":-154},{"d":9,"top":7.0,"w":11,"x":0,"z":-161},{"d":4,"top":8.5,"w":4,"x":-12,"z":-163}],"secrets":[{"fishIndex":7,"hint":"The last fish hangs past the flag island's edge \u2014 dash off the west side onto the hidden crystal ledge.","id":"w4l1-hidden-ledge"}],"spawn":{"x":0,"y":5.2,"z":-120},"theme":{"ambience":"cave-drip","fog":1657138,"hemiGround":2301824,"hemiSky":13356032,"music":"crystal-caverns","skyBottom":3035734,"skyTop":1052685,"sunColor":16762445},"world":4};
-/* ==== END src/levels/world4-level1-crystal-entry.json ==== */
-/* ==== BEGIN src/levels/world4-level2-shard-descent.json ==== */
-var LEVEL_WORLD4_2 = {"checkpoints":[{"top":6.2,"x":1.5,"z":-168},{"top":0.5,"x":3.8,"z":-208}],"decor":[{"scale":1.5,"top":7,"type":"crystal","x":8,"z":-168},{"scale":1,"top":5.2,"type":"lantern","x":-4,"z":-179},{"scale":1,"top":0.8,"type":"crystal","x":-6,"z":-201},{"scale":1,"top":0.5,"type":"pine","x":5,"z":-214},{"scale":0.8,"top":0.5,"type":"mound","x":-4.5,"z":-208.5}],"enemies":[{"axis":"x","range":1.2,"speed":1.5,"top":5.2,"type":"crab","x":-5,"z":-177},{"axis":"x","range":1.5,"speed":1.5,"top":0.8,"type":"crab","x":-2,"z":-203}],"fish":[{"x":0,"y":7.2,"z":-170},{"x":-5,"y":6.2,"z":-177},{"x":-2,"y":1.8,"z":-203},{"x":2,"y":1.5,"z":-209},{"x":6,"y":4.4,"z":-198},{"x":-3,"y":1.5,"z":-209},{"x":4,"y":6.6,"z":-176},{"x":-8,"y":3.5,"z":-201}],"fishRequired":7,"formatVersion":1,"goal":{"top":0.5,"x":0,"z":-213},"hazards":[{"top":0.8,"type":"spikes","x":0.5,"z":-204},{"top":4.2,"type":"collapsing-ice","x":3,"z":-183},{"top":3.8,"type":"collapsing-ice","x":3,"z":-189}],"id":"world4-level2","mechanics":["walk","jump","doubleJump","slide","slippery","collapsingIce","vertical"],"name":"The Shard Descent","notes":"Vertical descent: tops fall 7.0 to 0.5. TWO collapsing bridges gate the lower half: the descent bridge (platform index 4) and the second bridge (index 9) \u2014 the validator proves the goal is unreachable without them under the live double+dash model (no alternative edge exists). The mid checkpoint sits on the first descent ledge (index 1), immediately before the first bridge, so a fall costs seconds not progress. Camera must track the drop (M4). Secret ledge (index 5): reached by a single jump west from the bottom ledge (index 7, rise 1.7, gap 1.5); it sits 20.0 from the slippery ledge above, far past live double+dash range (16.12 at drop 2.7), so the bridges really are the only way down \u2014 the validator proves the gate. A side ledge (index 3) offers a second way down to the first bridge, so the upper half is not a single-file corridor. Fish #3 sits 4.47 from the goal centre, outside the 3.4 goal radius, so it cannot auto-complete on pickup.","par":{"goldTime":19,"silverTime":22},"platforms":[{"d":9,"top":7,"w":11,"x":0,"z":-161},{"d":5,"top":6.2,"w":5,"x":0,"z":-170},{"d":4,"slippery":true,"top":5.2,"w":5,"x":-5,"z":-177},{"d":3,"top":5.6,"w":4,"x":4,"z":-176},{"d":4,"top":4.2,"w":4,"x":3,"z":-183},{"d":4,"top":2.5,"w":4,"x":-8,"z":-201},{"d":4,"top":3.4,"w":4,"x":6,"z":-198},{"d":5,"top":0.8,"w":5,"x":-2,"z":-203},{"d":9,"top":0.5,"w":11,"x":0,"z":-211},{"d":4,"top":3.8,"w":4,"x":3,"z":-189}],"secrets":[{"fishIndex":7,"hint":"A fish hides on a ledge west of the lowest descent ledge \u2014 jump from the bottom ledge and look below.","id":"w4l2-under-bridge"}],"spawn":{"x":0,"y":7,"z":-159},"theme":{"ambience":"cave-drip","fog":1657138,"hemiGround":2301824,"hemiSky":13356032,"music":"crystal-caverns","skyBottom":3035734,"skyTop":1052685,"sunColor":16762445},"world":4};
-/* ==== END src/levels/world4-level2-shard-descent.json ==== */
-/* ==== BEGIN src/levels/world4-level3-heart-of-the-crystal.json ==== */
-var LEVEL_WORLD4_3 = {"checkpoints":[{"top":4.2,"x":1.5,"z":-246.5},{"top":10.2,"x":3.8,"z":-269}],"decor":[{"scale":2,"top":10.2,"type":"crystal","x":-3,"z":-272},{"scale":1.5,"top":1.9,"type":"arch","x":-1,"z":-229},{"scale":1,"top":1.2,"type":"crystal","x":6,"z":-221},{"scale":1,"top":5.2,"type":"lantern","x":-5,"z":-253},{"scale":1,"top":10.2,"type":"pine","x":5,"z":-274}],"enemies":[{"axis":"x","range":1.2,"speed":1.5,"top":5.2,"type":"crab","x":-4,"z":-255},{"axis":"x","range":1.6,"speed":1.8,"top":3.4,"type":"crab","x":-2,"z":-240}],"fish":[{"x":0,"y":2.2,"z":-219},{"x":-2,"y":4.4,"z":-238.2},{"x":0,"y":5.2,"z":-248},{"x":-4,"y":6.2,"z":-255},{"x":-2,"y":11.2,"z":-268},{"x":-4,"y":11.2,"z":-271},{"x":3,"y":7.2,"z":-232},{"x":8,"y":7,"z":-235},{"x":9,"y":10.8,"z":-273}],"fishRequired":7,"formatVersion":1,"goal":{"top":10.2,"x":0,"z":-275},"hazards":[{"top":1.2,"type":"spikes","x":1.5,"z":-219},{"top":1.9,"type":"collapsing-ice","x":-5,"z":-226},{"top":6.2,"type":"collapsing-ice","x":3,"z":-262},{"top":3.4,"type":"spikes","x":-4.2,"z":-240},{"top":3.4,"type":"spikes","x":0.5,"z":-241}],"id":"world4-level3","mechanics":["walk","jump","doubleJump","slide","movingPlatform","slippery","collapsingIce","vertical"],"name":"Heart of the Crystal","notes":"World 4 finale: slippery + collapsing + moving platforms combined. The moving-platform fish (index 6) sits at the platform's base centre (x 3, z -232), so it stays over the platform at every patrol phase (range 2.0 <= d/2) \u2014 the loader must either parent it to the platform or the player collects it during the pass; either way it is always collectible. Both collapsing platforms are gates here (mastery level): no alternative route past either \u2014 the moving platform is raised to top 6.2, a rise of 5.0 from the slippery ledge, above the effective double-jump ceiling (4.59 = 3.99 apex + 0.6 landing tolerance), so it can only be boarded from platform index 2; the Heart island is raised to top 10.2, a rise of 5.0 from the slippery ledge, so the second collapse must be crossed \u2014 the validator proves both gates under the live double+dash model; the mid checkpoint on platform index 6 sits after the first collapse so a fall at the second costs only the climb from there. The Heart (decor crystal, scale 2.0, on the goal island) is the world landmark. Crystal hazards are schema spikes rendered as crystal under the World 4 theme (M4: no new enemy/hazard type). Gold par 28 is the best of 5 prover runs, silver 31 the slowest (M4).","par":{"goldTime":28,"silverTime":31},"platforms":[{"d":9,"top":0.5,"w":11,"x":0,"z":-211},{"d":5,"slippery":true,"top":1.2,"w":5,"x":0,"z":-219},{"d":4,"top":1.9,"w":5,"x":-5,"z":-226},{"d":4,"move":{"axis":"z","range":2,"speed":1.2},"top":6.2,"w":4,"x":3,"z":-232},{"d":5,"top":3.4,"w":6,"x":-2,"z":-240},{"d":4,"top":6,"w":4,"x":8,"z":-235},{"d":5,"top":4.2,"w":6,"x":0,"z":-248},{"d":5,"slippery":true,"top":5.2,"w":5,"x":-4,"z":-255},{"d":4,"top":6.2,"w":4,"x":3,"z":-262},{"d":10,"top":10.2,"w":12,"x":0,"z":-272},{"d":4,"top":9.8,"w":4,"x":9,"z":-273}],"secrets":[{"fishIndex":7,"hint":"A high crystal ledge east of the moving platform \u2014 double-jump from the platform at its closest pass, or from the gauntlet island.","id":"w4l3-high-ledge"},{"fishIndex":8,"hint":"Behind the Crystal Heart, a ledge climbs higher still \u2014 double-jump from the Heart island's east edge.","id":"w4l3-heart-ledge"}],"spawn":{"x":0,"y":0.5,"z":-209},"theme":{"ambience":"cave-drip","fog":1657138,"hemiGround":2301824,"hemiSky":13356032,"music":"crystal-caverns","skyBottom":3035734,"skyTop":1052685,"sunColor":16762445},"world":4};
-/* ==== END src/levels/world4-level3-heart-of-the-crystal.json ==== */
-var LEVELS=[LEVEL_WORLD1,LEVEL_WORLD2,LEVEL_WORLD3];
-/* WS-W4: World 4 (Crystal Caverns) levels, inlined verbatim from
-   src/levels/world4-level*.json (same single-file rationale as Worlds
-   1-3 above). The adventure goal flag stays at LEVELS[2].goal — World
-   4 is a world-select challenge (startGameAtWorld(4)) that chains its
-   three level goals; the adventure victory is unchanged. */
-var LEVELS_W4=[LEVEL_WORLD4_1,LEVEL_WORLD4_2,LEVEL_WORLD4_3];
+/* ==== BEGIN src/levels/world1-level1.json ==== */
+var LEVEL_WORLD1 = {"checkpoints":[{"top":1.2,"x":3.8,"z":-29}],"decor":[{"top":0,"type":"snowman","x":-6.2,"z":6.2},{"scale":1.1,"top":0,"type":"pine","x":6.8,"z":7.6},{"scale":0.9,"top":0,"type":"pine","x":-7,"z":-3.5},{"scale":0.9,"top":0,"type":"mound","x":5.5,"z":-4},{"scale":1.0,"top":1.2,"type":"pine","x":-4.5,"z":-35.3},{"scale":0.85,"top":1.2,"type":"pine","x":4.5,"z":-35.3},{"scale":0.7,"top":1.2,"type":"mound","x":-4.6,"z":-28.6}],"enemies":[{"axis":"z","range":1.2,"speed":1.5,"top":1.2,"type":"crab","x":-4.5,"z":-32}],"fish":[{"x":0,"y":1.0,"z":-9.5},{"x":-3.5,"y":1.6,"z":-17},{"x":3.5,"y":2.1,"z":-24},{"x":-2,"y":2.2,"z":-31},{"x":2.5,"y":2.2,"z":-34},{"x":-5,"y":1.0,"z":4},{"x":5,"y":1.0,"z":0},{"x":0,"y":1.0,"z":-4}],"fishRequired":8,"formatVersion":1,"goal":{"top":1.2,"x":3.8,"z":-29},"hazards":[{"top":1.1,"type":"spikes","x":1.2,"z":-24}],"id":"world1-level1","level":1,"mechanics":["walk","jump"],"name":"Sunset Shallows","next":null,"notes":"M4 Step 1 transcription (1:1 from app/index.html addPlatform/fishSpots/makeCrab/addSpikes/addPine/addMound/addSnowman calls, game call order preserved). World 1 ends at Checkpoint 1, so the goal IS Checkpoint 1 (same coordinates in both fields). Spawn is the adventure start (0,0,2). Theme omitted: the format defaults ARE the Sunset Shallows theme. The six decorative mini-islet cylinders in the source are pure scenery with no format-v1 decor type, so they are not transcribed (noted, not lost — see the Step 4 loader).","platforms":[{"d":15,"top":0,"w":16,"x":0,"z":2},{"d":5,"top":0,"w":6,"x":0,"z":-9.5},{"d":5,"top":0.6,"w":5,"x":-3.5,"z":-17},{"d":5,"top":1.1,"w":5,"x":3.5,"z":-24},{"d":9,"top":1.2,"w":11,"x":0,"z":-32}],"prev":null,"spawn":{"x":0,"y":0,"z":2},"unlocks":null,"world":1};
+/* ==== END src/levels/world1-level1.json ==== */
+/* ==== BEGIN src/levels/world2-level1.json ==== */
+var LEVEL_WORLD2 = {"checkpoints":[{"top":3.1,"x":3.8,"z":-72}],"decor":[{"scale":1.0,"top":3.1,"type":"pine","x":4.5,"z":-78.2},{"scale":0.8,"top":3.1,"type":"mound","x":-4.6,"z":-71.8},{"scale":0.5,"top":5.4,"type":"mound","x":1.9,"z":-56.6}],"enemies":[{"axis":"z","range":1.4,"speed":1.2,"top":2.6,"type":"crab","x":-4,"z":-60},{"axis":"z","range":1.2,"speed":1.8,"top":3.1,"type":"crab","x":-4.5,"z":-75}],"fish":[{"x":0,"y":2.7,"z":-42},{"x":0,"y":3.2,"z":-51},{"x":-4,"y":3.6,"z":-60},{"x":4,"y":4.0,"z":-67},{"x":-2.5,"y":4.1,"z":-74},{"x":3,"y":4.1,"z":-77},{"x":0,"y":6.4,"z":-55},{"x":-2,"y":3.6,"z":-62}],"fishRequired":8,"formatVersion":1,"goal":{"top":3.1,"x":3.8,"z":-72},"hazards":[{"top":2.6,"type":"spikes","x":-1.8,"z":-60}],"id":"world2-level1","level":1,"mechanics":["walk","jump","doubleJump","movingPlatform"],"name":"Crab Crossing","next":null,"notes":"M4 Step 1 transcription (1:1 from app/index.html, game call order preserved). The two high-route ledges (tops 5.0/5.4) and the fish at (0,6.4,-55) are the double-jump route taught at Checkpoint 1 — a single jump cannot reach them. World 2 ends at Checkpoint 2, so the goal IS Checkpoint 2 (same coordinates in both fields). Spawn (0,1.2,-32) is the Checkpoint 1 island, matching startGameAtWorld(2).","platforms":[{"d":5,"top":1.7,"w":6,"x":0,"z":-42},{"d":5,"move":{"axis":"x","range":3.4,"speed":1.1},"top":2.2,"w":5,"x":0,"z":-51},{"d":5,"top":2.6,"w":5,"x":-4,"z":-60},{"d":5,"top":3.0,"w":5,"x":4,"z":-67},{"d":9,"top":3.1,"w":11,"x":0,"z":-75},{"d":4,"top":5.0,"w":5,"x":0,"z":-47},{"d":4,"top":5.4,"w":5,"x":0,"z":-55}],"prev":null,"spawn":{"x":0,"y":1.2,"z":-32},"unlocks":null,"world":2};
+/* ==== END src/levels/world2-level1.json ==== */
+/* ==== BEGIN src/levels/world3-level1.json ==== */
+var LEVEL_WORLD3 = {"checkpoints":[],"decor":[{"scale":0.85,"top":3.6,"type":"pine","x":-13.2,"z":-87.6},{"scale":1.15,"top":5.2,"type":"pine","x":-5.2,"z":-121.5},{"scale":0.95,"top":5.2,"type":"pine","x":5.4,"z":-113},{"top":5.2,"type":"snowman","x":4.9,"z":-121},{"scale":0.8,"top":5.2,"type":"mound","x":-5.4,"z":-112.8}],"enemies":[{"axis":"x","range":4.0,"speed":2.0,"top":5.2,"type":"crab","x":0,"z":-117}],"fish":[{"x":0,"y":4.6,"z":-85},{"x":0,"y":5.1,"z":-93},{"x":-3.5,"y":5.6,"z":-101},{"x":3,"y":6.1,"z":-108},{"x":-3,"y":6.2,"z":-115},{"x":3.5,"y":6.2,"z":-119},{"x":-12,"y":4.6,"z":-85},{"x":-2,"y":6.2,"z":-113}],"fishRequired":8,"formatVersion":1,"goal":{"top":5.2,"x":0,"z":-117},"hazards":[{"top":4.6,"type":"spikes","x":1.8,"z":-101},{"top":5.2,"type":"spikes","x":-3,"z":-117}],"id":"world3-level1","level":1,"mechanics":["walk","jump","doubleJump","dash","movingPlatform"],"name":"Flag Peak","next":null,"notes":"M4 Step 1 transcription (1:1 from app/index.html, game call order preserved). The dash spur (-12,-85) and its fish are the World 3 dash route — a plain jump cannot cross the 7.5-wide gap. Goal is the flag position flagPos (0,5.2,-117); the flag POLE stands at z=-120 on the same island. No checkpoints in World 3 (the flag is the end). Spawn (0,3.1,-75) is the Checkpoint 2 island, matching startGameAtWorld(3).","platforms":[{"d":5,"top":3.6,"w":5,"x":0,"z":-85},{"d":5,"move":{"axis":"x","range":3.8,"speed":1.35},"top":4.1,"w":5,"x":0,"z":-93},{"d":5,"top":4.6,"w":5,"x":-3.5,"z":-101},{"d":5,"top":5.1,"w":5,"x":3,"z":-108},{"d":11,"top":5.2,"w":13,"x":0,"z":-117},{"d":5,"top":3.6,"w":4,"x":-12,"z":-85}],"prev":null,"spawn":{"x":0,"y":3.1,"z":-75},"unlocks":null,"world":3};
+/* ==== END src/levels/world3-level1.json ==== */
+/* ==== BEGIN src/levels/world4-level1.json ==== */
+var LEVEL_WORLD4_1 = {"checkpoints":[{"top":6.4,"x":1.2,"z":-144.2},{"top":7.0,"x":3.8,"z":-158}],"decor":[{"scale":1.2,"top":5.2,"type":"crystal","x":4,"z":-120},{"scale":1.0,"top":5.6,"type":"arch","x":-1,"z":-127},{"scale":0.9,"top":6.0,"type":"lantern","x":-4,"z":-140},{"scale":1.0,"top":7.0,"type":"pine","x":4.5,"z":-164},{"scale":0.8,"top":7.0,"type":"mound","x":-4.5,"z":-159.5}],"enemies":[{"axis":"x","range":1.2,"speed":1.5,"top":6.0,"type":"crab","x":-4,"z":-138}],"fish":[{"x":0,"y":6.2,"z":-120},{"x":0,"y":6.6,"z":-130},{"x":-4,"y":7.0,"z":-138},{"x":3,"y":7.4,"z":-146},{"x":-2,"y":8.0,"z":-160},{"x":-5,"y":7.6,"z":-150},{"x":3,"y":8.0,"z":-165},{"x":-12,"y":9.5,"z":-163}],"fishRequired":7,"formatVersion":1,"goal":{"top":7.0,"x":0,"z":-163},"hazards":[{"top":6.4,"type":"spikes","x":4.5,"z":-146},{"top":6.8,"type":"collapsing-ice","x":0,"z":-154}],"id":"world4-level1","level":1,"mechanics":["walk","jump","doubleJump","slide","slippery","collapsingIce"],"name":"Crystal Entry","next":"world4-level2","notes":"WS-F handcrafted World 4 Level 1 (replaces the WS-C format fixture geometry; same id/name). Entry pad is the southern tip of the World 3 flag island. Slippery is taught on wide safe platforms (indices 1-2) before any hazard. The collapsing platform (index 5) is 3 deep so a full-speed crossing (~0.42s, ~0.52s from standstill) fits the fixed 0.8s crack time with margin; a rest ledge (index 4) gives an alternative route past it, so the bridge is a teach, not a gate. Secret ledge (index 7): gap 4.5 + rise 1.5 defeats a single jump (max 4.12) \u2014 dash or double jump required. The goal trigger radius in the current engine is 3.2; the dash path around the goal's north side stays >5 clear of it. Crystal spikes are schema spikes rendered as crystal under the World 4 theme (M4: no new enemy/hazard type).","par":{"goldTime":20,"silverTime":21},"platforms":[{"d":7,"top":5.2,"w":9,"x":0,"z":-122},{"d":5,"slippery":true,"top":5.6,"w":6,"x":0,"z":-130},{"d":5,"slippery":true,"top":6.0,"w":5,"x":-4,"z":-138},{"d":5,"top":6.4,"w":5,"x":3,"z":-146},{"d":4,"top":6.6,"w":4,"x":-5,"z":-150},{"d":3,"top":6.8,"w":6,"x":0,"z":-154},{"d":9,"top":7.0,"w":11,"x":0,"z":-161},{"d":4,"top":8.5,"w":4,"x":-12,"z":-163}],"prev":null,"secrets":[{"fishIndex":7,"hint":"The last fish hangs past the flag island's edge \u2014 dash off the west side onto the hidden crystal ledge.","id":"w4l1-hidden-ledge"}],"spawn":{"x":0,"y":5.2,"z":-120},"teach":{"atZ":-119,"body":"The ice here is slippery \u2014 you will slide further before you stop, so brake early. Watch for glowing crystal spikes, and do not linger on cracked, collapsing ice \u2014 it falls away under your feet! A high ledge nearby hides a bonus fish: only a double jump reaches it.","title":"\u2744\ufe0f NEW WORLD \u2014 Crystal Caverns!"},"theme":{"ambience":"cave-drip","fillIntensity":0.8,"fog":1657138,"hemiGround":2301824,"hemiIntensity":1.0,"hemiSky":13356032,"music":"crystal-caverns","sea":862003,"seaGlow":0.05,"skyBottom":3035734,"skyTop":1052685,"sunColor":16762445,"sunIntensity":1.1},"unlocks":2,"world":4};
+/* ==== END src/levels/world4-level1.json ==== */
+/* ==== BEGIN src/levels/world4-level2.json ==== */
+var LEVEL_WORLD4_2 = {"checkpoints":[{"top":6.2,"x":1.5,"z":-168},{"top":0.5,"x":3.8,"z":-208}],"decor":[{"scale":1.5,"top":7,"type":"crystal","x":8,"z":-168},{"scale":1,"top":5.2,"type":"lantern","x":-4,"z":-179},{"scale":1,"top":0.8,"type":"crystal","x":-6,"z":-201},{"scale":1,"top":0.5,"type":"pine","x":5,"z":-214},{"scale":0.8,"top":0.5,"type":"mound","x":-4.5,"z":-208.5}],"enemies":[{"axis":"x","range":1.2,"speed":1.5,"top":5.2,"type":"crab","x":-5,"z":-177},{"axis":"x","range":1.5,"speed":1.5,"top":0.8,"type":"crab","x":-2,"z":-203}],"fish":[{"x":0,"y":7.2,"z":-170},{"x":-5,"y":6.2,"z":-177},{"x":-2,"y":1.8,"z":-203},{"x":2,"y":1.5,"z":-209},{"x":6,"y":4.4,"z":-198},{"x":-3,"y":1.5,"z":-209},{"x":4,"y":6.6,"z":-176},{"x":-8,"y":3.5,"z":-201}],"fishRequired":7,"formatVersion":1,"goal":{"top":0.5,"x":0,"z":-213},"hazards":[{"top":0.8,"type":"spikes","x":0.5,"z":-204},{"top":4.2,"type":"collapsing-ice","x":3,"z":-183},{"top":3.8,"type":"collapsing-ice","x":3,"z":-189}],"id":"world4-level2","level":2,"mechanics":["walk","jump","doubleJump","slide","slippery","collapsingIce","vertical"],"name":"The Shard Descent","next":"world4-level3","notes":"Vertical descent: tops fall 7.0 to 0.5. TWO collapsing bridges gate the lower half: the descent bridge (platform index 4) and the second bridge (index 9) \u2014 the validator proves the goal is unreachable without them under the live double+dash model (no alternative edge exists). The mid checkpoint sits on the first descent ledge (index 1), immediately before the first bridge, so a fall costs seconds not progress. Camera must track the drop (M4). Secret ledge (index 5): reached by a single jump west from the bottom ledge (index 7, rise 1.7, gap 1.5); it sits 20.0 from the slippery ledge above, far past live double+dash range (16.12 at drop 2.7), so the bridges really are the only way down \u2014 the validator proves the gate. A side ledge (index 3) offers a second way down to the first bridge, so the upper half is not a single-file corridor. Fish #3 sits 4.47 from the goal centre, outside the 3.4 goal radius, so it cannot auto-complete on pickup.","par":{"goldTime":19,"silverTime":22},"platforms":[{"d":9,"top":7,"w":11,"x":0,"z":-161},{"d":5,"top":6.2,"w":5,"x":0,"z":-170},{"d":4,"slippery":true,"top":5.2,"w":5,"x":-5,"z":-177},{"d":3,"top":5.6,"w":4,"x":4,"z":-176},{"d":4,"top":4.2,"w":4,"x":3,"z":-183},{"d":4,"top":2.5,"w":4,"x":-8,"z":-201},{"d":4,"top":3.4,"w":4,"x":6,"z":-198},{"d":5,"top":0.8,"w":5,"x":-2,"z":-203},{"d":9,"top":0.5,"w":11,"x":0,"z":-211},{"d":4,"top":3.8,"w":4,"x":3,"z":-189}],"prev":"world4-level1","secrets":[{"fishIndex":7,"hint":"A fish hides on a ledge west of the lowest descent ledge \u2014 jump from the bottom ledge and look below.","id":"w4l2-under-bridge"}],"spawn":{"x":0,"y":7,"z":-159},"teach":{"body":"This cavern drops straight down! Drop from ledge to ledge \u2014 you cannot climb back up the way you came. The collapsing bridge is the only way down: cross it without stopping, and mind the ledge underneath it.","title":"\u2b07\ufe0f The Shard Descent"},"theme":{"ambience":"cave-drip","fillIntensity":0.8,"fog":1657138,"hemiGround":2301824,"hemiIntensity":1.0,"hemiSky":13356032,"music":"crystal-caverns","sea":862003,"seaGlow":0.05,"skyBottom":3035734,"skyTop":1052685,"sunColor":16762445,"sunIntensity":1.1},"unlocks":3,"world":4};
+/* ==== END src/levels/world4-level2.json ==== */
+/* ==== BEGIN src/levels/world4-level3.json ==== */
+var LEVEL_WORLD4_3 = {"checkpoints":[{"top":4.2,"x":1.5,"z":-246.5},{"top":10.2,"x":3.8,"z":-269}],"decor":[{"scale":2,"top":10.2,"type":"crystal","x":-3,"z":-272},{"scale":1.5,"top":1.9,"type":"arch","x":-1,"z":-229},{"scale":1,"top":1.2,"type":"crystal","x":6,"z":-221},{"scale":1,"top":5.2,"type":"lantern","x":-5,"z":-253},{"scale":1,"top":10.2,"type":"pine","x":5,"z":-274}],"enemies":[{"axis":"x","range":1.2,"speed":1.5,"top":5.2,"type":"crab","x":-4,"z":-255},{"axis":"x","range":1.6,"speed":1.8,"top":3.4,"type":"crab","x":-2,"z":-240}],"fish":[{"x":0,"y":2.2,"z":-219},{"x":-2,"y":4.4,"z":-238.2},{"x":0,"y":5.2,"z":-248},{"x":-4,"y":6.2,"z":-255},{"x":-2,"y":11.2,"z":-268},{"x":-4,"y":11.2,"z":-271},{"x":3,"y":7.2,"z":-232},{"x":8,"y":7,"z":-235},{"x":9,"y":10.8,"z":-273}],"fishRequired":7,"formatVersion":1,"goal":{"top":10.2,"x":0,"z":-275},"hazards":[{"top":1.2,"type":"spikes","x":1.5,"z":-219},{"top":1.9,"type":"collapsing-ice","x":-5,"z":-226},{"top":6.2,"type":"collapsing-ice","x":3,"z":-262},{"top":3.4,"type":"spikes","x":-4.2,"z":-240},{"top":3.4,"type":"spikes","x":0.5,"z":-241}],"id":"world4-level3","level":3,"mechanics":["walk","jump","doubleJump","slide","movingPlatform","slippery","collapsingIce","vertical"],"name":"Heart of the Crystal","next":null,"notes":"World 4 finale: slippery + collapsing + moving platforms combined. The moving-platform fish (index 6) sits at the platform's base centre (x 3, z -232), so it stays over the platform at every patrol phase (range 2.0 <= d/2) \u2014 the loader must either parent it to the platform or the player collects it during the pass; either way it is always collectible. Both collapsing platforms are gates here (mastery level): no alternative route past either \u2014 the moving platform is raised to top 6.2, a rise of 5.0 from the slippery ledge, above the effective double-jump ceiling (4.59 = 3.99 apex + 0.6 landing tolerance), so it can only be boarded from platform index 2; the Heart island is raised to top 10.2, a rise of 5.0 from the slippery ledge, so the second collapse must be crossed \u2014 the validator proves both gates under the live double+dash model; the mid checkpoint on platform index 6 sits after the first collapse so a fall at the second costs only the climb from there. The Heart (decor crystal, scale 2.0, on the goal island) is the world landmark. Crystal hazards are schema spikes rendered as crystal under the World 4 theme (M4: no new enemy/hazard type). Gold par 28 is the best of 5 prover runs, silver 31 the slowest (M4).","par":{"goldTime":28,"silverTime":31},"platforms":[{"d":9,"top":0.5,"w":11,"x":0,"z":-211},{"d":5,"slippery":true,"top":1.2,"w":5,"x":0,"z":-219},{"d":4,"top":1.9,"w":5,"x":-5,"z":-226},{"d":4,"move":{"axis":"z","range":2,"speed":1.2},"top":6.2,"w":4,"x":3,"z":-232},{"d":5,"top":3.4,"w":6,"x":-2,"z":-240},{"d":4,"top":6,"w":4,"x":8,"z":-235},{"d":5,"top":4.2,"w":6,"x":0,"z":-248},{"d":5,"slippery":true,"top":5.2,"w":5,"x":-4,"z":-255},{"d":4,"top":6.2,"w":4,"x":3,"z":-262},{"d":10,"top":10.2,"w":12,"x":0,"z":-272},{"d":4,"top":9.8,"w":4,"x":9,"z":-273}],"prev":"world4-level2","secrets":[{"fishIndex":7,"hint":"A high crystal ledge east of the moving platform \u2014 double-jump from the platform at its closest pass, or from the gauntlet island.","id":"w4l3-high-ledge"},{"fishIndex":8,"hint":"Behind the Crystal Heart, a ledge climbs higher still \u2014 double-jump from the Heart island's east edge.","id":"w4l3-heart-ledge"}],"spawn":{"x":0,"y":0.5,"z":-209},"theme":{"ambience":"cave-drip","fillIntensity":0.8,"fog":1657138,"hemiGround":2301824,"hemiIntensity":1.0,"hemiSky":13356032,"music":"crystal-caverns","sea":862003,"seaGlow":0.05,"skyBottom":3035734,"skyTop":1052685,"sunColor":16762445,"sunIntensity":1.1},"unlocks":null,"world":4};
+/* ==== END src/levels/world4-level3.json ==== */
+/* PP-55: the single campaign registry lives below, after ALL the
+   level data (it is built from the manifest, in manifest order) —
+   there is no per-world level array any more. */
 /* ==== BEGIN src/levels/world5-level1-first-gust.json ==== */
-var LEVEL_WORLD5_1 = {"checkpoints":[{"top":11.6,"x":-2,"z":-305},{"top":12.4,"x":3.8,"z":-318}],"decor":[{"top":10.4,"type":"windsock","x":3.5,"z":-283},{"top":10.4,"type":"shelter","x":4.5,"z":-284},{"top":10.4,"type":"lantern","x":8.5,"z":-284},{"top":10.8,"type":"flag","x":-2.5,"z":-291.5},{"top":10.8,"type":"pine","x":2.5,"z":-288.5},{"top":11.6,"type":"lantern","x":-2.5,"z":-307},{"top":11.6,"type":"shelter","x":2.5,"z":-307},{"top":12,"type":"mound","x":2,"z":-310},{"scale":1.2,"top":12.4,"type":"windmill","x":-4.5,"z":-322},{"top":12.4,"type":"windsock","x":5,"z":-324}],"enemies":[{"axis":"x","range":1,"speed":1.2,"top":10.4,"type":"crab","x":5.8,"z":-282}],"fish":[{"x":0,"y":11.4,"z":-282},{"x":8,"y":11.4,"z":-282},{"x":0,"y":11.8,"z":-290},{"x":-4,"y":12.2,"z":-297},{"x":2,"y":12.6,"z":-305},{"x":4,"y":13,"z":-312},{"x":2,"y":13.4,"z":-321},{"x":-9,"y":15.9,"z":-322}],"fishRequired":7,"formatVersion":1,"goal":{"top":12.4,"x":-1,"z":-323},"hazards":[{"d":7,"direction":90,"duration":2,"period":5.5,"phase":0,"strength":18,"top":10.4,"type":"wind","w":8,"x":0,"z":-282},{"d":5,"direction":0,"duration":2,"period":5.5,"phase":2.75,"strength":18,"top":11.2,"type":"wind","w":7,"x":-4,"z":-297}],"id":"world5-level1-first-gust","level":1,"mechanics":["walk","jump","doubleJump","wind"],"name":"First Gust","next":"world5-level2-shelter-run","notes":"World 5 opener: wind is taught on a wide safe bridge (platform index 1) with a 3.5 s lull and a tailwind that helps, never hurts. The alcove (index 2) teaches shelter: the crab guards a fish there but the platform is wind-free. The goal island's windmill (decor, scale 1.2) hides the secret ledge west of it (index 8, rise 2.5). Gusts never push the player off a checkpoint island: both checkpoints sit on sheltered or wind-free platforms. Pars from the 5-seed prover (2026-12-05): best 18.10 s, slowest 19.03 s — gold 19, silver 20.","par":{"goldTime":19,"silverTime":20},"platforms":[{"d":10,"material":"ice","top":10.2,"w":12,"x":0,"z":-272},{"d":7,"material":"ice","top":10.4,"w":8,"x":0,"z":-282},{"d":4,"material":"ice","shelter":true,"top":10.4,"w":5,"x":6.5,"z":-282},{"d":5,"material":"ice","top":10.8,"w":6,"x":0,"z":-290},{"d":5,"material":"ice","top":11.2,"w":7,"x":-4,"z":-297},{"d":5,"material":"ice","shelter":true,"top":11.6,"w":6,"x":0,"z":-305},{"d":5,"material":"ice","top":12,"w":5,"x":4,"z":-312},{"d":9,"material":"ice","top":12.4,"w":11,"x":0,"z":-320},{"d":4,"material":"ice","top":14.9,"w":4,"x":-9,"z":-322}],"prev":null,"secrets":[{"fishIndex":7,"hint":"Behind the windmill on the goal island — jump west from the island's edge onto the hidden ledge.","id":"w5l1-behind-the-windmill"}],"spawn":{"x":0,"y":10.2,"z":-270},"theme":{"ambience":"howling-wind","fog":14674418,"hemiGround":5925498,"hemiSky":14478069,"music":"blizzard-ridge","skyBottom":9414848,"skyTop":15266554,"sunColor":16769184},"unlocks":2,"world":5};
+var LEVEL_WORLD5_1 = {"checkpoints":[{"top":11.6,"x":-2,"z":-305},{"top":12.4,"x":3.8,"z":-318}],"decor":[{"top":10.4,"type":"windsock","x":3.5,"z":-283},{"top":10.4,"type":"shelter","x":4.5,"z":-284},{"top":10.4,"type":"lantern","x":8.5,"z":-284},{"top":10.8,"type":"flag","x":-2.5,"z":-291.5},{"scale":1,"top":10.8,"type":"pine","x":2.5,"z":-288.5},{"top":11.6,"type":"lantern","x":-2.5,"z":-307},{"top":11.6,"type":"shelter","x":2.5,"z":-307},{"scale":1,"top":12,"type":"mound","x":2,"z":-310},{"scale":1.2,"top":12.4,"type":"windmill","x":-4.5,"z":-322},{"top":12.4,"type":"windsock","x":5,"z":-324}],"enemies":[{"axis":"x","range":1,"speed":1.2,"top":10.4,"type":"crab","x":5.8,"z":-282}],"fish":[{"x":0,"y":11.4,"z":-282},{"x":8,"y":11.4,"z":-282},{"x":0,"y":11.8,"z":-290},{"x":-4,"y":12.2,"z":-297},{"x":2,"y":12.6,"z":-305},{"x":4,"y":13,"z":-312},{"x":2,"y":13.4,"z":-321},{"x":-9,"y":15.9,"z":-322}],"fishRequired":7,"formatVersion":1,"goal":{"top":12.4,"x":-1,"z":-323},"hazards":[{"d":7,"direction":90,"duration":2,"period":5.5,"phase":0,"strength":18,"top":10.4,"type":"wind","w":8,"x":0,"z":-282},{"d":5,"direction":0,"duration":2,"period":5.5,"phase":2.75,"strength":18,"top":11.2,"type":"wind","w":7,"x":-4,"z":-297}],"id":"world5-level1-first-gust","level":1,"mechanics":["walk","jump","doubleJump","wind"],"name":"First Gust","next":"world5-level2-shelter-run","notes":"World 5 opener: wind is taught on a wide safe bridge (platform index 1) with a 3.5 s lull and a tailwind that helps, never hurts. The alcove (index 2) teaches shelter: the crab guards a fish there but the platform is wind-free. The goal island's windmill (decor, scale 1.2) hides the secret ledge west of it (index 8, rise 2.5). Gusts never push the player off a checkpoint island: both checkpoints sit on sheltered or wind-free platforms. Pars from the 5-seed prover (2026-12-05): best 18.10 s, slowest 19.03 s — gold 19, silver 20.","par":{"goldTime":19,"silverTime":20},"platforms":[{"d":10,"material":"ice","top":10.2,"w":12,"x":0,"z":-272},{"d":7,"material":"ice","top":10.4,"w":8,"x":0,"z":-282},{"d":4,"material":"ice","shelter":true,"top":10.4,"w":5,"x":6.5,"z":-282},{"d":5,"material":"ice","top":10.8,"w":6,"x":0,"z":-290},{"d":5,"material":"ice","top":11.2,"w":7,"x":-4,"z":-297},{"d":5,"material":"ice","shelter":true,"top":11.6,"w":6,"x":0,"z":-305},{"d":5,"material":"ice","top":12,"w":5,"x":4,"z":-312},{"d":9,"material":"ice","top":12.4,"w":11,"x":0,"z":-320},{"d":4,"material":"ice","top":14.9,"w":4,"x":-9,"z":-322}],"prev":null,"secrets":[{"fishIndex":7,"hint":"Behind the windmill on the goal island — jump west from the island's edge onto the hidden ledge.","id":"w5l1-behind-the-windmill"}],"spawn":{"x":0,"y":10.2,"z":-270},"teach":{"atZ":-279,"body":"The wind gusts here — watch the windsocks and flags: they fly just before a gust hits, and droop in the lull. A gust pushes you along, so time your jumps for the lull. Shelter alcoves are wind-free — wait out a gust inside one! A secret fish hides behind the windmill on the goal island.","title":"🌬️ NEW WORLD — Blizzard Ridge!"},"theme":{"ambience":"howling-wind","fillIntensity":0.6,"fog":14674418,"hemiGround":5925498,"hemiIntensity":1.0,"hemiSky":14478069,"music":"blizzard-ridge","sea":5927046,"seaGlow":0.08,"skyBottom":9414848,"skyTop":15266554,"sunColor":16769184,"sunIntensity":1.6},"unlocks":2,"world":5};
 /* ==== END src/levels/world5-level1-first-gust.json ==== */
 /* ==== BEGIN src/levels/world5-level2-shelter-run.json ==== */
-var LEVEL_WORLD5_2 = {"checkpoints":[{"top":13.4,"x":-2,"z":-360},{"top":13.8,"x":3.8,"z":-388}],"decor":[{"top":12.6,"type":"windsock","x":3,"z":-330},{"top":12.8,"type":"lantern","x":-7,"z":-337},{"top":12.8,"type":"shelter","x":-7.5,"z":-334},{"top":13,"type":"flag","x":-2.5,"z":-346},{"top":13.2,"type":"lantern","x":7,"z":-353},{"top":13.4,"type":"pine","x":-4,"z":-361},{"top":13.6,"type":"windsock","x":2.5,"z":-369},{"top":16.6,"type":"flag","x":-6.5,"z":-375},{"top":13.8,"type":"pine","x":2.5,"z":-378},{"top":13.8,"type":"windsock","x":5,"z":-388},{"top":13.8,"type":"shelter","x":-4.5,"z":-388}],"enemies":[{"axis":"x","range":1,"speed":1.3,"top":12.8,"type":"crab","x":-6.4,"z":-336},{"axis":"z","range":1,"speed":1.3,"top":13.2,"type":"crab","x":6,"z":-352}],"fish":[{"x":0,"y":13.6,"z":-329},{"x":-3.5,"y":13.8,"z":-336},{"x":0,"y":14,"z":-345.7},{"x":3.5,"y":14.2,"z":-352},{"x":0,"y":14.4,"z":-360},{"x":-5,"y":14.6,"z":-367},{"x":-5,"y":17.6,"z":-374},{"x":0,"y":14.8,"z":-377},{"x":-2,"y":14.8,"z":-386}],"fishRequired":8,"formatVersion":1,"goal":{"top":13.8,"x":0,"z":-391},"hazards":[{"d":8,"direction":90,"duration":2,"period":5,"phase":0,"strength":22,"top":12.6,"type":"wind","w":7,"x":0,"z":-329},{"d":12,"direction":270,"duration":2,"period":5,"phase":2.5,"strength":24,"top":13,"type":"wind","w":6,"x":0,"z":-344.2},{"d":6,"duration":2.5,"period":5,"phase":1,"strength":34,"top":13.6,"type":"updraft","w":4,"x":-5,"z":-371},{"top":13.2,"type":"spikes","x":6.5,"z":-350}],"id":"world5-level2-shelter-run","level":2,"mechanics":["walk","jump","doubleJump","wind"],"name":"Shelter Run","next":"world5-level3-whiteout-pass","notes":"Shelter Run: alternating gust/shelter rhythm. The jump from the shelter alcove (index 2) to platform index 3 is 4.7u into a headwind — a single jump clears it in a lull (max ~5.2) but not against the gust (headwind range ~4.5); a double jump bypasses it, by design (mastery). The updraft lifts the player to the high ledge (index 7, rise 3.0) for the secret fish. Spikes + crab share the sheltered platform index 4 — the only double hazard in the world, and the spikes sit in the corner, off the path. Pars from the 5-seed prover (2026-12-05): best 17.15 s, slowest 18.08 s — gold 18, silver 19.","par":{"goldTime":18,"silverTime":19},"platforms":[{"d":9,"material":"ice","top":12.4,"w":11,"x":0,"z":-320},{"d":8,"material":"ice","top":12.6,"w":7,"x":0,"z":-329},{"d":5,"material":"ice","shelter":true,"top":12.8,"w":6,"x":-5,"z":-336},{"d":5,"material":"ice","top":13,"w":6,"x":0,"z":-345.7},{"d":5,"material":"ice","shelter":true,"top":13.2,"w":5,"x":5,"z":-352},{"d":5,"material":"ice","top":13.4,"w":6,"x":0,"z":-360},{"d":5,"material":"ice","top":13.6,"w":5,"x":-5,"z":-368},{"d":4,"material":"ice","top":16.6,"w":4,"x":-5,"z":-374},{"d":5,"material":"ice","top":13.8,"w":6,"x":0,"z":-377},{"d":9,"material":"ice","shelter":true,"top":13.8,"w":11,"x":0,"z":-388}],"prev":"world5-level1-first-gust","secrets":[{"fishIndex":6,"hint":"A high ledge north of the sixth platform — ride the updraft, or double-jump from the platform's edge.","id":"w5l2-updraft-ledge"}],"spawn":{"x":0,"y":12.4,"z":-318},"theme":{"ambience":"howling-wind","fog":14674418,"hemiGround":5925498,"hemiSky":14478069,"music":"blizzard-ridge","skyBottom":9414848,"skyTop":15266554,"sunColor":16769184},"unlocks":3,"world":5};
+var LEVEL_WORLD5_2 = {"checkpoints":[{"top":13.4,"x":-2,"z":-360},{"top":13.8,"x":3.8,"z":-388}],"decor":[{"top":12.6,"type":"windsock","x":3,"z":-330},{"top":12.8,"type":"lantern","x":-7,"z":-337},{"top":12.8,"type":"shelter","x":-7.5,"z":-334},{"top":13,"type":"flag","x":-2.5,"z":-346},{"top":13.2,"type":"lantern","x":7,"z":-353},{"scale":1,"top":13.4,"type":"pine","x":-4,"z":-361},{"top":13.6,"type":"windsock","x":2.5,"z":-369},{"top":16.6,"type":"flag","x":-6.5,"z":-375},{"scale":1,"top":13.8,"type":"pine","x":2.5,"z":-378},{"top":13.8,"type":"windsock","x":5,"z":-388},{"top":13.8,"type":"shelter","x":-4.5,"z":-388}],"enemies":[{"axis":"x","range":1,"speed":1.3,"top":12.8,"type":"crab","x":-6.4,"z":-336},{"axis":"z","range":1,"speed":1.3,"top":13.2,"type":"crab","x":6,"z":-352}],"fish":[{"x":0,"y":13.6,"z":-329},{"x":-3.5,"y":13.8,"z":-336},{"x":0,"y":14,"z":-345.7},{"x":3.5,"y":14.2,"z":-352},{"x":0,"y":14.4,"z":-360},{"x":-5,"y":14.6,"z":-367},{"x":-5,"y":17.6,"z":-374},{"x":0,"y":14.8,"z":-377},{"x":-2,"y":14.8,"z":-386}],"fishRequired":8,"formatVersion":1,"goal":{"top":13.8,"x":0,"z":-391},"hazards":[{"d":8,"direction":90,"duration":2,"period":5,"phase":0,"strength":22,"top":12.6,"type":"wind","w":7,"x":0,"z":-329},{"d":12,"direction":270,"duration":2,"period":5,"phase":2.5,"strength":24,"top":13,"type":"wind","w":6,"x":0,"z":-344.2},{"d":6,"duration":2.5,"period":5,"phase":1,"strength":34,"top":13.6,"type":"updraft","w":4,"x":-5,"z":-371},{"top":13.2,"type":"spikes","x":6.5,"z":-350}],"id":"world5-level2-shelter-run","level":2,"mechanics":["walk","jump","doubleJump","wind"],"name":"Shelter Run","next":"world5-level3-whiteout-pass","notes":"Shelter Run: alternating gust/shelter rhythm. The jump from the shelter alcove (index 2) to platform index 3 is 4.7u into a headwind — a single jump clears it in a lull (max ~5.2) but not against the gust (headwind range ~4.5); a double jump bypasses it, by design (mastery). The updraft lifts the player to the high ledge (index 7, rise 3.0) for the secret fish. Spikes + crab share the sheltered platform index 4 — the only double hazard in the world, and the spikes sit in the corner, off the path. Pars from the 5-seed prover (2026-12-05): best 17.15 s, slowest 18.08 s — gold 18, silver 19.","par":{"goldTime":18,"silverTime":19},"platforms":[{"d":9,"material":"ice","top":12.4,"w":11,"x":0,"z":-320},{"d":8,"material":"ice","top":12.6,"w":7,"x":0,"z":-329},{"d":5,"material":"ice","shelter":true,"top":12.8,"w":6,"x":-5,"z":-336},{"d":5,"material":"ice","top":13,"w":6,"x":0,"z":-345.7},{"d":5,"material":"ice","shelter":true,"top":13.2,"w":5,"x":5,"z":-352},{"d":5,"material":"ice","top":13.4,"w":6,"x":0,"z":-360},{"d":5,"material":"ice","top":13.6,"w":5,"x":-5,"z":-368},{"d":4,"material":"ice","top":16.6,"w":4,"x":-5,"z":-374},{"d":5,"material":"ice","top":13.8,"w":6,"x":0,"z":-377},{"d":9,"material":"ice","shelter":true,"top":13.8,"w":11,"x":0,"z":-388}],"prev":"world5-level1-first-gust","secrets":[{"fishIndex":6,"hint":"A high ledge north of the sixth platform — ride the updraft, or double-jump from the platform's edge.","id":"w5l2-updraft-ledge"}],"spawn":{"x":0,"y":12.4,"z":-318},"teach":{"body":"Gusts and shelters alternate here. The jump from the shelter alcove only works in a lull — wait for the flags to droop, then jump! An updraft ahead lifts you to a high ledge: ride it up for a secret fish.","title":"🏠 Shelter Run"},"theme":{"ambience":"howling-wind","fillIntensity":0.6,"fog":14674418,"hemiGround":5925498,"hemiIntensity":1.0,"hemiSky":14478069,"music":"blizzard-ridge","sea":5927046,"seaGlow":0.08,"skyBottom":9414848,"skyTop":15266554,"sunColor":16769184,"sunIntensity":1.6},"unlocks":3,"world":5};
 /* ==== END src/levels/world5-level2-shelter-run.json ==== */
 /* ==== BEGIN src/levels/world5-level3-whiteout-pass.json ==== */
-var LEVEL_WORLD5_3 = {"checkpoints":[{"top":14.8,"x":2.5,"z":-427},{"top":16,"x":3.8,"z":-459}],"decor":[{"top":14,"type":"windsock","x":3,"z":-398},{"top":14.2,"type":"lantern","x":-7,"z":-405},{"top":14.2,"type":"shelter","x":-7.5,"z":-402},{"top":14.4,"type":"flag","x":-3,"z":-413},{"top":14.6,"type":"pine","x":3.5,"z":-417},{"top":14.8,"type":"lantern","x":-3.5,"z":-429},{"top":14.8,"type":"shelter","x":3,"z":-429},{"top":15.2,"type":"windsock","x":2.5,"z":-444},{"top":15.4,"type":"flag","x":-2.5,"z":-452},{"scale":2,"top":16,"type":"windmill","x":-4,"z":-461},{"top":16,"type":"pine","x":-5.5,"z":-456},{"top":16,"type":"shelter","x":5,"z":-462}],"enemies":[{"axis":"x","range":1,"speed":1.4,"top":14.2,"type":"crab","x":-6.4,"z":-404},{"axis":"z","range":1,"speed":1.4,"top":14.8,"type":"crab","x":-2.8,"z":-427},{"axis":"x","range":1,"speed":1.5,"top":16,"type":"crab","x":4.4,"z":-457}],"fish":[{"x":0,"y":15,"z":-397},{"x":-3.5,"y":15.2,"z":-404},{"x":0,"y":15.4,"z":-412},{"x":4,"y":15.6,"z":-419},{"x":2,"y":15.8,"z":-425},{"x":-2.5,"y":16,"z":-435},{"x":0,"y":16.2,"z":-443},{"x":-10,"y":16.4,"z":-450},{"x":9,"y":19.5,"z":-461}],"fishRequired":7,"formatVersion":1,"goal":{"top":16,"x":0,"z":-462},"hazards":[{"d":6,"direction":90,"duration":2,"period":4.5,"phase":0,"strength":28,"top":14,"type":"wind","w":7,"x":0,"z":-397},{"d":5,"direction":0,"duration":2,"period":4.5,"phase":2.25,"strength":28,"top":14.4,"type":"wind","w":8,"x":0,"z":-412},{"d":6,"direction":270,"duration":2,"period":4.5,"phase":0,"strength":28,"top":14.6,"type":"wind","w":6,"x":4,"z":-419},{"d":5,"direction":180,"duration":2,"period":4.5,"phase":2.25,"strength":28,"top":15,"type":"wind","w":8,"x":-4,"z":-435},{"d":8,"direction":90,"duration":2,"period":4.5,"phase":0,"strength":28,"top":15.2,"type":"wind","w":6,"x":0,"z":-443},{"d":9,"direction":0,"duration":2,"period":4.5,"phase":0,"strength":28,"top":15.4,"type":"wind","w":11,"x":-7.5,"z":-448.5},{"d":6,"direction":270,"duration":2,"period":4.5,"phase":2.25,"strength":28,"top":15.4,"type":"wind","w":6,"x":0,"z":-451}],"id":"world5-level3-whiteout-pass","level":3,"mechanics":["walk","jump","doubleJump","wind"],"name":"Whiteout Pass","next":null,"notes":"Whiteout Pass: sustained wind, 2.5 s lulls, the hardest timing level. Every platform carries wind except the three sheltered guard posts (indices 2, 5, 10). The wind corridor (index 8) is a lull-only single jump west from platform index 7 (4.6u diagonal against an east wind; a double jump bypasses it, by design). The hut island (index 10, sheltered) is the final checkpoint; the windmill hut (decor, scale 2.0) is the world landmark, visible from the entry. The secret ledge east of the hut (index 11, rise 2.5) holds the last fish. Pars from the 5-seed prover (2026-12-05): best 18.28 s, slowest 18.32 s — gold 19, silver 20 (the route is near-deterministic, so the 1 s silver grace is the validator minimum; gold needs all 9 fish in 19 s, silver 8 fish in 20 s).","par":{"goldTime":19,"silverTime":20},"platforms":[{"d":9,"material":"ice","top":13.8,"w":11,"x":0,"z":-388},{"d":6,"material":"ice","top":14,"w":7,"x":0,"z":-397},{"d":5,"material":"ice","shelter":true,"top":14.2,"w":6,"x":-5,"z":-404},{"d":5,"material":"ice","top":14.4,"w":8,"x":0,"z":-412},{"d":6,"material":"ice","top":14.6,"w":6,"x":4,"z":-419},{"d":6,"material":"ice","shelter":true,"top":14.8,"w":7,"x":0,"z":-427},{"d":5,"material":"ice","top":15,"w":8,"x":-4,"z":-435},{"d":8,"material":"ice","top":15.2,"w":6,"x":0,"z":-443},{"d":4,"material":"ice","top":15.4,"w":5,"x":-10,"z":-450},{"d":6,"material":"ice","top":15.4,"w":6,"x":0,"z":-451},{"d":10,"material":"ice","shelter":true,"top":16,"w":12,"x":0,"z":-459},{"d":4,"material":"ice","top":18.5,"w":4,"x":9,"z":-461}],"prev":"world5-level2-shelter-run","secrets":[{"fishIndex":7,"hint":"A windy corridor west of the seventh platform — wait for the lull, then jump west across the gap.","id":"w5l3-wind-corridor"},{"fishIndex":8,"hint":"Behind the windmill hut on the final island — jump east from the island's edge onto the hidden ledge.","id":"w5l3-behind-the-hut"}],"spawn":{"x":0,"y":13.8,"z":-386},"theme":{"ambience":"howling-wind","fog":14674418,"hemiGround":5925498,"hemiSky":14478069,"music":"blizzard-ridge","skyBottom":9414848,"skyTop":15266554,"sunColor":16769184},"unlocks":null,"world":5};
+var LEVEL_WORLD5_3 = {"checkpoints":[{"top":14.8,"x":2.5,"z":-427},{"top":16,"x":3.8,"z":-459}],"decor":[{"top":14,"type":"windsock","x":3,"z":-398},{"top":14.2,"type":"lantern","x":-7,"z":-405},{"top":14.2,"type":"shelter","x":-7.5,"z":-402},{"top":14.4,"type":"flag","x":-3,"z":-413},{"scale":1,"top":14.6,"type":"pine","x":3.5,"z":-417},{"top":14.8,"type":"lantern","x":-3.5,"z":-429},{"top":14.8,"type":"shelter","x":3,"z":-429},{"top":15.2,"type":"windsock","x":2.5,"z":-444},{"top":15.4,"type":"flag","x":-2.5,"z":-452},{"scale":2,"top":16,"type":"windmill","x":-4,"z":-461},{"scale":1,"top":16,"type":"pine","x":-5.5,"z":-456},{"top":16,"type":"shelter","x":5,"z":-462}],"enemies":[{"axis":"x","range":1,"speed":1.4,"top":14.2,"type":"crab","x":-6.4,"z":-404},{"axis":"z","range":1,"speed":1.4,"top":14.8,"type":"crab","x":-2.8,"z":-427},{"axis":"x","range":1,"speed":1.5,"top":16,"type":"crab","x":4.4,"z":-457}],"fish":[{"x":0,"y":15,"z":-397},{"x":-3.5,"y":15.2,"z":-404},{"x":0,"y":15.4,"z":-412},{"x":4,"y":15.6,"z":-419},{"x":2,"y":15.8,"z":-425},{"x":-2.5,"y":16,"z":-435},{"x":0,"y":16.2,"z":-443},{"x":-10,"y":16.4,"z":-450},{"x":9,"y":19.5,"z":-461}],"fishRequired":7,"formatVersion":1,"goal":{"top":16,"x":0,"z":-462},"hazards":[{"d":6,"direction":90,"duration":2,"period":4.5,"phase":0,"strength":28,"top":14,"type":"wind","w":7,"x":0,"z":-397},{"d":5,"direction":0,"duration":2,"period":4.5,"phase":2.25,"strength":28,"top":14.4,"type":"wind","w":8,"x":0,"z":-412},{"d":6,"direction":270,"duration":2,"period":4.5,"phase":0,"strength":28,"top":14.6,"type":"wind","w":6,"x":4,"z":-419},{"d":5,"direction":180,"duration":2,"period":4.5,"phase":2.25,"strength":28,"top":15,"type":"wind","w":8,"x":-4,"z":-435},{"d":8,"direction":90,"duration":2,"period":4.5,"phase":0,"strength":28,"top":15.2,"type":"wind","w":6,"x":0,"z":-443},{"d":9,"direction":0,"duration":2,"period":4.5,"phase":0,"strength":28,"top":15.4,"type":"wind","w":11,"x":-7.5,"z":-448.5},{"d":6,"direction":270,"duration":2,"period":4.5,"phase":2.25,"strength":28,"top":15.4,"type":"wind","w":6,"x":0,"z":-451}],"id":"world5-level3-whiteout-pass","level":3,"mechanics":["walk","jump","doubleJump","wind"],"name":"Whiteout Pass","next":null,"notes":"Whiteout Pass: sustained wind, 2.5 s lulls, the hardest timing level. Every platform carries wind except the three sheltered guard posts (indices 2, 5, 10). The wind corridor (index 8) is a lull-only single jump west from platform index 7 (4.6u diagonal against an east wind; a double jump bypasses it, by design). The hut island (index 10, sheltered) is the final checkpoint; the windmill hut (decor, scale 2.0) is the world landmark, visible from the entry. The secret ledge east of the hut (index 11, rise 2.5) holds the last fish. Pars from the 5-seed prover (2026-12-05): best 18.28 s, slowest 18.32 s — gold 19, silver 20 (the route is near-deterministic, so the 1 s silver grace is the validator minimum; gold needs all 9 fish in 19 s, silver 8 fish in 20 s).","par":{"goldTime":19,"silverTime":20},"platforms":[{"d":9,"material":"ice","top":13.8,"w":11,"x":0,"z":-388},{"d":6,"material":"ice","top":14,"w":7,"x":0,"z":-397},{"d":5,"material":"ice","shelter":true,"top":14.2,"w":6,"x":-5,"z":-404},{"d":5,"material":"ice","top":14.4,"w":8,"x":0,"z":-412},{"d":6,"material":"ice","top":14.6,"w":6,"x":4,"z":-419},{"d":6,"material":"ice","shelter":true,"top":14.8,"w":7,"x":0,"z":-427},{"d":5,"material":"ice","top":15,"w":8,"x":-4,"z":-435},{"d":8,"material":"ice","top":15.2,"w":6,"x":0,"z":-443},{"d":4,"material":"ice","top":15.4,"w":5,"x":-10,"z":-450},{"d":6,"material":"ice","top":15.4,"w":6,"x":0,"z":-451},{"d":10,"material":"ice","shelter":true,"top":16,"w":12,"x":0,"z":-459},{"d":4,"material":"ice","top":18.5,"w":4,"x":9,"z":-461}],"prev":"world5-level2-shelter-run","secrets":[{"fishIndex":7,"hint":"A windy corridor west of the seventh platform — wait for the lull, then jump west across the gap.","id":"w5l3-wind-corridor"},{"fishIndex":8,"hint":"Behind the windmill hut on the final island — jump east from the island's edge onto the hidden ledge.","id":"w5l3-behind-the-hut"}],"spawn":{"x":0,"y":13.8,"z":-386},"theme":{"ambience":"howling-wind","fillIntensity":0.6,"fog":14674418,"hemiGround":5925498,"hemiIntensity":1.0,"hemiSky":14478069,"music":"blizzard-ridge","sea":5927046,"seaGlow":0.08,"skyBottom":9414848,"skyTop":15266554,"sunColor":16769184,"sunIntensity":1.6},"unlocks":null,"world":5};
 /* ==== END src/levels/world5-level3-whiteout-pass.json ==== */
-var LEVELS_W5=[LEVEL_WORLD5_1,LEVEL_WORLD5_2,LEVEL_WORLD5_3];
+/* PP-55: the single campaign registry lives below, after ALL the
+   level data (it is built from the manifest, in manifest order). */
 /* ==== BEGIN src/levels/world6-level1-first-light.json ==== */
-var LEVEL_WORLD6_1 = {"checkpoints":[{"top":18,"x":-2,"z":-500},{"top":18.8,"x":3.8,"z":-514}],"decor":[{"top":16,"type":"nightpine","x":4.5,"z":-462},{"top":16.4,"type":"lantern","x":-2.5,"z":-471},{"top":16.8,"type":"nightpine","x":-6.5,"z":-479},{"top":17.2,"type":"lantern","x":2.5,"z":-487},{"top":17.6,"type":"nightpine","x":5.5,"z":-494},{"top":18,"type":"lantern","x":-3,"z":-502},{"top":18.4,"type":"nightpine","x":-6.5,"z":-510},{"scale":1.5,"top":18.8,"type":"lantern-arch","x":-4,"z":-520},{"top":18.8,"type":"lantern","x":4.5,"z":-518}],"enemies":[{"axis":"x","range":2,"speed":0.6,"top":16.8,"type":"wisp","x":-4,"z":-477}],"fish":[{"x":0,"y":17.4,"z":-469},{"x":-4,"y":17.8,"z":-477},{"x":0,"y":18.2,"z":-485},{"x":4,"y":18.6,"z":-492},{"x":0,"y":19,"z":-500},{"x":2,"y":19.8,"z":-517},{"x":-9,"y":22.3,"z":-518}],"fishRequired":6,"formatVersion":1.1,"goal":{"top":18.8,"x":-1,"z":-519},"id":"world6-level1-first-light","level":1,"mechanics":["walk","jump","doubleJump","rune"],"name":"First Light","next":"world6-level2-rune-garden","notes":"Aurora Isles opener: one rune, one path. Step on the rune on the first isle and the glowing segment ahead lights up — a wrong step lights nothing, so there is nothing to lose. The wisp on the second isle drifts slowly and is easy to wait out. The goal island's lantern arch hides the secret ledge west of it (index 8, rise 2.5, double-jump only). 7 fish (6 on the route + 1 secret); fishRequired 6 is every non-secret fish. Pars are placeholders (gold 20 / silver 21) until the 5-seed prover derives real ones.","par":{"goldTime":17,"silverTime":22},"platforms":[{"d":10,"material":"ice","top":16,"w":12,"x":0,"z":-459},{"d":6,"material":"ice","top":16.4,"w":7,"x":0,"z":-469},{"d":5,"material":"ice","top":16.8,"w":6,"x":-4,"z":-477},{"d":5,"litBy":"rune-1","material":"ice","seg":"seg-a","top":17.2,"w":6,"x":0,"z":-485},{"d":5,"material":"ice","top":17.6,"w":6,"x":4,"z":-492},{"d":6,"material":"ice","top":18,"w":7,"x":0,"z":-500},{"d":5,"material":"ice","top":18.4,"w":6,"x":-4,"z":-508},{"d":9,"material":"ice","top":18.8,"w":11,"x":0,"z":-516},{"d":4,"material":"ice","top":21.3,"w":4,"x":-9,"z":-518}],"prev":null,"puzzles":[{"id":"rune-1","lights":["seg-a"],"order":1,"top":16.4,"type":"rune","x":0,"z":-469}],"secrets":[{"fishIndex":6,"hint":"Behind the arch on the goal island — double-jump west from the island's edge onto the hidden ledge.","id":"w6l1-behind-the-arch"}],"spawn":{"x":0,"y":16,"z":-457},"theme":{"ambience":"night-crickets","fog":791078,"hemiGround":791078,"hemiSky":2767454,"music":"aurora-isles","skyBottom":1715018,"skyTop":791078,"sunColor":12029183},"unlocks":2,"world":6};
+var LEVEL_WORLD6_1 = {"checkpoints":[{"top":18,"x":-2,"z":-500},{"top":18.8,"x":3.8,"z":-514}],"decor":[{"top":16,"type":"nightpine","x":4.5,"z":-462},{"top":16.4,"type":"lantern","x":-2.5,"z":-471},{"top":16.8,"type":"nightpine","x":-6.5,"z":-479},{"top":17.2,"type":"lantern","x":2.5,"z":-487},{"top":17.6,"type":"nightpine","x":5.5,"z":-494},{"top":18,"type":"lantern","x":-3,"z":-502},{"top":18.4,"type":"nightpine","x":-6.5,"z":-510},{"scale":1.5,"top":18.8,"type":"lantern-arch","x":-4,"z":-520},{"top":18.8,"type":"lantern","x":4.5,"z":-518}],"enemies":[{"axis":"x","range":2,"speed":0.6,"top":16.8,"type":"wisp","x":-4,"z":-477}],"fish":[{"x":0,"y":17.4,"z":-469},{"x":-4,"y":17.8,"z":-477},{"x":0,"y":18.2,"z":-485},{"x":4,"y":18.6,"z":-492},{"x":0,"y":19,"z":-500},{"x":2,"y":19.8,"z":-517},{"x":-9,"y":22.3,"z":-518}],"fishRequired":6,"formatVersion":1.1,"goal":{"top":18.8,"x":-1,"z":-519},"id":"world6-level1-first-light","level":1,"mechanics":["walk","jump","doubleJump","rune"],"name":"First Light","next":"world6-level2-rune-garden","notes":"Aurora Isles opener: one rune, one path. Step on the rune on the first isle and the glowing segment ahead lights up — a wrong step lights nothing, so there is nothing to lose. The wisp on the second isle drifts slowly and is easy to wait out. The goal island's lantern arch hides the secret ledge west of it (index 8, rise 2.5, double-jump only). 7 fish (6 on the route + 1 secret); fishRequired 6 is every non-secret fish. Pars are placeholders (gold 20 / silver 21) until the 5-seed prover derives real ones.","par":{"goldTime":17,"silverTime":22},"platforms":[{"d":10,"material":"ice","top":16,"w":12,"x":0,"z":-459},{"d":6,"material":"ice","top":16.4,"w":7,"x":0,"z":-469},{"d":5,"material":"ice","top":16.8,"w":6,"x":-4,"z":-477},{"d":5,"litBy":"rune-1","material":"ice","seg":"seg-a","top":17.2,"w":6,"x":0,"z":-485},{"d":5,"material":"ice","top":17.6,"w":6,"x":4,"z":-492},{"d":6,"material":"ice","top":18,"w":7,"x":0,"z":-500},{"d":5,"material":"ice","top":18.4,"w":6,"x":-4,"z":-508},{"d":9,"material":"ice","top":18.8,"w":11,"x":0,"z":-516},{"d":4,"material":"ice","top":21.3,"w":4,"x":-9,"z":-518}],"prev":null,"puzzles":[{"id":"rune-1","lights":["seg-a"],"order":1,"top":16.4,"type":"rune","x":0,"z":-469}],"secrets":[{"fishIndex":6,"hint":"Behind the arch on the goal island — double-jump west from the island's edge onto the hidden ledge.","id":"w6l1-behind-the-arch"}],"spawn":{"x":0,"y":16,"z":-457},"teach":{"atZ":-465,"body":"Step on a glowing rune to light the path ahead — in order, when there is more than one. A wrong step lights nothing, so there is nothing to lose: try them all. Wisps drift slowly and are easy to wait out. A secret fish hides behind the arch on the goal island.","title":"🌌 NEW WORLD — Aurora Isles!"},"theme":{"ambience":"night-crickets","fillIntensity":0.7,"fog":791078,"hemiGround":791078,"hemiIntensity":1.0,"hemiSky":2767454,"music":"aurora-isles","sea":791078,"seaGlow":0.1,"skyBottom":1715018,"skyTop":791078,"sunColor":12029183,"sunIntensity":0.9},"unlocks":2,"world":6};
 /* ==== END src/levels/world6-level1-first-light.json ==== */
 /* ==== BEGIN src/levels/world6-level2-rune-garden.json ==== */
-var LEVEL_WORLD6_2 = {"checkpoints":[{"top":20.8,"x":-2,"z":-557},{"top":22,"x":3.8,"z":-579}],"decor":[{"top":18.8,"type":"nightpine","x":4.5,"z":-519},{"top":19.2,"type":"lantern","x":-3,"z":-527},{"top":19.6,"type":"nightpine","x":-6.5,"z":-535},{"top":20,"type":"lantern","x":-2.5,"z":-543},{"top":20.8,"type":"nightpine","x":3,"z":-559},{"top":21.2,"type":"lantern","x":-6.5,"z":-567},{"top":21.6,"type":"lantern","x":-2.5,"z":-575},{"scale":1.5,"top":22,"type":"lantern-arch","x":-4,"z":-584},{"top":22,"type":"nightpine","x":5,"z":-578}],"enemies":[{"axis":"x","range":1.5,"speed":0.6,"top":19.6,"type":"wisp","x":-4,"z":-533},{"axis":"x","range":1.5,"speed":0.6,"top":21.2,"type":"wisp","x":-4,"z":-565}],"fish":[{"x":0,"y":20.2,"z":-525},{"x":-4,"y":20.6,"z":-533},{"x":0,"y":21,"z":-541},{"x":4,"y":21.4,"z":-549},{"x":0,"y":21.8,"z":-557},{"x":0,"y":22.6,"z":-573},{"x":2,"y":23,"z":-580},{"x":9,"y":25.5,"z":-581}],"fishRequired":7,"formatVersion":1.1,"goal":{"top":22,"x":0,"z":-584},"id":"world6-level2-rune-garden","level":2,"mechanics":["walk","jump","doubleJump","rune"],"name":"Rune Garden","next":"world6-level3-the-long-night","notes":"Rune Garden: the three-rune sequence. Rune-1 lights the segment ahead; rune-2 lights a MOVING platform's path (index 4, z range 2 — time the jump for the platform's near phase; the fish sits at the platform's base centre and stays over it at every patrol phase); rune-3 lights the segment ahead AND the secret ledge east of the goal island (index 9, rise 2.5, double-jump only). A rune stepped on out of order lights nothing — the order is 1, 2, 3. 8 fish (7 on the route + 1 secret); fishRequired 7 is every non-secret fish. Pars are placeholders (gold 20 / silver 21) until the 5-seed prover derives real ones.","par":{"goldTime":23,"silverTime":32},"platforms":[{"d":9,"material":"ice","top":18.8,"w":11,"x":0,"z":-516},{"d":6,"material":"ice","top":19.2,"w":7,"x":0,"z":-525},{"d":5,"material":"ice","top":19.6,"w":6,"x":-4,"z":-533},{"d":5,"litBy":"rune-1","material":"ice","seg":"seg-a","top":20,"w":6,"x":0,"z":-541},{"d":4,"litBy":"rune-2","material":"ice","move":{"axis":"z","range":2,"speed":1},"seg":"seg-b","top":20.4,"w":5,"x":4,"z":-549},{"d":6,"material":"ice","top":20.8,"w":7,"x":0,"z":-557},{"d":5,"material":"ice","top":21.2,"w":6,"x":-4,"z":-565},{"d":5,"litBy":"rune-3","material":"ice","seg":"seg-c","top":21.6,"w":6,"x":0,"z":-573},{"d":9,"material":"ice","top":22,"w":11,"x":0,"z":-581},{"d":4,"litBy":"rune-3","material":"ice","seg":"seg-d","top":24.5,"w":4,"x":9,"z":-581}],"prev":"world6-level1-first-light","puzzles":[{"id":"rune-1","lights":["seg-a"],"order":1,"top":19.2,"type":"rune","x":0,"z":-525},{"id":"rune-2","lights":["seg-b"],"order":2,"top":19.6,"type":"rune","x":-4,"z":-533},{"id":"rune-3","lights":["seg-c","seg-d"],"order":3,"top":21.2,"type":"rune","x":-4,"z":-565}],"secrets":[{"fishIndex":7,"hint":"The third rune lights a hidden ledge east of the goal island — double-jump from the island's east edge once the rune is lit.","id":"w6l2-third-rune-ledge"}],"spawn":{"x":0,"y":18.8,"z":-514},"theme":{"ambience":"night-crickets","fog":791078,"hemiGround":791078,"hemiSky":2767454,"music":"aurora-isles","skyBottom":1715018,"skyTop":791078,"sunColor":12029183},"unlocks":3,"world":6};
+var LEVEL_WORLD6_2 = {"checkpoints":[{"top":20.8,"x":-2,"z":-557},{"top":22,"x":3.8,"z":-579}],"decor":[{"top":18.8,"type":"nightpine","x":4.5,"z":-519},{"top":19.2,"type":"lantern","x":-3,"z":-527},{"top":19.6,"type":"nightpine","x":-6.5,"z":-535},{"top":20,"type":"lantern","x":-2.5,"z":-543},{"top":20.8,"type":"nightpine","x":3,"z":-559},{"top":21.2,"type":"lantern","x":-6.5,"z":-567},{"top":21.6,"type":"lantern","x":-2.5,"z":-575},{"scale":1.5,"top":22,"type":"lantern-arch","x":-4,"z":-584},{"top":22,"type":"nightpine","x":5,"z":-578}],"enemies":[{"axis":"x","range":1.5,"speed":0.6,"top":19.6,"type":"wisp","x":-4,"z":-533},{"axis":"x","range":1.5,"speed":0.6,"top":21.2,"type":"wisp","x":-4,"z":-565}],"fish":[{"x":0,"y":20.2,"z":-525},{"x":-4,"y":20.6,"z":-533},{"x":0,"y":21,"z":-541},{"x":4,"y":21.4,"z":-549},{"x":0,"y":21.8,"z":-557},{"x":0,"y":22.6,"z":-573},{"x":2,"y":23,"z":-580},{"x":9,"y":25.5,"z":-581}],"fishRequired":7,"formatVersion":1.1,"goal":{"top":22,"x":0,"z":-584},"id":"world6-level2-rune-garden","level":2,"mechanics":["walk","jump","doubleJump","rune"],"name":"Rune Garden","next":"world6-level3-the-long-night","notes":"Rune Garden: the three-rune sequence. Rune-1 lights the segment ahead; rune-2 lights a MOVING platform's path (index 4, z range 2 — time the jump for the platform's near phase; the fish sits at the platform's base centre and stays over it at every patrol phase); rune-3 lights the segment ahead AND the secret ledge east of the goal island (index 9, rise 2.5, double-jump only). A rune stepped on out of order lights nothing — the order is 1, 2, 3. 8 fish (7 on the route + 1 secret); fishRequired 7 is every non-secret fish. Pars are placeholders (gold 20 / silver 21) until the 5-seed prover derives real ones.","par":{"goldTime":23,"silverTime":32},"platforms":[{"d":9,"material":"ice","top":18.8,"w":11,"x":0,"z":-516},{"d":6,"material":"ice","top":19.2,"w":7,"x":0,"z":-525},{"d":5,"material":"ice","top":19.6,"w":6,"x":-4,"z":-533},{"d":5,"litBy":"rune-1","material":"ice","seg":"seg-a","top":20,"w":6,"x":0,"z":-541},{"d":4,"litBy":"rune-2","material":"ice","move":{"axis":"z","range":2,"speed":1},"seg":"seg-b","top":20.4,"w":5,"x":4,"z":-549},{"d":6,"material":"ice","top":20.8,"w":7,"x":0,"z":-557},{"d":5,"material":"ice","top":21.2,"w":6,"x":-4,"z":-565},{"d":5,"litBy":"rune-3","material":"ice","seg":"seg-c","top":21.6,"w":6,"x":0,"z":-573},{"d":9,"material":"ice","top":22,"w":11,"x":0,"z":-581},{"d":4,"litBy":"rune-3","material":"ice","seg":"seg-d","top":24.5,"w":4,"x":9,"z":-581}],"prev":"world6-level1-first-light","puzzles":[{"id":"rune-1","lights":["seg-a"],"order":1,"top":19.2,"type":"rune","x":0,"z":-525},{"id":"rune-2","lights":["seg-b"],"order":2,"top":19.6,"type":"rune","x":-4,"z":-533},{"id":"rune-3","lights":["seg-c","seg-d"],"order":3,"top":21.2,"type":"rune","x":-4,"z":-565}],"secrets":[{"fishIndex":7,"hint":"The third rune lights a hidden ledge east of the goal island — double-jump from the island's east edge once the rune is lit.","id":"w6l2-third-rune-ledge"}],"spawn":{"x":0,"y":18.8,"z":-514},"teach":{"body":"Three runes now, in order: 1, then 2, then 3. The second rune lights a moving platform's path — wait for it to drift close, then jump! The third rune lights the way ahead and a hidden ledge east of the goal island.","title":"🌌 Rune Garden"},"theme":{"ambience":"night-crickets","fillIntensity":0.7,"fog":791078,"hemiGround":791078,"hemiIntensity":1.0,"hemiSky":2767454,"music":"aurora-isles","sea":791078,"seaGlow":0.1,"skyBottom":1715018,"skyTop":791078,"sunColor":12029183,"sunIntensity":0.9},"unlocks":3,"world":6};
 /* ==== END src/levels/world6-level2-rune-garden.json ==== */
 /* ==== BEGIN src/levels/world6-level3-the-long-night.json ==== */
-var LEVEL_WORLD6_3 = {"checkpoints":[{"top":24,"x":-2,"z":-621},{"top":26,"x":3.8,"z":-654}],"decor":[{"top":22,"type":"nightpine","x":4.5,"z":-584},{"top":22.4,"type":"lantern","x":-3,"z":-592},{"top":22.8,"type":"nightpine","x":-6.5,"z":-600},{"top":23.2,"type":"lantern","x":-2.5,"z":-608},{"top":23.6,"type":"nightpine","x":6.5,"z":-615},{"top":24,"type":"lantern","x":3,"z":-623},{"top":24.4,"type":"nightpine","x":-6.5,"z":-631},{"top":24.8,"type":"lantern","x":-2.5,"z":-639},{"top":25.2,"type":"nightpine","x":6.5,"z":-646},{"scale":2,"top":26,"type":"lantern-arch","x":-4,"z":-658},{"top":26,"type":"lantern","x":5,"z":-654},{"top":26,"type":"nightpine","x":5.5,"z":-660}],"enemies":[{"axis":"x","range":1.5,"speed":0.6,"top":22.8,"type":"wisp","x":-4,"z":-598},{"axis":"z","range":1.2,"speed":0.7,"top":24.4,"type":"wisp","x":-4,"z":-629},{"axis":"x","range":1.5,"speed":0.8,"top":25.2,"type":"wisp","x":4,"z":-644}],"fish":[{"x":0,"y":23.4,"z":-590},{"x":-4,"y":23.8,"z":-598},{"x":0,"y":24.2,"z":-606},{"x":4,"y":24.6,"z":-613},{"x":0,"y":25,"z":-621},{"x":-4,"y":25.4,"z":-629},{"x":0,"y":25.8,"z":-637},{"x":-9,"y":29.5,"z":-654},{"x":9,"y":29.5,"z":-658}],"fishRequired":7,"formatVersion":1.1,"goal":{"top":26,"x":0,"z":-659},"id":"world6-level3-the-long-night","level":3,"mechanics":["walk","jump","doubleJump","rune"],"name":"The Long Night","next":null,"notes":"The Long Night: the full rune chain across the isles (1, 2, 3) with three wisps. The wisp-crossing platform (index 8) carries no fish — it is a crossing, not a stop: wait for the wisp to drift clear. The last leg from the crossing to the goal island is 4.5u with a 0.8 rise — a running single jump clears it (~5.2u); the prover is the authority. The goal island holds two secrets: the high ledge west (index 10) and the rune-3-lit chain ledge east (index 11), both rise 2.5, double-jump only. 9 fish (7 on the route + 2 secrets); fishRequired 7 is every non-secret fish. Pars are placeholders (gold 20 / silver 21) until the 5-seed prover derives real ones.","par":{"goldTime":30,"silverTime":44},"platforms":[{"d":9,"material":"ice","top":22,"w":11,"x":0,"z":-581},{"d":6,"material":"ice","top":22.4,"w":7,"x":0,"z":-590},{"d":5,"material":"ice","top":22.8,"w":6,"x":-4,"z":-598},{"d":5,"litBy":"rune-1","material":"ice","seg":"seg-a","top":23.2,"w":6,"x":0,"z":-606},{"d":5,"material":"ice","top":23.6,"w":6,"x":4,"z":-613},{"d":6,"material":"ice","top":24,"w":7,"x":0,"z":-621},{"d":5,"material":"ice","top":24.4,"w":6,"x":-4,"z":-629},{"d":5,"litBy":"rune-2","material":"ice","seg":"seg-b","top":24.8,"w":6,"x":0,"z":-637},{"d":5,"material":"ice","top":25.2,"w":6,"x":4,"z":-644},{"d":10,"material":"ice","top":26,"w":12,"x":0,"z":-656},{"d":4,"material":"ice","top":28.5,"w":4,"x":-9,"z":-654},{"d":4,"litBy":"rune-3","material":"ice","seg":"seg-d","top":28.5,"w":4,"x":9,"z":-658}],"prev":"world6-level2-rune-garden","puzzles":[{"id":"rune-1","lights":["seg-a"],"order":1,"top":22.4,"type":"rune","x":0,"z":-590},{"id":"rune-2","lights":["seg-b"],"order":2,"top":23.6,"type":"rune","x":4,"z":-613},{"id":"rune-3","lights":["seg-d"],"order":3,"top":24.4,"type":"rune","x":-4,"z":-629}],"secrets":[{"fishIndex":7,"hint":"A high ledge west of the goal island — double-jump from the island's west edge.","id":"w6l3-high-route"},{"fishIndex":8,"hint":"The third rune lights a hidden ledge east of the goal island — double-jump from the island's east edge once the rune is lit.","id":"w6l3-behind-the-chain"}],"spawn":{"x":0,"y":22,"z":-579},"theme":{"ambience":"night-crickets","fog":791078,"hemiGround":791078,"hemiSky":2767454,"music":"aurora-isles","skyBottom":1715018,"skyTop":791078,"sunColor":12029183},"unlocks":null,"world":6};
+var LEVEL_WORLD6_3 = {"checkpoints":[{"top":24,"x":-2,"z":-621},{"top":26,"x":3.8,"z":-654}],"decor":[{"top":22,"type":"nightpine","x":4.5,"z":-584},{"top":22.4,"type":"lantern","x":-3,"z":-592},{"top":22.8,"type":"nightpine","x":-6.5,"z":-600},{"top":23.2,"type":"lantern","x":-2.5,"z":-608},{"top":23.6,"type":"nightpine","x":6.5,"z":-615},{"top":24,"type":"lantern","x":3,"z":-623},{"top":24.4,"type":"nightpine","x":-6.5,"z":-631},{"top":24.8,"type":"lantern","x":-2.5,"z":-639},{"top":25.2,"type":"nightpine","x":6.5,"z":-646},{"scale":2,"top":26,"type":"lantern-arch","x":-4,"z":-658},{"top":26,"type":"lantern","x":5,"z":-654},{"top":26,"type":"nightpine","x":5.5,"z":-660}],"enemies":[{"axis":"x","range":1.5,"speed":0.6,"top":22.8,"type":"wisp","x":-4,"z":-598},{"axis":"z","range":1.2,"speed":0.7,"top":24.4,"type":"wisp","x":-4,"z":-629},{"axis":"x","range":1.5,"speed":0.8,"top":25.2,"type":"wisp","x":4,"z":-644}],"fish":[{"x":0,"y":23.4,"z":-590},{"x":-4,"y":23.8,"z":-598},{"x":0,"y":24.2,"z":-606},{"x":4,"y":24.6,"z":-613},{"x":0,"y":25,"z":-621},{"x":-4,"y":25.4,"z":-629},{"x":0,"y":25.8,"z":-637},{"x":-9,"y":29.5,"z":-654},{"x":9,"y":29.5,"z":-658}],"fishRequired":7,"formatVersion":1.1,"goal":{"top":26,"x":0,"z":-659},"id":"world6-level3-the-long-night","level":3,"mechanics":["walk","jump","doubleJump","rune"],"name":"The Long Night","next":null,"notes":"The Long Night: the full rune chain across the isles (1, 2, 3) with three wisps. The wisp-crossing platform (index 8) carries no fish — it is a crossing, not a stop: wait for the wisp to drift clear. The last leg from the crossing to the goal island is 4.5u with a 0.8 rise — a running single jump clears it (~5.2u); the prover is the authority. The goal island holds two secrets: the high ledge west (index 10) and the rune-3-lit chain ledge east (index 11), both rise 2.5, double-jump only. 9 fish (7 on the route + 2 secrets); fishRequired 7 is every non-secret fish. Pars are placeholders (gold 20 / silver 21) until the 5-seed prover derives real ones.","par":{"goldTime":30,"silverTime":44},"platforms":[{"d":9,"material":"ice","top":22,"w":11,"x":0,"z":-581},{"d":6,"material":"ice","top":22.4,"w":7,"x":0,"z":-590},{"d":5,"material":"ice","top":22.8,"w":6,"x":-4,"z":-598},{"d":5,"litBy":"rune-1","material":"ice","seg":"seg-a","top":23.2,"w":6,"x":0,"z":-606},{"d":5,"material":"ice","top":23.6,"w":6,"x":4,"z":-613},{"d":6,"material":"ice","top":24,"w":7,"x":0,"z":-621},{"d":5,"material":"ice","top":24.4,"w":6,"x":-4,"z":-629},{"d":5,"litBy":"rune-2","material":"ice","seg":"seg-b","top":24.8,"w":6,"x":0,"z":-637},{"d":5,"material":"ice","top":25.2,"w":6,"x":4,"z":-644},{"d":10,"material":"ice","top":26,"w":12,"x":0,"z":-656},{"d":4,"material":"ice","top":28.5,"w":4,"x":-9,"z":-654},{"d":4,"litBy":"rune-3","material":"ice","seg":"seg-d","top":28.5,"w":4,"x":9,"z":-658}],"prev":"world6-level2-rune-garden","puzzles":[{"id":"rune-1","lights":["seg-a"],"order":1,"top":22.4,"type":"rune","x":0,"z":-590},{"id":"rune-2","lights":["seg-b"],"order":2,"top":23.6,"type":"rune","x":4,"z":-613},{"id":"rune-3","lights":["seg-d"],"order":3,"top":24.4,"type":"rune","x":-4,"z":-629}],"secrets":[{"fishIndex":7,"hint":"A high ledge west of the goal island — double-jump from the island's west edge.","id":"w6l3-high-route"},{"fishIndex":8,"hint":"The third rune lights a hidden ledge east of the goal island — double-jump from the island's east edge once the rune is lit.","id":"w6l3-behind-the-chain"}],"spawn":{"x":0,"y":22,"z":-579},"theme":{"ambience":"night-crickets","fillIntensity":0.7,"fog":791078,"hemiGround":791078,"hemiIntensity":1.0,"hemiSky":2767454,"music":"aurora-isles","sea":791078,"seaGlow":0.1,"skyBottom":1715018,"skyTop":791078,"sunColor":12029183,"sunIntensity":0.9},"unlocks":null,"world":6};
 /* ==== END src/levels/world6-level3-the-long-night.json ==== */
-var LEVELS_W6=[LEVEL_WORLD6_1,LEVEL_WORLD6_2,LEVEL_WORLD6_3];
+/* ==== BEGIN src/levels/manifest.json ==== */
+var CAMPAIGN_MANIFEST = {"_note":"Campaign manifest — the single source of truth for world/level order. The game inlines this file (var CAMPAIGN_MANIFEST) and builds its level registry from it; scripts/validate-levels.js validates it. Filenames equal the level ids they contain (worldN-levelM.json). 12/24 levels shipped (Worlds 1-6); Worlds 7-8 and the extra Worlds 1-3 levels land here as they are built. prev/next/unlocks live on the level files; world-level win/secret achievements and win copy live here.","targetLevels":24,"targetWorlds":8,"worlds":[{"id":1,"levels":["world1-level1.json"],"name":"Sunset Shallows"},{"id":2,"levels":["world2-level1.json"],"name":"Crab Crossing"},{"id":3,"levels":["world3-level1.json"],"name":"Flag Peak"},{"id":4,"levels":["world4-level1.json","world4-level2.json","world4-level3.json"],"name":"Crystal Caverns","winText":"Pebbles reached the Heart of the Crystal — all three cavern levels cleared! The full adventure still awaits!"},{"id":5,"levels":["world5-level1-first-gust.json","world5-level2-shelter-run.json","world5-level3-whiteout-pass.json"],"name":"Blizzard Ridge","secretAch":"ACH_RIDGE_SECRETS","winAch":"ACH_BLIZZARD_RIDGE","winText":"Pebbles braved the Whiteout Pass and reached the windmill hut — all three ridge levels cleared! The full adventure still awaits!"},{"id":6,"levels":["world6-level1-first-light.json","world6-level2-rune-garden.json","world6-level3-the-long-night.json"],"name":"Aurora Isles","secretAch":"ACH_AURORA_SECRETS","winAch":"ACH_AURORA_ISLES","winText":"Pebbles lit every rune and reached the Aurora Arch — all three isles cleared! The full adventure still awaits!"}]};
+/* ==== END src/levels/manifest.json ==== */
+/* PP-55: the single campaign registry. ALL_LEVELS is the raw level
+   data in manifest order — the manifest is the ordering authority
+   (adding a level to the manifest without its inlined data here fails
+   loudly at boot, below). LEVELS is the same array: the old per-world
+   arrays are gone, and the few places that indexed LEVELS[0..2] for
+   the Worlds 1-3 starts still work because the manifest order puts
+   Worlds 1-3 first. themeFor/medalFor/completeLevel and every
+   world/level helper below read this registry, never a per-world copy.
+   World names, win/secret achievements and win copy come from the
+   manifest (worldManifest(w)); the level files carry chaining
+   (level/prev/next/unlocks), teach copy and theme render keys. */
+var _LEVEL_VARS={
+  'world1-level1':LEVEL_WORLD1,'world2-level1':LEVEL_WORLD2,'world3-level1':LEVEL_WORLD3,
+  'world4-level1':LEVEL_WORLD4_1,'world4-level2':LEVEL_WORLD4_2,'world4-level3':LEVEL_WORLD4_3,
+  'world5-level1-first-gust':LEVEL_WORLD5_1,'world5-level2-shelter-run':LEVEL_WORLD5_2,'world5-level3-whiteout-pass':LEVEL_WORLD5_3,
+  'world6-level1-first-light':LEVEL_WORLD6_1,'world6-level2-rune-garden':LEVEL_WORLD6_2,'world6-level3-the-long-night':LEVEL_WORLD6_3
+};
+var ALL_LEVELS=[];
+CAMPAIGN_MANIFEST.worlds.forEach(function(w){
+  w.levels.forEach(function(file){
+    var id=file.replace(/\.json$/,'');
+    var lv=_LEVEL_VARS[id];
+    if(!lv)throw new Error('campaign manifest lists level '+id+' but no inlined level data for it (run node scripts/inline-levels.cjs)');
+    ALL_LEVELS.push(lv);
+  });
+});
+var LEVELS=ALL_LEVELS;
+/* The goal flag pole stays at the World 3 goal (LEVELS[2].goal): it is
+   the mid-course landmark and the World 3 level goal. The campaign's
+   final goal is completed through completeLevel(), not this flag. */
+function worldManifest(w){
+  for(var i=0;i<CAMPAIGN_MANIFEST.worlds.length;i++)if(CAMPAIGN_MANIFEST.worlds[i].id===w)return CAMPAIGN_MANIFEST.worlds[i];
+  return null;
+}
+function worldName(w){ var m=worldManifest(w); return m?m.name:'World '+w; }
+function worldWinAch(w){ var m=worldManifest(w); return m?m.winAch||null:null; }
+function worldSecretAch(w){ var m=worldManifest(w); return m?m.secretAch||null:null; }
+function worldWinText(w){ var m=worldManifest(w); return m?m.winText||null:null; }
+function worldLevels(w){ return ALL_LEVELS.filter(function(lv){ return lv.world===w; }); }
+function worldFishTotal(w){ var t=0; worldLevels(w).forEach(function(lv){ t+=lv.fish.length; }); return t; }
+function totalFish(){ var t=0; ALL_LEVELS.forEach(function(lv){ t+=lv.fish.length; }); return t; }
+/* PP-52: the campaign index the SaveStore validates against — level
+   ids plus each world's fish total, straight from the level data. */
+function campaignIndex(){
+  var idx={levelIds:[],worldFish:{}};
+  ALL_LEVELS.forEach(function(lv){ idx.levelIds.push(lv.id); idx.worldFish[lv.world]=(idx.worldFish[lv.world]||0)+lv.fish.length; });
+  return idx;
+}
+/* The z-range of one level's platforms (cached): levelAtZ uses it to
+   tell which level the penguin is standing in, from position alone. */
+var _levelZRanges={};
+function levelZRange(lv){
+  if(_levelZRanges[lv.id])return _levelZRanges[lv.id];
+  var mn=Infinity,mx=-Infinity;
+  lv.platforms.forEach(function(p){ var lo=p.z-p.d/2,hi=p.z+p.d/2; if(lo<mn)mn=lo; if(hi>mx)mx=hi; });
+  return (_levelZRanges[lv.id]={min:mn,max:mx});
+}
+/* Which level contains z? The current level wins inside an overlap
+   (the entry pad IS the previous level's goal island, so ranges
+   overlap by design) — the theme and HUD level stay with the level
+   being played until the penguin actually leaves its range; otherwise
+   the northernmost level containing z. Null in the gaps between
+   levels (the caller keeps the current theme/level then). */
+function levelAtZ(z){
+  var cur=levelById(G.levelId);
+  if(cur){ var r=levelZRange(cur); if(z>=r.min&&z<=r.max)return cur; }
+  var found=null;
+  ALL_LEVELS.forEach(function(lv){
+    var rr=levelZRange(lv);
+    if(z>=rr.min&&z<=rr.max&&(!found||rr.min<levelZRange(found).min))found=lv;
+  });
+  return found;
+}
 
 /* ============ CHECKPOINTS & FLAG ============ */
 function makeFlagPole(x,top,z,flagColor,scale){
@@ -1745,15 +2052,15 @@ function makeWisp(cx,cz,top,range,axis,speed){
   var e={mesh:g,orb:orb,cx:cx,cz:cz,top:top,range:range||0,axis:axis||'x',speed:speed||0.6,t:Math.random()*6,wisp:true};
   enemies.push(e); return e;
 }
-/* ============ BUILD WORLDS 1–3 FROM LEVEL DATA (M4 Step 4) ============
-   One buildLevel call per world, in world order, through the existing
-   builders. The goal is NOT built here: it is the single goal flag,
-   built above from LEVELS[2].goal. (PP-29: the checkpoint crabs patrol
-   the WEST edge of their safe islands, not through the checkpoint
-   spawn — the teach copy promises a safe island to practise on, and a
-   respawning player must not be hit before they can move. The spawn,
-   the flag approach and the east edge stay clear; the west side keeps
-   its hazard. Those positions live in the level JSON now.)
+/* PP-55: build ALL twelve levels from the one registry, in manifest
+   order, through the same loader. (The goal is NOT built here: it is
+   the single goal flag, built above from LEVELS[2].goal. PP-29: the
+   checkpoint crabs patrol the WEST edge of their safe islands, not
+   through the checkpoint spawn — the teach copy promises a safe
+   island to practise on, and a respawning player must not be hit
+   before they can move. The spawn, the flag approach and the east
+   edge stay clear; the west side keeps its hazard. Those positions
+   live in the level JSON now.)
    BUILT_LEVELS is kept for the loader tests (live diff, via __game). */
 var LEVEL_BUILDERS={
   addPlatform:addPlatform,makeFish:makeFish,makeCrab:makeCrab,
@@ -1764,25 +2071,7 @@ var LEVEL_BUILDERS={
   makeCheckpoint:makeCheckpoint,addRune:addRune,makeWisp:makeWisp,
   addLanternArch:addLanternArch,addNightPine:addNightPine,
   markCollapsing:markCollapsing};
-var BUILT_LEVELS=LEVELS.map(function(lv){
-  return buildLevel(normalizeLevel(lv),LEVEL_BUILDERS);
-});
-/* WS-W4: build World 4 from the same loader. Its platforms continue the
-   course north from the World 3 flag island (entry pad == previous
-   level's goal platform, per the validator's cross-file chain). */
-var BUILT_LEVELS_W4=LEVELS_W4.map(function(lv){
-  return buildLevel(normalizeLevel(lv),LEVEL_BUILDERS);
-});
-/* WS-W5: build World 5 from the same loader. Its platforms continue the
-   course north from the World 4 goal island (entry pad == previous
-   level's goal platform, per the validator's cross-file chain). */
-var BUILT_LEVELS_W5=LEVELS_W5.map(function(lv){
-  return buildLevel(normalizeLevel(lv),LEVEL_BUILDERS);
-});
-/* WS-W6: build World 6 from the same loader. Its platforms continue the
-   course north from the World 5 goal island (entry pad == previous
-   level's goal platform, per the validator's cross-file chain). */
-var BUILT_LEVELS_W6=LEVELS_W6.map(function(lv){
+var BUILT_LEVELS=ALL_LEVELS.map(function(lv){
   return buildLevel(normalizeLevel(lv),LEVEL_BUILDERS);
 });
 
@@ -1890,17 +2179,14 @@ var G={
   /* W4: which music track is playing ('sunset' | 'crystal-caverns').
      Switched by applyTheme when the player enters a world. */
   musicTrack:'sunset',
-  /* WS-W4: per-level World 4 state. levelFish counts fish per level id
-     (zoneFish cannot tell W4 levels apart — all W4 fish are zone 3). */
+  /* PP-55: per-level state, shared by every world. levelFish counts
+     fish per level id; teachShown records which levels' teach copy has
+     been shown (keyed by level id — the old per-world _w4/_w5/_w6
+     ToastShown flags are gone); _gustToastFor is the level id of the
+     last first-gust reminder toast. */
   levelId:'world1-level1', levelFish:{}, levelsDone:{}, levelStartTime:0,
-  levelSecrets:[], _w4ToastShown:false,
-  /* WS-W5: same per-level state serves World 5 (levelFish etc. are
-     shared); _w5ToastShown is the L1 teach, _gustToastFor the level id
-     of the last first-gust reminder toast. */
-  _w5ToastShown:false, _gustToastFor:null,
-  /* WS-W6: same per-level state serves World 6; _w6ToastShown is the
-     L1 rune teach. */
-  _w6ToastShown:false
+  levelSecrets:[], teachShown:{},
+  _gustToastFor:null
 };
 var keys={forward:false,back:false,left:false,right:false};
 /* M4 Step 2: one InputState (src/input.js, inlined verbatim just above
@@ -1935,179 +2221,149 @@ var elFish=document.getElementById('fishCount'), elHearts=document.getElementByI
 var lastTimerText=null;
 function setTimerText(s){ if(s!==lastTimerText){ lastTimerText=s; elTimer.textContent=s; } }
 function toast(msg,ms){ toastEl.textContent=msg; toastEl.style.opacity=1; clearTimeout(toastTimer); toastTimer=setTimeout(function(){toastEl.style.opacity=0;},ms||2200); }
-/* PP-11: how many fish count toward the CURRENT objective, and what the
-   target is. Adventure counts the whole run against 20; a world
-   challenge counts only that world's fish against 8. */
-function objectiveFish(){ if(G.mode==='world'&&(G.world===4||G.world===5||G.world===6))return G.levelFish[G.levelId]||0; return G.mode==='world'?G.zoneFish[G.world-1]:G.fish; }
-function objectiveTarget(){ if(G.mode==='world'&&G.world===4){ var lv=w4LevelById(G.levelId); return lv?lv.fishRequired:7; } if(G.mode==='world'&&G.world===5){ var lv5=w5LevelById(G.levelId); return lv5?lv5.fishRequired:7; } if(G.mode==='world'&&G.world===6){ var lv6=w6LevelById(G.levelId); return lv6?lv6.fishRequired:6; } return G.mode==='world'?8:20; }
-/* WS-W4: World 4 level helpers. LEVELS_W4 are the raw JSON objects; the
-   normalized copies (theme defaults filled) live on BUILT_LEVELS_W4. */
+/* PP-11/PP-53/PP-55: how many fish count toward the CURRENT objective,
+   and what the target is. The objective is always the current level:
+   its fish collected this run against its fishRequired — in adventure
+   mode (the level being played) and in world mode (that world's level).
+   Worlds 1-3 keep the legacy zoneFish count for their single level,
+   which is the same number (levelFish and zoneFish agree there). */
+function objectiveFish(){
+  if(G.mode==='world'&&(G.world===1||G.world===2||G.world===3))return G.zoneFish[G.world-1];
+  return G.levelFish[G.levelId]||0;
+}
+function objectiveTarget(){
+  var lv=levelById(G.levelId);
+  return lv?lv.fishRequired:(G.mode==='world'?8:20);
+}
+/* M2/m2f: the objective line names the next goal — the level's goal is
+   a checkpoint in Worlds 1-2 (CP1/CP2 are the goals there), the flag in
+   World 3, and a plain goal island anywhere else. */
+function goalName(level){
+  if(!level)return 'the goal';
+  /* Worlds 1-2: the level's single checkpoint IS its end marker — the
+     goal field and the checkpoint sit a few units apart on the same
+     end island (goal (3.8,-29) vs CP1 (0,-32)), so match by level,
+     not by position. Worlds 4+ have two checkpoints per level and
+     their goals are plain goal islands. */
+  var cps=checkpoints.filter(function(c){ return c.levelId===level.id; });
+  if(cps.length===1)return 'Checkpoint '+cps[0].id;
+  if(level.id==='world3-level1')return 'the flag';
+  return 'the goal';
+}
+/* PP-55: the generic progression runtime — one lookup, one medal rule,
+   one theme rule, one level-completion function for every world. The
+   per-world copies are gone. */
 function levelById(id){
-  var all=LEVELS.concat(LEVELS_W4,LEVELS_W5,LEVELS_W6);
-  for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];
+  for(var i=0;i<ALL_LEVELS.length;i++)if(ALL_LEVELS[i].id===id)return ALL_LEVELS[i];
   return null;
 }
-function w4LevelById(id){
-  for(var i=0;i<LEVELS_W4.length;i++)if(LEVELS_W4[i].id===id)return LEVELS_W4[i];
-  return null;
+/* PP-55: level navigation from the level data (prev/next fields), not
+   array-index arithmetic in callers. next/prev stay within the world
+   (null at the world's ends); the campaign successor across worlds is
+   the manifest-order index, used by completeLevel(). */
+function worldOfLevel(id){ var lv=levelById(id); return lv?lv.world:null; }
+function nextLevel(id){ var lv=levelById(id); return lv&&lv.next?levelById(lv.next):null; }
+function prevLevel(id){ var lv=levelById(id); return lv&&lv.prev?levelById(lv.prev):null; }
+function isFinalLevel(id){ return nextLevel(id)===null; }
+/* PP-55: the theme is data — the sunset defaults plus the level's own
+   theme object (W4/W5/W6 levels carry their five render keys there).
+   A level with no theme is the sunset theme. */
+function themeFor(level){
+  return Object.assign({},SUNSET_THEME,level?level.theme||{}:{});
 }
-/* WS-W5: World 5 level helpers — the same shape as World 4's. */
-function w5LevelById(id){
-  for(var i=0;i<LEVELS_W5.length;i++)if(LEVELS_W5[i].id===id)return LEVELS_W5[i];
-  return null;
-}
-function w5Theme(level){
-  /* The blizzard theme: the level palette + a bright sun, raised ambient
-     and a cool fill so the white-out reads as open sky, not a cave. */
-  var t=Object.assign({},level.theme||{});
-  t.sunIntensity=1.6; t.hemiIntensity=1.0; t.fillIntensity=0.6;
-  t.sea=0x5a7086; t.seaGlow=0.08;
-  return t;
-}
-function w5Medal(level,fish,time){
-  /* GDD §6, same rule as w4Medal: gold needs all fish AND the gold par. */
-  if(fish>=level.fish.length&&time<=level.par.goldTime)return 'gold';
-  if(fish>=level.fish.length-1&&time<=level.par.silverTime)return 'silver';
+/* PP-55: the medal rule, identical everywhere (GDD §6): gold needs all
+   fish AND the gold par; silver needs all-but-one AND the silver par.
+   A level with no par (Worlds 1-3) uses the 120/180 defaults — the
+   same numbers normalizeLevel() fills in. */
+function medalFor(level,fish,time){
+  var par=level.par||{goldTime:120,silverTime:180};
+  if(fish>=level.fish.length&&time<=par.goldTime)return 'gold';
+  if(fish>=level.fish.length-1&&time<=par.silverTime)return 'silver';
   return 'bronze';
 }
-function w4Theme(level){
-  /* The cavern theme: the level palette + a dimmed sun, raised ambient
-     and a cool fill so the cavern reads as enclosed, not open sky. */
-  var t=Object.assign({},level.theme||{});
-  t.sunIntensity=1.1; t.hemiIntensity=1.0; t.fillIntensity=0.8;
-  t.sea=0x0d2733; t.seaGlow=0.05;
-  return t;
+/* PP-55: show a level's teach copy once (from the level JSON, not a
+   per-world constant). Called on entering a level (world start,
+   chaining into the next level) and on crossing its teach.atZ in
+   adventure mode. */
+function maybeShowTeach(level){
+  if(!level||!level.teach||!level.teach.title||!level.teach.body)return;
+  if(G.teachShown[level.id])return;
+  G.teachShown[level.id]=true;
+  showTeach(level.teach.title,level.teach.body,0);
 }
-function w4Medal(level,fish,time){
-  if(fish>=level.fish.length&&time<=level.par.goldTime)return 'gold';
-  if(fish>=level.fish.length-1&&time<=level.par.silverTime)return 'silver';
-  return 'bronze';
+/* PP-63: is this built entity live right now? In adventure mode the
+   whole campaign is live (the course is continuous by design). In
+   world mode only the current world's entities are live — an enemy,
+   hazard or fish from another level never patrols, hurts or gets
+   collected during this world's challenge, however close its position
+   is to the entry pad. An entity with no attributable world (built
+   outside the loader) is treated as live, never silently gated off. */
+function entityLive(e){
+  if(G.mode!=='world')return true;
+  var w=(e.world!==undefined)?e.world:(e.levelId?((levelById(e.levelId)||{}).world):undefined);
+  return w===undefined||w===G.world;
 }
-/* WS-W4: complete the current World 4 level (goal reached with
+/* PP-53/PP-55: complete the current level (goal reached with
    fishRequired collected). Records the per-level run (best fish / time /
    medal / secrets persist via SaveStore.recordLevelRun — practice runs
-   never overwrite a valid best), then chains to the next level's spawn
-   (the entry pad IS the goal platform just stood on) or wins the world
-   on the final level. Called from step(), every step, while playing —
-   so arriving short of fish, collecting the rest and coming back still
-   completes the level. */
-function completeW4Level(){
-  var level=w4LevelById(G.levelId);
+   never overwrite a valid best), then chains to the next level in
+   manifest order or wins on the final level. In world mode the spawn
+   moves to the next level's spawn (the entry pad IS the goal platform
+   just stood on); in adventure mode the spawn stays where the
+   checkpoints put it. Completing a world's final level unlocks the
+   next world in level select. Called from step(), every step, while
+   playing — so arriving short of fish, collecting the rest and coming
+   back still completes the level. */
+function completeLevel(){
+  var level=levelById(G.levelId);
   if(!level||G.levelsDone[level.id])return;
   var fish=G.levelFish[level.id]||0;
   var time=G.time-G.levelStartTime;
   var secrets=(level.secrets||[]).filter(function(s){ return G.levelSecrets.indexOf(s.id)>=0; }).map(function(s){ return s.id; });
-  var medal=w4Medal(level,fish,time);
+  var medal=medalFor(level,fish,time);
   saveStore.recordLevelRun(saveData,level.id,{fish:fish,time:time,medal:medal,secretsFound:secrets,completed:true,valid:!G.runInvalid});
   persist();
   G.levelsDone[level.id]=true;
-  var idx=LEVELS_W4.indexOf(level);
-  if(idx<0||idx>=LEVELS_W4.length-1){ winWorld(); return; }
-  var next=LEVELS_W4[idx+1];
+  var idx=ALL_LEVELS.indexOf(level);
+  var next=(idx>=0&&idx<ALL_LEVELS.length-1)?ALL_LEVELS[idx+1]:null;
+  /* The campaign's final level wins the campaign in adventure mode
+     and the world in world mode. A world's final level ALSO wins the
+     world in world mode — a world run never advances into the next
+     world (the old per-world completers called winWorld() here). */
+  if(!next){ if(G.mode==='adventure')winGame(); else winWorld(); return; }
+  if(G.mode==='world'&&isFinalLevel(level.id)){ winWorld(); return; }
   G.levelId=next.id; G.levelStartTime=G.time;
-  G.spawn.set(next.spawn.x,next.spawn.y,next.spawn.z);
+  if(G.mode==='world')G.spawn.set(next.spawn.x,next.spawn.y,next.spawn.z);
+  if(next.world>level.world&&saveData.unlockedWorld<next.world){ saveData.unlockedWorld=next.world; renderLevelSelect(); }
+  if(G.level<next.world)G.level=next.world;
   toast('✅ '+level.name+' complete! '+medal.toUpperCase()+' medal — '+fish+'/'+level.fish.length+' fish in '+fmtTime1(time),3000);
-  if(next.id==='world4-level2')showTeach(TEACH_W4_L2_TITLE,TEACH_W4_L2_BODY,0);
-  updateHUD();
-}
-/* WS-W5: complete the current World 5 level — the same shape as
-   completeW4Level (record, then chain to the next level's spawn or win
-   the world on the final level). */
-function completeW5Level(){
-  var level=w5LevelById(G.levelId);
-  if(!level||G.levelsDone[level.id])return;
-  var fish=G.levelFish[level.id]||0;
-  var time=G.time-G.levelStartTime;
-  var secrets=(level.secrets||[]).filter(function(s){ return G.levelSecrets.indexOf(s.id)>=0; }).map(function(s){ return s.id; });
-  var medal=w5Medal(level,fish,time);
-  saveStore.recordLevelRun(saveData,level.id,{fish:fish,time:time,medal:medal,secretsFound:secrets,completed:true,valid:!G.runInvalid});
-  persist();
-  G.levelsDone[level.id]=true;
-  var idx=LEVELS_W5.indexOf(level);
-  if(idx<0||idx>=LEVELS_W5.length-1){ winWorld(); return; }
-  var next=LEVELS_W5[idx+1];
-  G.levelId=next.id; G.levelStartTime=G.time;
-  G.spawn.set(next.spawn.x,next.spawn.y,next.spawn.z);
-  toast('✅ '+level.name+' complete! '+medal.toUpperCase()+' medal — '+fish+'/'+level.fish.length+' fish in '+fmtTime1(time),3000);
-  if(next.id==='world5-level2-shelter-run')showTeach(TEACH_W5_L2_TITLE,TEACH_W5_L2_BODY,0);
-  updateHUD();
-}
-/* WS-W6: World 6 level helpers — the same shape as World 4's/5's. */
-function w6LevelById(id){
-  for(var i=0;i<LEVELS_W6.length;i++)if(LEVELS_W6[i].id===id)return LEVELS_W6[i];
-  return null;
-}
-function w6Theme(level){
-  /* The aurora theme: the level palette + a dimmed violet sun, raised
-     ambient and a cool fill so the night isles read as night, not a
-     cave — the aurora bands (auroraGroup) carry the light. */
-  var t=Object.assign({},level.theme||{});
-  t.sunIntensity=0.9; t.hemiIntensity=1.0; t.fillIntensity=0.7;
-  t.sea=0x0c1226; t.seaGlow=0.10;
-  return t;
-}
-function w6Medal(level,fish,time){
-  /* GDD §6, same rule as w4Medal/w5Medal: gold needs all fish AND the gold par. */
-  if(fish>=level.fish.length&&time<=level.par.goldTime)return 'gold';
-  if(fish>=level.fish.length-1&&time<=level.par.silverTime)return 'silver';
-  return 'bronze';
-}
-/* WS-W6: complete the current World 6 level — the same shape as
-   completeW4Level/completeW5Level (record, then chain to the next
-   level's spawn or win the world on the final level). */
-function completeW6Level(){
-  var level=w6LevelById(G.levelId);
-  if(!level||G.levelsDone[level.id])return;
-  var fish=G.levelFish[level.id]||0;
-  var time=G.time-G.levelStartTime;
-  var secrets=(level.secrets||[]).filter(function(s){ return G.levelSecrets.indexOf(s.id)>=0; }).map(function(s){ return s.id; });
-  var medal=w6Medal(level,fish,time);
-  saveStore.recordLevelRun(saveData,level.id,{fish:fish,time:time,medal:medal,secretsFound:secrets,completed:true,valid:!G.runInvalid});
-  persist();
-  G.levelsDone[level.id]=true;
-  var idx=LEVELS_W6.indexOf(level);
-  if(idx<0||idx>=LEVELS_W6.length-1){ winWorld(); return; }
-  var next=LEVELS_W6[idx+1];
-  G.levelId=next.id; G.levelStartTime=G.time;
-  G.spawn.set(next.spawn.x,next.spawn.y,next.spawn.z);
-  toast('✅ '+level.name+' complete! '+medal.toUpperCase()+' medal — '+fish+'/'+level.fish.length+' fish in '+fmtTime1(time),3000);
-  if(next.id==='world6-level2-rune-garden')showTeach(TEACH_W6_L2_TITLE,TEACH_W6_L2_BODY,0);
+  maybeShowTeach(next);
   updateHUD();
 }
 function updateHUD(){
   elFish.textContent=objectiveFish();
   elHearts.textContent='♥'.repeat(Math.max(0,G.hearts))+'♡'.repeat(Math.max(0,3-G.hearts));
   setTimerText(fmtTime(G.time));
-  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns','Blizzard Ridge','Aurora Isles'];
-  elLevel.innerHTML='LEVEL '+G.level+'<br><span style="font-size:11px;color:#d6f3ff">'+names[G.level]+'</span>';
-  /* PP-24: clamp the objective bar — 24 fish against a 20 target is
-     120% unclamped, a bar overflowing its track. The collection bar
-     (winCollBar) is already capped by collPct()'s Math.min(24,…). */
+  elLevel.innerHTML='LEVEL '+G.level+'<br><span style="font-size:11px;color:#d6f3ff">'+worldName(G.level)+'</span>';
+  /* PP-24: clamp the objective bar — the collection bar
+     (winCollBar) is already capped by collPct(). */
   var bar=document.getElementById('fishBar'); if(bar)bar.style.width=Math.min(100,objectiveFish()/objectiveTarget()*100)+'%';
-  var ft=document.getElementById('fishTarget'); if(ft)ft.textContent=G.mode==='world'?(' / '+objectiveTarget()+' in this '+(G.world===4||G.world===5||G.world===6?'level':'world')):' / 20 required';
+  var ft=document.getElementById('fishTarget'); if(ft)ft.textContent=G.mode==='world'?(' / '+objectiveTarget()+' in this '+(worldLevels(G.world).length>1?'level':'world')):' / '+objectiveTarget()+' required';
   /* M2: the objective line names the current world, its next goal and
      the fish count, so the player always knows what to do next. */
   var obj=document.getElementById('objective');
   if(obj){
     if(G.mode==='world'){
-      if(G.world===4||G.world===5||G.world===6){
-        /* WS-W4/WS-W5/WS-W6: the objective is the CURRENT level's fishRequired +
-           its goal (the level name changes as the chain advances). */
-        var wLv=G.world===4?w4LevelById(G.levelId):G.world===5?w5LevelById(G.levelId):w6LevelById(G.levelId);
-        var lvName=wLv?wLv.name:(G.world===4?'Crystal Caverns':G.world===5?'Blizzard Ridge':'Aurora Isles');
-        var req=objectiveTarget();
-        if(objectiveFish()>=req)obj.textContent='World '+G.world+' — '+lvName+': all '+req+' fish! Now reach the goal! 🏁';
-        else obj.textContent='World '+G.world+' — '+lvName+': collect '+req+' fish, then reach the goal · 🐟 '+objectiveFish()+'/'+req;
-      }else{
-        var endName=G.world<3?('Checkpoint '+G.world):'the flag';
-        if(objectiveFish()>=8)obj.textContent='World '+G.world+' challenge — all 8 fish! Now reach '+endName+'! 🏁';
-        else obj.textContent='World '+G.world+' challenge — '+names[G.world]+': collect 8 fish, then reach '+endName+' · 🐟 '+objectiveFish()+'/8';
-      }
+      var wLv=levelById(G.levelId);
+      var lvName=wLv?wLv.name:worldName(G.world);
+      var req=objectiveTarget();
+      if(objectiveFish()>=req)obj.textContent='World '+G.world+' — '+lvName+': all '+req+' fish! Now reach the goal! 🏁';
+      else obj.textContent='World '+G.world+' — '+lvName+': collect '+req+' fish, then reach the goal · 🐟 '+objectiveFish()+'/'+req;
     }
-    else if(G.fish>=20)obj.textContent='All 20 fish! Now reach the flag! 🏁';
-    else obj.textContent='World '+G.level+' — '+names[G.level]+': '+(G.level<3?'reach Checkpoint '+G.level:'reach the flag')+' · 🐟 '+G.fish+'/20';
+    else if(objectiveFish()>=objectiveTarget())obj.textContent='World '+G.level+' — '+worldName(G.level)+': all '+objectiveTarget()+' fish! Now reach '+goalName(levelById(G.levelId))+'! 🏁';
+    else obj.textContent='World '+G.level+' — '+worldName(G.level)+': collect '+objectiveTarget()+' fish, then reach '+goalName(levelById(G.levelId))+' · 🐟 '+objectiveFish()+'/'+objectiveTarget();
   }
-  var hc=document.getElementById('hudColl'); if(hc)hc.textContent='Collection '+totalBest()+'/24 · '+collPct()+'%';
+  var hc=document.getElementById('hudColl'); if(hc)hc.textContent='Collection '+totalBest()+'/'+totalFish()+' · '+collPct()+'%';
 }
 
 /* ============ PERSISTENT SAVE: COLLECTION + ACHIEVEMENTS (localStorage) ============ */
@@ -2180,6 +2436,59 @@ var CORRUPT_KEY = SAVE_KEY + '.corrupt';
 var MAX_LEVELS = 8 * 4; // 8 worlds x up to 4 levels; generous upper bound
 var COSMETIC_SLOTS = ['scarf', 'hat', 'trail'];
 
+/* PP-52: the campaign index — { levelIds: [id...], worldFish: {w: total} }
+ * — is how sanitize()/migrate() validate W4+ records against level
+ * data instead of a hardcoded table. The game passes its live index
+ * (built from ALL_LEVELS) as the second SaveStore constructor arg.
+ * When no index is passed, Node builds one lazily from the level
+ * files (guarded: the inlined browser copy has no require/__dirname
+ * and falls back to generic validation only). A failed read returns
+ * null — validation degrades to the W1-3-only rules, never throws. */
+function loadCampaignIndex() {
+  try {
+    if (typeof require === 'undefined' || typeof __dirname === 'undefined') return null;
+    var fs = require('fs');
+    var path = require('path');
+    var manifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'levels', 'manifest.json'), 'utf8'));
+    var levelIds = [];
+    var worldFish = {};
+    manifest.worlds.forEach(function (w) {
+      var total = 0;
+      w.levels.forEach(function (file) {
+        var lv = JSON.parse(fs.readFileSync(path.join(__dirname, 'levels', file), 'utf8'));
+        levelIds.push(lv.id);
+        total += (lv.fish || []).length;
+      });
+      worldFish[w.id] = total;
+    });
+    return { levelIds: levelIds, worldFish: worldFish };
+  } catch (e) { return null; }
+}
+var _defaultCampaignIndex = null;
+var _defaultIndexTried = false;
+function defaultCampaignIndex() {
+  if (!_defaultIndexTried) { _defaultIndexTried = true; _defaultCampaignIndex = loadCampaignIndex(); }
+  return _defaultCampaignIndex;
+}
+
+/* PP-61: a previous primary only qualifies as the "last known good"
+ * backup when it is a v3-shaped save — a non-array object with a
+ * numeric schemaVersion in [1, SCHEMA_VERSION] and sane core fields.
+ * A parseable array, a malformed object ({"nonsense":true}) and a
+ * future-schema primary all fail: the good backup is left untouched.
+ * (A schemaVersion-less genuine v1 save therefore is not backed up —
+ * acceptable: the migrated v3 save becomes the new primary.) */
+function isBackupCandidate(parsed) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+  if (typeof parsed.schemaVersion !== 'number' || !isFinite(parsed.schemaVersion) ||
+      parsed.schemaVersion < 1 || parsed.schemaVersion > SCHEMA_VERSION) return false;
+  if (!Array.isArray(parsed.bestZone) || parsed.bestZone.length !== 3 ||
+      parsed.bestZone.some(function (v) { return typeof v !== 'number' || !isFinite(v); })) return false;
+  if (typeof parsed.lifetimeFish !== 'number' || !isFinite(parsed.lifetimeFish) || parsed.lifetimeFish < 0) return false;
+  if (typeof parsed.wins !== 'number' || !isFinite(parsed.wins) || parsed.wins < 0) return false;
+  return true;
+}
+
 function clampInt(v, lo, hi, fallback) {
   v = Math.floor(Number(v));
   if (!isFinite(v)) return fallback;
@@ -2241,8 +2550,11 @@ function defaultLevelRecord() {
   return { bestFish: 0, bestTime: 0, medal: 'none', secretsFound: [], completed: false };
 }
 
-/** Validate + clamp a parsed save object in place. Returns list of fixes applied. */
-function sanitize(data) {
+/** Validate + clamp a parsed save object in place. Returns list of fixes applied.
+ * campaignIndex (optional) is { levelIds, worldFish } — see loadCampaignIndex;
+ * without it, W4+ validation falls back to the generic rules. */
+function sanitize(data, campaignIndex) {
+  var idx = campaignIndex || defaultCampaignIndex();
   var fixes = [];
   if (!Array.isArray(data.bestZone)) { data.bestZone = [0, 0, 0]; fixes.push('bestZone reset'); }
   for (var i = 0; i < 3; i++) {
@@ -2257,19 +2569,34 @@ function sanitize(data) {
   if (!data.ach || typeof data.ach !== 'object' || Array.isArray(data.ach)) { data.ach = {}; fixes.push('ach reset'); }
   else Object.keys(data.ach).forEach(function (k) { if (data.ach[k] !== true) delete data.ach[k]; });
   data.unlockedWorld = clampInt(data.unlockedWorld, 1, 8, 1);
-  // PP-11: per-world challenge records — null or {time >= 0, fish 0..8};
-  // anything else is ignored (reset to null) rather than trusted.
+  // PP-11/PP-52: per-world challenge records — null or {time >= 0,
+  // fish 0..(that world's fish total)}; anything else is reset to
+  // null rather than trusted. The cap comes from level data (8/8/8/
+  // 25/26/24 today), never a hardcoded table; a world with no levels
+  // yet (7-8) cannot hold a record, so its entry is reset to null.
   if (!data.worldBest || typeof data.worldBest !== 'object' || Array.isArray(data.worldBest)) {
     data.worldBest = { 1: null, 2: null, 3: null };
   } else {
-    for (var w = 1; w <= 3; w++) {
+    for (var w = 1; w <= 8; w++) {
       var wb = data.worldBest[w];
-      if (wb && typeof wb === 'object' && typeof wb.time === 'number' && isFinite(wb.time) && wb.time >= 0 &&
-          typeof wb.fish === 'number' && isFinite(wb.fish)) {
-        data.worldBest[w] = { time: wb.time, fish: Math.max(0, Math.min(8, Math.floor(wb.fish))) };
-      } else if (wb !== null && wb !== undefined) {
-        data.worldBest[w] = null; fixes.push('worldBest[' + w + '] reset');
+      if (wb === null || wb === undefined) continue;
+      // Without an index the world may or may not exist yet (the
+      // inlined browser copy before the game passes its live index) —
+      // validate the SHAPE only and keep the record; a known-absent
+      // world (index present, world not in it) is reset to null.
+      var cap = idx ? idx.worldFish[w] : (w <= 3 ? 8 : Infinity);
+      if (cap === undefined) {
+        data.worldBest[w] = null; fixes.push('worldBest[' + w + '] reset (no such world yet)');
+        continue;
       }
+      if (!wb || typeof wb !== 'object' || typeof wb.time !== 'number' || !isFinite(wb.time) || wb.time < 0 ||
+          typeof wb.fish !== 'number' || !isFinite(wb.fish)) {
+        data.worldBest[w] = null; fixes.push('worldBest[' + w + '] reset');
+        continue;
+      }
+      var clamped = Math.max(0, Math.min(cap, Math.floor(wb.fish)));
+      if (clamped !== wb.fish) fixes.push('worldBest[' + w + '] fish clamped');
+      data.worldBest[w] = { time: wb.time, fish: clamped };
     }
   }
   if (!data.settings || typeof data.settings !== 'object') {
@@ -2294,7 +2621,19 @@ function sanitize(data) {
     }
   }
   if (!data.levels || typeof data.levels !== 'object' || Array.isArray(data.levels)) data.levels = {};
-  Object.keys(data.levels).slice(0, MAX_LEVELS).forEach(function (id) {
+  // PP-52: per-level records are validated generically AND against the
+  // campaign index — a record under a level id that does not exist is
+  // an orphan (the PP-44 class) and is DELETED, not left unvalidated.
+  // (The old code's .slice(0, MAX_LEVELS) also left every key past the
+  // 32nd untouched; the loop below covers all keys.) Without an index
+  // (browser copy with no game-passed index) only the generic checks
+  // run — the game always passes its live index, so orphans are
+  // dropped in practice.
+  Object.keys(data.levels).forEach(function (id) {
+    if (idx && idx.levelIds.indexOf(id) < 0) {
+      delete data.levels[id]; fixes.push('orphan level record ' + id + ' dropped');
+      return;
+    }
     var r = data.levels[id] || {};
     var rec = defaultLevelRecord();
     rec.bestFish = clampInt(r.bestFish, 0, 99, 0);
@@ -2322,7 +2661,8 @@ function sanitize(data) {
 }
 
 /** Migrate a v1/v2 parsed save to v3. Returns the migrated object. */
-function migrate(parsed) {
+function migrate(parsed, campaignIndex) {
+  var idx = campaignIndex || defaultCampaignIndex();
   var data = defaultSave();
   if (Array.isArray(parsed.bestZone)) {
     for (var i = 0; i < 3; i++) data.bestZone[i] = clampInt(parsed.bestZone[i], 0, 8, 0);
@@ -2334,14 +2674,22 @@ function migrate(parsed) {
   if (parsed.ach && typeof parsed.ach === 'object') {
     Object.keys(parsed.ach).forEach(function (k) { if (parsed.ach[k] === true) data.ach[k] = true; });
   }
-  // PP-11: per-world challenge records are a v2 field — carry them over
-  // (a null or malformed entry is left null; sanitize() re-checks).
+  // PP-11/PP-52: per-world challenge records are a v2 field — carry
+  // them over for worlds 1..8 (a null or malformed entry is left null;
+  // sanitize() re-checks). The fish cap is per-world from level data —
+  // clamping a W4 record to 8 would corrupt a legitimate 25-fish best.
   if (parsed.worldBest && typeof parsed.worldBest === 'object') {
-    for (var w = 1; w <= 3; w++) {
+    for (var w = 1; w <= 8; w++) {
       var wb = parsed.worldBest[w];
+      // Without an index, keep well-shaped records for worlds 4+ too
+      // (the inlined copy before the game passes its live index) —
+      // only a known-absent world (index present, world not in it)
+      // is dropped; sanitize() re-checks the rest.
+      var cap = idx ? idx.worldFish[w] : (w <= 3 ? 8 : Infinity);
+      if (cap === undefined) continue;
       if (wb && typeof wb === 'object' && typeof wb.time === 'number' && isFinite(wb.time) && wb.time >= 0 &&
           typeof wb.fish === 'number' && isFinite(wb.fish)) {
-        data.worldBest[w] = { time: wb.time, fish: Math.max(0, Math.min(8, Math.floor(wb.fish))) };
+        data.worldBest[w] = { time: wb.time, fish: Math.max(0, Math.min(cap, Math.floor(wb.fish))) };
       }
     }
   }
@@ -2368,16 +2716,19 @@ function migrate(parsed) {
       data.levels[worldFinalLevel[zi + 1]] = rec;
     }
   });
-  sanitize(data);
+  sanitize(data, idx);
   data.schemaVersion = SCHEMA_VERSION;
   return data;
 }
 
-function SaveStore(storage) {
+function SaveStore(storage, campaignIndex) {
   if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function') {
     throw new Error('SaveStore needs a storage with getItem/setItem (localStorage-compatible)');
   }
   this.storage = storage;
+  // PP-52: the campaign index the game passes (built from ALL_LEVELS);
+  // when omitted, sanitize()/migrate() fall back to the Node default.
+  this.campaignIndex = campaignIndex || null;
   this.saveError = false;
 }
 
@@ -2406,10 +2757,10 @@ SaveStore.prototype.load = function () {
     return { status: 'future', data: null, fixes: [], futureVersion: parsed.schemaVersion };
   }
   if (version < SCHEMA_VERSION) {
-    var migrated = migrate(parsed);
+    var migrated = migrate(parsed, this.campaignIndex);
     return { status: 'migrated', data: migrated, fixes: ['migrated v' + version + ' -> v' + SCHEMA_VERSION] };
   }
-  var fixes = sanitize(parsed);
+  var fixes = sanitize(parsed, this.campaignIndex);
   parsed.schemaVersion = SCHEMA_VERSION;
   return { status: 'ok', data: parsed, fixes: fixes };
 };
@@ -2427,8 +2778,8 @@ SaveStore.prototype._recover = function (badRaw) {
         var version = parsed.schemaVersion;
         if (typeof version !== 'number' || !isFinite(version)) version = 1;
         if (version <= SCHEMA_VERSION) {
-          var data = version < SCHEMA_VERSION ? migrate(parsed) : parsed;
-          if (version === SCHEMA_VERSION) sanitize(data);
+          var data = version < SCHEMA_VERSION ? migrate(parsed, this.campaignIndex) : parsed;
+          if (version === SCHEMA_VERSION) sanitize(data, this.campaignIndex);
           return { status: 'recovered', data: data, fixes: ['primary corrupt, restored backup'] };
         }
       }
@@ -2448,22 +2799,23 @@ SaveStore.prototype.save = function (data) {
   try {
     var copy = JSON.parse(JSON.stringify(data));
     copy.schemaVersion = SCHEMA_VERSION;
-    sanitize(copy);
+    sanitize(copy, this.campaignIndex);
     var previous = null;
     try { previous = this.storage.getItem(SAVE_KEY); } catch (e) { /* no previous */ }
     var text = JSON.stringify(copy);
     if (previous) {
-      /* PP-23: only back up a previous primary that actually parses, so
-         a corrupt primary never clobbers the good backup (the game
-         parse-checked here before the migration; the module must too —
-         after a recovery the primary is corrupt and the backup is the
-         only good copy). */
+      /* PP-61: only back up a previous primary that validates as a
+         v3-shaped save (isBackupCandidate). A parseable array, a
+         malformed object, or a future-schema primary must NOT replace
+         the last known good backup — the recovery side refuses those
+         shapes, so the save side must never install one. When the
+         previous primary fails the check the good backup is left
+         untouched and the new primary still writes. */
       try {
-        var prevParsed = JSON.parse(previous);
-        if (prevParsed && typeof prevParsed === 'object') {
+        if (isBackupCandidate(JSON.parse(previous))) {
           try { this.storage.setItem(BACKUP_KEY, previous); } catch (e) { /* backup best-effort */ }
         }
-      } catch (e) { /* corrupt previous: leave the backup alone */ }
+      } catch (e) { /* unparseable previous: leave the backup alone */ }
     }
     this.storage.setItem(SAVE_KEY, text);
     this.saveError = false;
@@ -2474,18 +2826,24 @@ SaveStore.prototype.save = function (data) {
   }
 };
 
-/** Record a finished level run. Practice/invalid runs never overwrite a valid best. */
+/** Record a finished level run. Practice/invalid runs never overwrite a valid best.
+ * PP-50: bestFish, medal and secretsFound are competitive records like
+ * bestTime — an invalid run (stalled clock, pause abuse, practice)
+ * improves none of them. `completed` stays ungated: the level WAS
+ * genuinely completed, only the competitive records are protected. */
 SaveStore.prototype.recordLevelRun = function (data, levelId, run) {
   // run: { fish, time, medal, secretsFound, completed, valid }
   if (!data.levels[levelId]) data.levels[levelId] = defaultLevelRecord();
   var rec = data.levels[levelId];
-  if (run.fish > rec.bestFish) rec.bestFish = run.fish;
   if (run.completed) rec.completed = true;
-  var rank = { none: 0, bronze: 1, silver: 2, gold: 3 };
-  if ((rank[run.medal] || 0) > (rank[rec.medal] || 0)) rec.medal = run.medal;
-  (run.secretsFound || []).forEach(function (s) {
-    if (rec.secretsFound.indexOf(s) < 0) rec.secretsFound.push(s);
-  });
+  if (run.valid) {
+    if (run.fish > rec.bestFish) rec.bestFish = run.fish;
+    var rank = { none: 0, bronze: 1, silver: 2, gold: 3 };
+    if ((rank[run.medal] || 0) > (rank[rec.medal] || 0)) rec.medal = run.medal;
+    (run.secretsFound || []).forEach(function (s) {
+      if (rec.secretsFound.indexOf(s) < 0) rec.secretsFound.push(s);
+    });
+  }
   if (run.valid && run.time > 0 && (rec.bestTime === 0 || run.time < rec.bestTime)) {
     rec.bestTime = run.time;
     data.bestRuns[levelId] = { time: run.time, valid: true, fish: run.fish };
@@ -2499,14 +2857,16 @@ if (typeof module !== 'undefined' && module.exports) {
     BACKUP_KEY: BACKUP_KEY, CORRUPT_KEY: CORRUPT_KEY,
     defaultSave: defaultSave, defaultSettings: defaultSettings,
     defaultLevelRecord: defaultLevelRecord, migrate: migrate, sanitize: sanitize,
-    isValidKeyCode: isValidKeyCode, sanitizeBindings: sanitizeBindings
+    isBackupCandidate: isBackupCandidate, isValidKeyCode: isValidKeyCode, sanitizeBindings: sanitizeBindings
   };
 }
 /* ==== END src/saveStore.js ==== */
 /* The one SaveStore for the game. localStorage here is window.localStorage
    (browser) or the Electron userData-backed storage; the harness injects
-   its stub, so load/save failures are testable without a browser. */
-var saveStore=new SaveStore(localStorage);
+   its stub, so load/save failures are testable without a browser. The
+   store validates against the live campaign index (PP-52), so W4+
+   records are checked against level data, not a hardcoded table. */
+var saveStore=new SaveStore(localStorage,campaignIndex());
 var saveData=defaultSave();
 function escHtml(s){
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -2557,15 +2917,40 @@ function persist(){
     try{ errBox.style.display='block'; errBox.textContent='Could not save progress. Check storage space / permissions — progress is kept in memory for this session.'; }catch(e){}
   }
 }
-function totalBest(){ return Math.min(24,(saveData.bestZone[0]||0)+(saveData.bestZone[1]||0)+(saveData.bestZone[2]||0)); }
-function collPct(){ return Math.round(totalBest()/24*100); }
+/* PP-47/PP-48/PP-54: collection totals are derived from the level
+   data, never capped at 24. worldBestFish(w) is the best collection
+   for one world: Worlds 1-3 keep the legacy bestZone authority (the
+   per-level record and the live run are folded in by max); Worlds 4+
+   sum the best per level (record bestFish or this run's levelFish,
+   whichever is higher). totalBest() is the sum across the manifest —
+   99 fish across six worlds today — and collPct() is that over
+   totalFish(). */
+function worldBestFish(w){
+  var levels=worldLevels(w);
+  if(w<=3){
+    var rec=levels.length?saveData.levels[levels[0].id]:null;
+    return Math.max(saveData.bestZone[w-1]||0,rec?rec.bestFish||0:0,levels.length?(G.levelFish[levels[0].id]||0):0);
+  }
+  var s=0;
+  levels.forEach(function(lv){
+    var r=saveData.levels[lv.id];
+    s+=Math.max(r?r.bestFish||0:0,G.levelFish[lv.id]||0);
+  });
+  return s;
+}
+function totalBest(){
+  var t=0;
+  CAMPAIGN_MANIFEST.worlds.forEach(function(w){ t+=worldBestFish(w.id); });
+  return t;
+}
+function collPct(){ return Math.round(totalBest()/totalFish()*100); }
 /* Achievement ids mirror the names a Steamworks partner would register 1:1;
    this build is in-game + local save only — no Steamworks SDK is integrated. */
 var ACHIEVEMENTS=[
  {id:'ACH_FIRST_CATCH',icon:'🐟',name:'First Catch',desc:'Collect your first fish.'},
- {id:'ACH_FIRST_WIN',icon:'🏁',name:'Peak Conqueror',desc:'Reach the flag with 20 fish and win for the first time.'},
- {id:'ACH_WORLD_FEAST',icon:'🍽️',name:'Full Belly',desc:'Collect all 8 fish in a single world in one run.'},
- {id:'ACH_COMPLETIONIST',icon:'👑',name:'Every Last Fish',desc:'Collect all 24 fish in a single run.'},
+ {id:'ACH_FIRST_WIN',icon:'🏁',name:'Peak Conqueror',desc:'Complete the whole campaign and win for the first time.'},
+ {id:'ACH_WORLD_FEAST',icon:'🍽️',name:'Full Belly',desc:'Collect all 8 fish in one of Worlds 1–3 in a single run.'},
+ {id:'ACH_COMPLETIONIST',icon:'👑',name:'Every Last Fish',desc:'Collect all 24 fish of Worlds 1–3 in a single run.'},
  {id:'ACH_FULL_HEARTS',icon:'❤️',name:'Healthy Heart',desc:'Win with all 3 hearts left.'},
  {id:'ACH_NO_DAMAGE',icon:'🪶',name:'Flawless Feathers',desc:'Win without taking any damage.'},
  {id:'ACH_FISH_50',icon:'🎣',name:'Fishmonger',desc:'Collect 50 fish in total across all runs.',progress:function(){ return Math.min(50,saveData.lifetimeFish)+'/50 fish'; }},
@@ -2611,61 +2996,27 @@ function unlockAch(id){
 
 /* ============ PANELS (collection + achievements) ============ */
 var panelReturn=null;
+/* PP-55: the collection panel iterates the manifest — one row per
+   world, with per-level best fish / medal / time from the level data
+   and the per-level records. The total is totalBest()/totalFish(). */
 function renderPanels(){
-  var names=['Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns'];
+  var medalIcon={gold:'🥇',silver:'🥈',bronze:'🥉'};
   var html='';
-  for(var i=0;i<3;i++){
-    var b=saveData.bestZone[i]||0;
-    html+='<div class="worldRow"><div class="wrHead"><span>World '+(i+1)+' — '+names[i]+'</span><span>'+b+'/8</span></div><div class="barWrap"><div class="barFill" style="width:'+(b/8*100)+'%"></div></div></div>';
-  }
-  /* WS-W4: World 4 is a world-select challenge, not part of the
-     adventure collection (totalBest()/24 stays the adventure total).
-     Its row shows the best fish across the three cavern levels (25)
-     plus each level's best fish, medal and time from the per-level
-     records — otherwise the collection panel would omit World 4
-     entirely (LEVEL_VALIDATION_PLAN §J, J2). */
-  var w4Ids=['world4-level1','world4-level2','world4-level3'];
-  var w4Names=['Crystal Entry','Shard Descent','Heart of the Crystal'];
-  var w4MedalIcon={gold:'🥇',silver:'🥈',bronze:'🥉'};
-  var w4Best=0, w4Detail='';
-  for(var li=0;li<3;li++){
-    var rec=saveData.levels[w4Ids[li]];
-    var bf=rec?rec.bestFish||0:0; w4Best+=bf;
-    var lvlFish=[8,8,9][li];
-    w4Detail+=(li?', ':'')+w4Names[li]+' '+bf+'/'+lvlFish+
-      (rec&&rec.medal?' '+(w4MedalIcon[rec.medal]||rec.medal):'')+
-      (rec&&rec.bestTime?' · '+fmtTime1(rec.bestTime):'');
-  }
-  html+='<div class="worldRow"><div class="wrHead"><span>World 4 — Crystal Caverns</span><span>'+w4Best+'/25</span></div><div class="barWrap"><div class="barFill" style="width:'+(w4Best/25*100)+'%"></div></div><div style="font-size:12px;color:#cfc4ee;margin-top:2px">'+w4Detail+'</div></div>';
-  /* WS-W5: World 5 row, same shape as World 4 (26 fish across three
-     levels; the adventure totalBest()/24 is untouched). */
-  var w5Ids=['world5-level1-first-gust','world5-level2-shelter-run','world5-level3-whiteout-pass'];
-  var w5Names=['First Gust','Shelter Run','Whiteout Pass'];
-  var w5Best=0, w5Detail='';
-  for(var li=0;li<3;li++){
-    var rec=saveData.levels[w5Ids[li]];
-    var bf=rec?rec.bestFish||0:0; w5Best+=bf;
-    var lvlFish=[8,9,9][li];
-    w5Detail+=(li?', ':'')+w5Names[li]+' '+bf+'/'+lvlFish+
-      (rec&&rec.medal?' '+(w4MedalIcon[rec.medal]||rec.medal):'')+
-      (rec&&rec.bestTime?' · '+fmtTime1(rec.bestTime):'');
-  }
-  html+='<div class="worldRow"><div class="wrHead"><span>World 5 — Blizzard Ridge</span><span>'+w5Best+'/26</span></div><div class="barWrap"><div class="barFill" style="width:'+(w5Best/26*100)+'%"></div></div><div style="font-size:12px;color:#cfc4ee;margin-top:2px">'+w5Detail+'</div></div>';
-  /* WS-W6: World 6 row, same shape as World 4/5 (24 fish across three
-     levels; the adventure totalBest()/24 is untouched). */
-  var w6Ids=['world6-level1-first-light','world6-level2-rune-garden','world6-level3-the-long-night'];
-  var w6Names=['First Light','Rune Garden','The Long Night'];
-  var w6Best=0, w6Detail='';
-  for(var li=0;li<3;li++){
-    var rec=saveData.levels[w6Ids[li]];
-    var bf=rec?rec.bestFish||0:0; w6Best+=bf;
-    var lvlFish=[7,8,9][li];
-    w6Detail+=(li?', ':'')+w6Names[li]+' '+bf+'/'+lvlFish+
-      (rec&&rec.medal?' '+(w4MedalIcon[rec.medal]||rec.medal):'')+
-      (rec&&rec.bestTime?' · '+fmtTime1(rec.bestTime):'');
-  }
-  html+='<div class="worldRow"><div class="wrHead"><span>World 6 — Aurora Isles</span><span>'+w6Best+'/24</span></div><div class="barWrap"><div class="barFill" style="width:'+(w6Best/24*100)+'%"></div></div><div style="font-size:12px;color:#cfc4ee;margin-top:2px">'+w6Detail+'</div></div>';
-  html+='<p style="font-size:16px;text-align:center;margin:12px 0 4px">Total: <b style="color:#ffd166">Fish '+totalBest()+'/24 — '+collPct()+'%</b></p>';
+  CAMPAIGN_MANIFEST.worlds.forEach(function(w){
+    var levels=worldLevels(w.id);
+    var best=worldBestFish(w.id);
+    var total=worldFishTotal(w.id);
+    var detail='';
+    levels.forEach(function(lv,li){
+      var rec=saveData.levels[lv.id];
+      var bf=Math.max(rec?rec.bestFish||0:0,G.levelFish[lv.id]||0);
+      detail+=(li?', ':'')+lv.name+' '+bf+'/'+lv.fish.length+
+        (rec&&rec.medal?' '+(medalIcon[rec.medal]||rec.medal):'')+
+        (rec&&rec.bestTime?' · '+fmtTime1(rec.bestTime):'');
+    });
+    html+='<div class="worldRow"><div class="wrHead"><span>World '+w.id+' — '+w.name+'</span><span>'+best+'/'+total+'</span></div><div class="barWrap"><div class="barFill" style="width:'+(total?best/total*100:0)+'%"></div></div><div style="font-size:12px;color:#cfc4ee;margin-top:2px">'+detail+'</div></div>';
+  });
+  html+='<p style="font-size:16px;text-align:center;margin:12px 0 4px">Total: <b style="color:#ffd166">Fish '+totalBest()+'/'+totalFish()+' — '+collPct()+'%</b></p>';
   html+='<p style="text-align:center;font-size:13px">Best per world is saved on this device. Lifetime fish caught: <b>'+saveData.lifetimeFish+'</b> · Wins: <b>'+saveData.wins+'</b>'+(saveData.bestTime?' · Best win time: <b>'+fmtTime1(saveData.bestTime)+'</b>':'')+'</p>';
   document.getElementById('collBody').innerHTML=html;
   var unlocked=0, ahtml='';
@@ -2699,29 +3050,9 @@ function anyPanelOpen(){
   return !document.getElementById('collectionScreen').classList.contains('hidden')||!document.getElementById('achScreen').classList.contains('hidden')||!document.getElementById('settingsScreen').classList.contains('hidden');
 }
 
-/* W4 teach toasts (WORLD4_MECHANICS §7) — the copy lives here, not in
-   the JSON (schema v1 has no teach field). Shown once, on a safe
-   platform, at the moment the mechanic first appears. */
-var TEACH_W4_L1_TITLE='❄️ NEW WORLD — Crystal Caverns!';
-var TEACH_W4_L1_BODY='The ice here is slippery — you will slide further before you stop, so brake early. Watch for glowing crystal spikes, and do not linger on cracked, collapsing ice — it falls away under your feet! A high ledge nearby hides a bonus fish: only a double jump reaches it.';
-var TEACH_W4_L2_TITLE='⬇️ The Shard Descent';
-var TEACH_W4_L2_BODY='This cavern drops straight down! Drop from ledge to ledge — you cannot climb back up the way you came. The collapsing bridge is the only way down: cross it without stopping, and mind the ledge underneath it.';
-
-/* W5 teach toasts (WORLD5_MECHANICS §7) — the copy lives here, not in
-   the JSON (schema v1 has no teach field). Shown once, on a safe
-   platform, at the moment the mechanic first appears. */
-var TEACH_W5_L1_TITLE='🌬️ NEW WORLD — Blizzard Ridge!';
-var TEACH_W5_L1_BODY='The wind gusts here — watch the windsocks and flags: they fly just before a gust hits, and droop in the lull. A gust pushes you along, so time your jumps for the lull. Shelter alcoves are wind-free — wait out a gust inside one! A secret fish hides behind the windmill on the goal island.';
-/* WS-W6: Aurora Isles teach copy — the rune puzzle has no fail state,
-   so the copy says so: a wrong step simply does not light anything. */
-var TEACH_W6_L1_TITLE='🌌 NEW WORLD — Aurora Isles!';
-var TEACH_W6_L1_BODY='Step on a glowing rune to light the path ahead — in order, when there is more than one. A wrong step lights nothing, so there is nothing to lose: try them all. Wisps drift slowly and are easy to wait out. A secret fish hides behind the arch on the goal island.';
-var TEACH_W5_L2_TITLE='🏠 Shelter Run';
-var TEACH_W5_L2_BODY='Gusts and shelters alternate here. The jump from the shelter alcove only works in a lull — wait for the flags to droop, then jump! An updraft ahead lifts you to a high ledge: ride it up for a secret fish.';
-/* WS-W6: Rune Garden teach copy — the three-rune sequence and the
-   moving platform's path. Shown on chaining into Level 2. */
-var TEACH_W6_L2_TITLE='🌌 Rune Garden';
-var TEACH_W6_L2_BODY='Three runes now, in order: 1, then 2, then 3. The second rune lights a moving platform\'s path — wait for it to drift close, then jump! The third rune lights the way ahead and a hidden ledge east of the goal island.';
+/* PP-55: teach copy lives in the level JSONs (teach:{title,body,atZ?})
+   and is shown through maybeShowTeach() — there are no per-world
+   TEACH_* constants any more. */
 
 /* ============ TEACHING BANNER (new-move prompts) ============ */
 var teachTimer=null;
@@ -3367,7 +3698,7 @@ function startGame(){
   clearTransientInput();
   G.mode='adventure'; G.world=1; G.runInvalid=false;
   document.getElementById('startScreen').classList.add('hidden');
-  G.state='playing'; toast('Go Pebbles! Collect fish and head north to the flag! 🐟',2600);
+  G.state='playing'; toast('Go Pebbles! Clear all twelve levels across six worlds to win! 🐟',2600);
 }
 /* M2: level select — jump straight into a world already reached in an
    earlier run (unlockedWorld persists in the save). Worlds 2/3 start
@@ -3375,34 +3706,45 @@ function startGame(){
 function renderLevelSelect(){
   var el=document.getElementById('levelSelect');
   if(!el)return;
-  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns','Blizzard Ridge','Aurora Isles'];
   var html='<div style="font-size:12.5px;color:#cfc4ee;margin-bottom:2px">Or jump straight in:</div>';
-  for(var w=1;w<=6;w++){
-    var locked=w>saveData.unlockedWorld;
-    html+='<button class="ghostbtn" id="lvlBtn'+w+'" style="margin:6px 4px 0;'+(locked?'opacity:.45':'')+'"'+(locked?' disabled':'')+'>'+(locked?'🔒 ':'')+'World '+w+' — '+names[w]+'</button>';
-  }
+  CAMPAIGN_MANIFEST.worlds.forEach(function(w){
+    var locked=w.id>saveData.unlockedWorld;
+    html+='<button class="ghostbtn" id="lvlBtn'+w.id+'" style="margin:6px 4px 0;'+(locked?'opacity:.45':'')+'"'+(locked?' disabled':'')+'>'+(locked?'🔒 ':'')+'World '+w.id+' — '+w.name+'</button>';
+  });
   el.innerHTML=html;
-  for(var w2=1;w2<=6;w2++){
-    (function(w){
-      var b=document.getElementById('lvlBtn'+w);
-      if(b)b.addEventListener('click',function(){ audio(); startGameAtWorld(w); });
-    })(w2);
-  }
+  CAMPAIGN_MANIFEST.worlds.forEach(function(w){
+    (function(n){
+      var b=document.getElementById('lvlBtn'+n);
+      if(b)b.addEventListener('click',function(){ audio(); startGameAtWorld(n); });
+    })(w.id);
+  });
 }
 function startGameAtWorld(n){
   /* WS-M4QUAL (PP-43): validate the world number — startGameAtWorld(0),
      a non-integer, or any out-of-range value used to start a broken
      world-0 run (mode 'world', no spawn/moves set, win condition
-     unreachable). The UI only ever passes 1-6, but a console or future
+     unreachable). The UI only ever passes 1..N, but a console or future
      caller must not reach a broken run. */
-  if(!Number.isInteger(n)||n<1||n>6||n>saveData.unlockedWorld)return;
+  if(!Number.isInteger(n)||n<1||n>CAMPAIGN_MANIFEST.worlds.length||n>saveData.unlockedWorld)return;
+  /* PP-51: the mode/world are set BEFORE resetGame, so the reset
+     restores THIS run's start (first level of world n) instead of the
+     adventure start. */
+  G.mode='world'; G.world=n;
   resetGame(false);
   /* PP-11: this is a per-world challenge, not a full adventure — the
-     victory condition is this world's 8 fish + its end, and the run
+     victory condition is this world's fish + its end, and the run
      records a per-world best only. */
-  G.mode='world'; G.world=n;
-  /* WS-W4: exact matches now (n===4 must NOT activate the Worlds 1-2
-     checkpoints — a Crystal Caverns run never goes back there). */
+  var first=worldLevels(n)[0];
+  G.levelId=first.id; G.levelStartTime=0;
+  G.spawn.set(first.spawn.x,first.spawn.y,first.spawn.z);
+  /* WS-W4/WS-W5/WS-W6, generic: a multi-level world is a chain, not
+     one island — the player starts at Level 1's spawn with both moves
+     already taught (double jump + dash). Worlds 1-3 checkpoints stay
+     inactive: this run never goes back there. */
+  if(worldLevels(n).length>1){ G.hasDoubleJump=true; G.airJumps=1; G.hasDash=true; }
+  /* Worlds 2/3 start at their checkpoint with that world's move
+     already taught (exact matches — World 2 must NOT activate the
+     World 1 checkpoint). */
   if(n===2){
     checkpoints[0].active=true;
     checkpoints[0].visual.flag.material.color.set(0x2ecc71);
@@ -3415,51 +3757,14 @@ function startGameAtWorld(n){
     if(checkpoints[1].beam){ checkpoints[1].beam.material.color.set(0x2ecc71); checkpoints[1].beam.material.opacity=0.3; }
     G.spawn.set(LEVELS[2].spawn.x,LEVELS[2].spawn.y,LEVELS[2].spawn.z); G.hasDash=true; G.level=3;
   }
-  if(n===4){
-    /* WS-W4: Crystal Caverns — a three-level chain, not one island.
-       The player starts at Level 1's spawn with both moves already
-       taught (double jump + dash), the cavern palette + music, and the
-       L1 teach toast on its safe entry pad. Worlds 1-3 checkpoints
-       stay inactive: this run never goes back there. */
-    G.level=4; G.levelId='world4-level1';
-    G.spawn.set(LEVELS_W4[0].spawn.x,LEVELS_W4[0].spawn.y,LEVELS_W4[0].spawn.z);
-    G.hasDoubleJump=true; G.airJumps=1; G.hasDash=true; G.levelStartTime=0;
-    applyTheme(w4Theme(BUILT_LEVELS_W4[0].level));
-    showTeach(TEACH_W4_L1_TITLE,TEACH_W4_L1_BODY,0);
-    G._w4ToastShown=true;
-  }
-  if(n===5){
-    /* WS-W5: Blizzard Ridge — a three-level chain, same shape as World 4.
-       The player starts at Level 1's spawn with both moves already
-       taught (double jump + dash), the blizzard palette + music, and the
-       L1 teach toast on its safe entry pad. Worlds 1-4 checkpoints
-       stay inactive: this run never goes back there. */
-    G.level=5; G.levelId='world5-level1-first-gust';
-    G.spawn.set(LEVELS_W5[0].spawn.x,LEVELS_W5[0].spawn.y,LEVELS_W5[0].spawn.z);
-    G.hasDoubleJump=true; G.airJumps=1; G.hasDash=true; G.levelStartTime=0;
-    applyTheme(w5Theme(BUILT_LEVELS_W5[0].level));
-    showTeach(TEACH_W5_L1_TITLE,TEACH_W5_L1_BODY,0);
-    G._w5ToastShown=true;
-  }
-  if(n===6){
-    /* WS-W6: Aurora Isles — a three-level chain, same shape as Worlds
-       4-5. The player starts at Level 1's spawn with both moves
-       already taught (double jump + dash), the aurora palette + music,
-       and the L1 teach toast on its safe entry pad. Worlds 1-5
-       checkpoints stay inactive: this run never goes back there. */
-    G.level=6; G.levelId='world6-level1-first-light';
-    G.spawn.set(LEVELS_W6[0].spawn.x,LEVELS_W6[0].spawn.y,LEVELS_W6[0].spawn.z);
-    G.hasDoubleJump=true; G.airJumps=1; G.hasDash=true; G.levelStartTime=0;
-    applyTheme(w6Theme(BUILT_LEVELS_W6[0].level));
-    showTeach(TEACH_W6_L1_TITLE,TEACH_W6_L1_BODY,0);
-    G._w6ToastShown=true;
-  }
+  applyTheme(themeFor(first));
+  maybeShowTeach(first);
   G.pos.copy(G.spawn);
   document.getElementById('startScreen').classList.add('hidden');
   document.getElementById('dashBtn').classList.toggle('show',G.hasDash);
   renderControlsHelp();
   G.state='playing';
-  toast('Go Pebbles! World '+n+' — '+['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns','Blizzard Ridge','Aurora Isles'][n]+'!',2600);
+  toast('Go Pebbles! World '+n+' — '+worldName(n)+'!',2600);
   updateHUD();
 }
 function pauseGame(){
@@ -3467,15 +3772,33 @@ function pauseGame(){
   G.state='paused';
   document.getElementById('pauseFish').textContent=objectiveFish()+' / '+objectiveTarget()+(G.mode==='world'?' in this world':' required');
   document.getElementById('pauseTime').textContent=fmtTime(G.time);
-  document.getElementById('pauseColl').textContent=totalBest()+'/24 · '+collPct()+'%';
+  document.getElementById('pauseColl').textContent=totalBest()+'/'+totalFish()+' · '+collPct()+'%';
   document.getElementById('pauseScreen').classList.remove('hidden');
 }
 function resumeGame(){ clearQueuedActions(); G.state='playing'; document.getElementById('pauseScreen').classList.add('hidden'); }
-/* Medals — real, achievable targets only: Fish Bronze 20 (the win itself),
-   Silver 22, Gold 24. Time Gold 2:00, Silver 3:00. Near-miss lines name the
-   exact missing count so the player knows precisely what to chase. */
+/* Medals — real, achievable targets only. The legacy no-arg form is
+   the Worlds 1-3 adventure: Fish Bronze 20 (the win itself), Silver
+   22, Gold 24. Time Gold 2:00, Silver 3:00. Near-miss lines name the
+   exact missing count so the player knows precisely what to chase.
+   The 'campaign' scope (PP-53) is the whole-campaign win: fish lines
+   use campaign-derived thresholds (gold = totalFish() 99, silver =
+   the sum of every level's fishRequired, 87); the time line is a plain
+   campaign-time fact — full-campaign time medals arrive after the
+   first measured campaign runs, so no legacy 2:00/3:00 claim is made
+   for a 12-level run. */
 var GOLD_FISH=24, SILVER_FISH=22, GOLD_TIME=120, SILVER_TIME=180;
-function medalLines(){
+function medalLines(scope){
+  if(scope==='campaign'){
+    var lines=[];
+    var goldFish=totalFish();
+    var silverFish=0;
+    ALL_LEVELS.forEach(function(lv){ silverFish+=lv.fishRequired; });
+    if(G.fish>=goldFish)lines.push('🥇 Gold medal: all '+goldFish+' fish collected!');
+    else if(G.fish>=silverFish)lines.push('Gold medal: '+goldFish+' fish — you collected '+G.fish+'. '+(goldFish-G.fish)+' fish short!');
+    else lines.push('Silver medal: '+silverFish+' fish — you collected '+G.fish+'. '+(silverFish-G.fish)+' fish short!');
+    lines.push('⏱ Campaign time: '+fmtTime1(G.time)+' — full-campaign time medals arrive after the first measured campaign runs.');
+    return lines;
+  }
   /* PP-10: every time line shows the finish in tenths and names the
      medal actually earned plus the next goal with its exact shortfall,
      so "finished 2:00" can never appear next to "1 second short". */
@@ -3489,36 +3812,38 @@ function medalLines(){
   return lines;
 }
 function fillEndScreen(){
-  document.getElementById('winFish').textContent=objectiveFish()+' / '+objectiveTarget()+(G.mode==='world'?' in this world':' required');
+  document.getElementById('winFish').textContent=objectiveFish()+' / '+objectiveTarget()+(G.mode==='world'?' in this '+(worldLevels(G.world).length>1?'level':'world'):' required');
   document.getElementById('winTime').textContent=fmtTime(G.time);
   document.getElementById('winHearts').textContent=G.hearts;
-  document.getElementById('winCollText').textContent=totalBest()+'/24 · '+collPct()+'%';
+  document.getElementById('winCollText').textContent=totalBest()+'/'+totalFish()+' · '+collPct()+'%';
   document.getElementById('winCollBar').style.width=collPct()+'%';
 }
 /* PP-11: a world-challenge win. Records only the per-world best — never
    the adventure bestTime / wins / speedrun achievements, so practice
-   runs cannot contaminate competitive records. */
+   runs cannot contaminate competitive records.
+   PP-49: the per-world best is a competitive record like the adventure
+   bestTime — it is recorded only when the run is valid (winGame() has
+   the same guard). The win itself, the world unlock and the win
+   achievement are progression, not records, and stay ungated. */
 function winWorld(){
   G.state='won'; G.invuln=0; /* PP-41: end the blink — invuln never decays off the playing field */ sfxWin();
   var w=G.world;
-  /* WS-W4/WS-W5/WS-W6: World 4/5/6 fish are the sum of their three per-level
-     counts (25 / 26 / 24 total); Worlds 1-3 keep the zone count (8). */
-  var wFish=w===4?((G.levelFish['world4-level1']||0)+(G.levelFish['world4-level2']||0)+(G.levelFish['world4-level3']||0))
-    :w===5?((G.levelFish['world5-level1-first-gust']||0)+(G.levelFish['world5-level2-shelter-run']||0)+(G.levelFish['world5-level3-whiteout-pass']||0))
-    :w===6?((G.levelFish['world6-level1-first-light']||0)+(G.levelFish['world6-level2-rune-garden']||0)+(G.levelFish['world6-level3-the-long-night']||0))
-    :G.zoneFish[w-1];
-  var wTotal=w===4?25:w===5?26:w===6?24:8;
+  /* PP-55: this world's fish are the live per-level counts (Worlds 1-3
+     keep the zone count — the same number) and its total comes from
+     the level data. */
+  var wFish=w<=3?G.zoneFish[w-1]:0;
+  if(w>3)worldLevels(w).forEach(function(lv){ wFish+=(G.levelFish[lv.id]||0); });
+  var wTotal=worldFishTotal(w);
   var prev=saveData.worldBest[w];
-  if(!prev||G.time<prev.time)saveData.worldBest[w]={time:G.time,fish:wFish};
-  if(w===3&&saveData.unlockedWorld<4){ saveData.unlockedWorld=4; renderLevelSelect(); } /* WS-W4: clearing World 3 unlocks Crystal Caverns */
-  if(w===4&&saveData.unlockedWorld<5){ saveData.unlockedWorld=5; renderLevelSelect(); } /* WS-W5: clearing World 4 unlocks Blizzard Ridge */
-  if(w===5&&saveData.unlockedWorld<6){ saveData.unlockedWorld=6; renderLevelSelect(); } /* WS-W6: clearing World 5 unlocks Aurora Isles */
-  if(w===5)unlockAch('ACH_BLIZZARD_RIDGE');
-  if(w===6)unlockAch('ACH_AURORA_ISLES'); /* W6 win does NOT unlock 7 — World 7 is not built */
+  if(!G.runInvalid&&(!prev||G.time<prev.time))saveData.worldBest[w]={time:G.time,fish:wFish};
+  /* Clearing a world unlocks the next one in the manifest (the last
+     world unlocks nothing — there is no World 7 yet). */
+  if(w<CAMPAIGN_MANIFEST.worlds.length&&saveData.unlockedWorld<w+1){ saveData.unlockedWorld=w+1; renderLevelSelect(); }
+  var winAch=worldWinAch(w);
+  if(winAch)unlockAch(winAch);
   persist();
-  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns','Blizzard Ridge','Aurora Isles'];
   document.getElementById('winTitle').textContent='🏆 World '+w+' Complete!';
-  document.getElementById('winText').textContent=w===4?'Pebbles reached the Heart of the Crystal — all three cavern levels cleared! The full adventure still awaits!':w===5?'Pebbles braved the Whiteout Pass and reached the windmill hut — all three ridge levels cleared! The full adventure still awaits!':w===6?'Pebbles lit every rune and reached the Aurora Arch — all three isles cleared! The full adventure still awaits!':'Pebbles cleared '+names[w]+' — every fish in the world, and the end reached. The full adventure still awaits!';
+  document.getElementById('winText').textContent=worldWinText(w)||('Pebbles cleared '+worldName(w)+' — every fish in the world, and the end reached. The full adventure still awaits!');
   var lines=[];
   lines.push('🐟 World '+w+' fish: '+wFish+'/'+wTotal+(wFish>=wTotal?' — all collected!':''));
   lines.push('⏱ Time: '+fmtTime1(G.time)+(prev?' · Best: '+fmtTime1(saveData.worldBest[w].time):''));
@@ -3530,8 +3855,10 @@ function winWorld(){
 function winGame(){
   G.state='won'; G.invuln=0; /* PP-41: end the blink — invuln never decays off the playing field */ sfxWin();
   saveData.wins++;
-  /* WS-W4: winning the adventure unlocks Crystal Caverns (World 4). */
-  if(saveData.unlockedWorld<4){ saveData.unlockedWorld=4; renderLevelSelect(); }
+  /* PP-53: winning the campaign means every world is cleared, so the
+     level select is fully unlocked (it already is, through the
+     per-level unlocks — this is the belt-and-braces line). */
+  if(saveData.unlockedWorld<CAMPAIGN_MANIFEST.worlds.length){ saveData.unlockedWorld=CAMPAIGN_MANIFEST.worlds.length; renderLevelSelect(); }
   /* PP-13: a run interrupted by a long stall (lost sim time) is not a
      valid competitive run — it still wins, but its time earns no best
      and no Speedy achievement. */
@@ -3544,8 +3871,8 @@ function winGame(){
   if(G.hearts>=3)unlockAch('ACH_FULL_HEARTS');
   if(!G.tookDamage)unlockAch('ACH_NO_DAMAGE');
   document.getElementById('winTitle').textContent='🏆 You Win!';
-  document.getElementById('winText').textContent='Pebbles reached the flag with a full belly of fish. Sunset well earned!';
-  document.getElementById('winMedals').innerHTML=medalLines().map(function(l){ return '<div class="medalLine">'+l+'</div>'; }).join('')+
+  document.getElementById('winText').textContent='Pebbles lit the last rune and reached the Aurora Arch — the whole campaign, all '+CAMPAIGN_MANIFEST.worlds.length+' worlds, complete!';
+  document.getElementById('winMedals').innerHTML=medalLines('campaign').map(function(l){ return '<div class="medalLine">'+l+'</div>'; }).join('')+
     (G.runInvalid?'<div class="medalLine">⏱ This run was interrupted (a long stall lost game time), so its time was not recorded as a best.</div>':'');
   fillEndScreen();
   document.getElementById('winScreen').classList.remove('hidden');
@@ -3556,10 +3883,14 @@ function gameOver(){
   document.getElementById('winTitle').textContent='💔 Out of Hearts';
   document.getElementById('winText').textContent='The crabs and the cold got the better of Pebbles this time. Shake off the snow and try again!';
   var lines=[];
-  if(G.fish<20)lines.push('You needed 20 fish to make the flag count — you collected '+G.fish+'. '+(20-G.fish)+' fish short!');
-  else lines.push('You had all 20 fish — only the flag at the far peak was left!');
-  /* WS-W4/WS-W5: a World 4/5 run ends at World 4/5 of 5, not "of 3". */
-  var totalWorlds=G.mode==='world'?Math.max(3,G.world):3;
+  var cur=levelById(G.levelId);
+  var need=cur?cur.fishRequired:(G.mode==='world'?8:20);
+  var have=G.levelFish[G.levelId]||0;
+  if(have<need)lines.push('You needed '+need+' fish in '+(cur?cur.name:'this level')+' to make the goal count — you collected '+have+'. '+(need-have)+' fish short!');
+  else lines.push('You had all '+need+' fish in this level — only the goal was left!');
+  /* PP-53: the campaign is the manifest — the total is its world
+     count, in either mode. */
+  var totalWorlds=CAMPAIGN_MANIFEST.worlds.length;
   lines.push('You reached World '+G.level+' of '+totalWorlds+(G.level<totalWorlds?' — World '+(G.level+1)+' was next.':' — the final world. So close!'));
   document.getElementById('winMedals').innerHTML=lines.map(function(l){ return '<div class="medalLine">'+l+'</div>'; }).join('');
   fillEndScreen();
@@ -3580,25 +3911,31 @@ function closeAllOverlays(){
 }
 function resetGame(startPlaying){
   clearTransientInput();
-  G.fish=0; G.hearts=3; G.time=0; G.level=1; G.mode='adventure'; G.world=1; G.invuln=0; G.vy=0; G.vel.set(0,0,0);
+  /* PP-51: Restart / Play Again preserves the selected mode and world —
+     the run restarts at THIS mode/world's start, not the adventure
+     start. (Menu actions — startGame() and the level-select buttons —
+     remain the only mode switches.) */
+  var keepMode=G.mode, keepWorld=G.world;
+  G.fish=0; G.hearts=3; G.time=0; G.level=keepWorld; G.mode=keepMode; G.world=keepWorld; G.invuln=0; G.vy=0; G.vel.set(0,0,0);
   G.gameClock=0; G.stallSeconds=0; G._acc=0; G.runInvalid=false; /* PP-02: fresh run, fresh clock */
   G.simHalted=false; G.stepFailures=0; /* PP-31: clear a halted simulation so R restarts the run */
   errBox.style.display='none'; errBox.textContent=''; /* PP-31: clear any fault message on restart */
   G.squash=0; G.stretch=0; G.combo=0; G.comboT=0; G.wasGrounded=true; G.groundPlat=null;
   G.hasDoubleJump=false; G.hasDash=false; G.airJumps=0; G.dashT=0; G.dashCd=0;
   G.tookDamage=false; G.zoneFish=[0,0,0]; input.consumeDash(); hideTeach(); renderControlsHelp();
-  /* WS-W4: fresh World 4 state + sunset theme on every restart (a
-     restart after a W4 run must not leave the cavern palette or a
-     half-finished level behind). startGameAtWorld(4) re-applies the
-     cavern theme after this. */
-  G.levelId='world1-level1'; G.levelFish={}; G.levelsDone={}; G.levelStartTime=0; G.levelSecrets=[]; G._w4ToastShown=false; G._w5ToastShown=false; G._gustToastFor=null; G._w6ToastShown=false;
+  /* PP-55: fresh per-level state + the current world/theme (a restart
+     after a World 4 run must not leave the cavern palette or a
+     half-finished level behind; startGameAtWorld re-applies the world
+     theme after this). */
+  var first=worldLevels(keepWorld)[0];
+  G.levelId=first.id; G.levelFish={}; G.levelsDone={}; G.levelStartTime=0; G.levelSecrets=[]; G.teachShown={}; G._gustToastFor=null;
   /* WS-W6: a restart resets every rune and lit-path segment (a fresh
      run must never inherit a lit route from the previous attempt). */
   resetRunes();
-  applyTheme(SUNSET_THEME);
+  applyTheme(themeFor(first));
   document.getElementById('dashBtn').classList.remove('show');
   closeAllOverlays();
-  G.spawn.set(LEVELS[0].spawn.x,LEVELS[0].spawn.y,LEVELS[0].spawn.z); G.pos.copy(G.spawn);
+  G.spawn.set(first.spawn.x,first.spawn.y,first.spawn.z); G.pos.copy(G.spawn);
   fishes.forEach(function(f){ f.taken=false; f.mesh.visible=true; });
   /* W4: collapsing platforms reset to solid/idle on restart (a restart
      must never leave a bridge fallen from the previous attempt). */
@@ -3751,6 +4088,7 @@ function step(dt){
       if(sheltered)return;
       for(var wi=0;wi<windZones.length;wi++){
         var wz=windZones[wi];
+        if(!entityLive(wz))continue;
         if(Math.abs(G.pos.x-wz.x)>wz.w/2||Math.abs(G.pos.z-wz.z)>wz.d/2)continue;
         if(G.pos.y<wz.top-1.5||G.pos.y>wz.top+6)continue;
         var wst=windStateAt(wz,G.gameClock);
@@ -3759,7 +4097,10 @@ function step(dt){
           wz._wasActive=true;
           if(Math.abs(G.pos.x-wz.x)<=wz.w/2+4&&Math.abs(G.pos.z-wz.z)<=wz.d/2+4){
             sfxGust();
-            if(G.levelId&&G.levelId.indexOf('world5-')===0&&G._gustToastFor!==G.levelId){
+            /* PP-55: the first-gust reminder is once per level — a
+               gust is only ever active on a level that HAS wind, so
+               no world check is needed (the old world-5 gate is gone). */
+            if(G._gustToastFor!==G.levelId){
               G._gustToastFor=G.levelId;
               toast('💨 Gust! The flags show the wind — brace against it, or ride it. Shelters are calm.',3000);
             }
@@ -3940,8 +4281,11 @@ function step(dt){
        crab's mesh position is its true patrol position when damage is
        evaluated, never a stale position from a previous step. */
     if(G.state==='playing'){
-      /* PP-02/PP-06: enemy patrol is gameplay — frozen while paused. */
+      /* PP-02/PP-06: enemy patrol is gameplay — frozen while paused.
+         PP-63: an enemy from another level never patrols during this
+         world's challenge (its mesh stands where it was built, inert). */
       enemies.forEach(function(e){
+        if(!entityLive(e))return;
         e.t+=dt*e.speed;
         var off=Math.sin(e.t)*e.range;
         if(e.axis==='x'){ e.mesh.position.x=e.cx+off; e.mesh.position.z=e.cz; e.mesh.rotation.y=Math.cos(e.t)>0?Math.PI/2:-Math.PI/2; }
@@ -3949,31 +4293,38 @@ function step(dt){
       });
     }
     if(G.state==='playing'){
-      /* hazards */
+      /* hazards — PP-63: a hazard from another level never hurts
+         during this world's challenge. */
       for(var hi=0;hi<hazards.length;hi++){
         var hz=hazards[hi];
+        if(!entityLive(hz))continue;
         if(Math.abs(G.pos.y-hz.top)<0.4&&Math.hypot(G.pos.x-hz.x,G.pos.z-hz.z)<hz.r){
           hurtPlayer(hz.x,hz.z,true); break;
         }
       }
     }
     if(G.state==='playing'){
-      /* enemies */
+      /* enemies — PP-63: an enemy from another level never hurts
+         during this world's challenge. */
       enemies.forEach(function(e){
+        if(!entityLive(e))return;
         var d=Math.hypot(G.pos.x-e.mesh.position.x,G.pos.z-e.mesh.position.z);
         if(d<1.05&&Math.abs(G.pos.y-e.top)<1.4){ hurtPlayer(e.mesh.position.x,e.mesh.position.z,true); if(!saveData.settings.reduceShake)shake=0.25; }
       });
     }
     if(G.state==='playing'){
-      /* fish pickup */
+      /* fish pickup — PP-63: a fish from another level is never
+         collectible during this world's challenge. */
       fishes.forEach(function(f){
         if(f.taken)return;
+        if(!entityLive(f))return;
         var d=Math.hypot(G.pos.x-f.mesh.position.x,G.pos.z-f.mesh.position.z);
         var dy=Math.abs((G.pos.y+0.9)-f.mesh.position.y);
         if(d<0.95&&dy<1.3){
           f.taken=true; f.mesh.visible=false; G.fish++;
-          /* WS-W4: per-level fish counts (zoneFish cannot tell W4 levels
-             apart) + secret-fish tracking for the per-level record. */
+          /* PP-47/PP-55: per-level fish counts + secret-fish tracking
+             for the per-level record. A fish's world comes from its
+             level data (f.world / f.levelId), never from coordinates. */
           if(f.levelId){
             G.levelFish[f.levelId]=(G.levelFish[f.levelId]||0)+1;
             var fLv=levelById(f.levelId);
@@ -3981,38 +4332,39 @@ function step(dt){
               fLv.secrets.forEach(function(s){
                 if(s.fishIndex===f.fishIndex&&G.levelSecrets.indexOf(s.id)<0)G.levelSecrets.push(s.id);
               });
-              /* WS-W5: all 4 Blizzard Ridge secret fish — this run's
-                 finds plus the saved per-level records (secrets
-                 accumulate across runs; the current run's find is not
-                 recorded to the save until its level completes). */
-              if(fLv.world===5){
-                var w5SecretIds=['w5l1-behind-the-windmill','w5l2-updraft-ledge','w5l3-wind-corridor','w5l3-behind-the-hut'];
-                var w5Found={}; G.levelSecrets.forEach(function(id){ w5Found[id]=true; });
-                ['world5-level1-first-gust','world5-level2-shelter-run','world5-level3-whiteout-pass'].forEach(function(lid){
-                  var r=saveData.levels[lid]; (r&&r.secretsFound||[]).forEach(function(id){ w5Found[id]=true; });
+              /* PP-55: the world's secret-fish achievement is generic —
+                 all secret ids from that world's level data, found
+                 this run plus the saved per-level records. A world
+                 with no secretAch (Worlds 1-4) has nothing to unlock. */
+              var wSecretAch=worldSecretAch(fLv.world);
+              if(wSecretAch){
+                var wFound={}; G.levelSecrets.forEach(function(id){ wFound[id]=true; });
+                worldLevels(fLv.world).forEach(function(lid){
+                  var r=saveData.levels[lid.id]; (r&&r.secretsFound||[]).forEach(function(id){ wFound[id]=true; });
                 });
-                if(w5SecretIds.every(function(id){ return w5Found[id]; }))unlockAch('ACH_RIDGE_SECRETS');
-              }
-              /* WS-W6: all 4 Aurora Isles secret fish — same shape as
-                 the W5 block (this run's finds plus the saved
-                 per-level records). */
-              if(fLv.world===6){
-                var w6SecretIds=['w6l1-behind-the-arch','w6l2-third-rune-ledge','w6l3-high-route','w6l3-behind-the-chain'];
-                var w6Found={}; G.levelSecrets.forEach(function(id){ w6Found[id]=true; });
-                ['world6-level1-first-light','world6-level2-rune-garden','world6-level3-the-long-night'].forEach(function(lid){
-                  var r=saveData.levels[lid]; (r&&r.secretsFound||[]).forEach(function(id){ w6Found[id]=true; });
-                });
-                if(w6SecretIds.every(function(id){ return w6Found[id]; }))unlockAch('ACH_AURORA_SECRETS');
+                var wSecretIds=[];
+                worldLevels(fLv.world).forEach(function(lv){ (lv.secrets||[]).forEach(function(s){ wSecretIds.push(s.id); }); });
+                if(wSecretIds.length&&wSecretIds.every(function(id){ return wFound[id]; }))unlockAch(wSecretAch);
               }
             }
           }
-          G.zoneFish[f.zone-1]++; saveData.lifetimeFish++;
-          if(G.zoneFish[f.zone-1]>(saveData.bestZone[f.zone-1]||0))saveData.bestZone[f.zone-1]=G.zoneFish[f.zone-1];
+          /* PP-47/PP-48: the legacy zoneFish/bestZone arrays cover
+             Worlds 1-3 ONLY — a World 4/5/6 fish must never touch
+             them (the old code counted every northern fish as zone 3,
+             so the 24-fish achievements fired on W4 fish). */
+          if(f.zone<=3){
+            G.zoneFish[f.zone-1]++; saveData.lifetimeFish++;
+            if(G.zoneFish[f.zone-1]>(saveData.bestZone[f.zone-1]||0))saveData.bestZone[f.zone-1]=G.zoneFish[f.zone-1];
+          } else {
+            saveData.lifetimeFish++;
+          }
           persist();
           unlockAch('ACH_FIRST_CATCH');
           if(saveData.lifetimeFish>=50)unlockAch('ACH_FISH_50');
-          if(G.zoneFish[f.zone-1]>=8)unlockAch('ACH_WORLD_FEAST');
-          if(G.fish>=24)unlockAch('ACH_COMPLETIONIST');
+          if(f.zone<=3){
+            if(G.zoneFish[f.zone-1]>=8)unlockAch('ACH_WORLD_FEAST');
+            if(G.zoneFish[0]+G.zoneFish[1]+G.zoneFish[2]>=24)unlockAch('ACH_COMPLETIONIST');
+          }
           if(G.time-G.comboT<1.4)G.combo++; else G.combo=0; G.comboT=G.time;
           sfxCoin(G.combo); updateHUD();
           spawnBurst(f.mesh.position.x,f.mesh.position.y,f.mesh.position.z,0xffd166,12,1.7,2.4,-2.5);
@@ -4040,11 +4392,15 @@ function step(dt){
           spawnBurst(c.pos.x,c.top+1.2,c.pos.z,0x2ecc71,16,2.4,3,-2);
           /* WS-W4: checkpoint ids 1-2 are Worlds 1-2 (G.level follows);
              World 4 checkpoints (ids 3+) never move G.level — the level
-             advances only via completeW4Level() at the level goal. */
+             advances only via completeLevel() at the level goal. */
           sfxCheckpoint(); if(c.id<=2)G.level=c.id+1; updateHUD();
-          if(c.levelId&&(c.levelId.indexOf('world4-')===0||c.levelId.indexOf('world5-')===0||c.levelId.indexOf('world6-')===0)){
-            var cpLv=c.levelId.indexOf('world4-')===0?w4LevelById(c.levelId):c.levelId.indexOf('world5-')===0?w5LevelById(c.levelId):w6LevelById(c.levelId);
-            toast('✅ Checkpoint saved! '+(cpLv?cpLv.name:(c.levelId.indexOf('world4-')===0?'Crystal Caverns':c.levelId.indexOf('world5-')===0?'Blizzard Ridge':'Aurora Isles')),2200);
+          /* PP-55: a multi-level world's checkpoint names its level;
+             the Worlds 1-3 checkpoints name the checkpoint and the
+             level that begins there. */
+          if(c.levelId){
+            var cpLv=levelById(c.levelId);
+            if(cpLv&&cpLv.world>3)toast('✅ Checkpoint saved! '+cpLv.name,2200);
+            else toast('✅ Checkpoint '+c.id+' saved! Level '+G.level+' begins',2200);
           }else{
             toast('✅ Checkpoint '+c.id+' saved! Level '+G.level+' begins',2200);
           }
@@ -4065,32 +4421,48 @@ function step(dt){
       });
     }
     if(G.state==='playing'){
-      /* PP-28: level from z if a checkpoint was skipped visually — a
-         player who jumps clean over a checkpoint island still advances
-         the level number once past that island's north edge (CP1 -36.5,
-         CP2 -79.5). The checkpoint itself — spawn, teach, world unlock
-         — still needs the island trigger above. */
+      /* PP-28/PP-53: the level follows the penguin — the northernmost
+         level whose platforms contain the current z, never decreasing
+         (a player who jumps clean over a checkpoint island still
+         advances once past it; walking back south never drops the
+         level). The checkpoint itself — spawn, teach, world unlock —
+         still needs the island trigger above. */
       if(G.mode==='adventure'){
-        if(G.pos.z<-79.5&&G.level<3)G.level=3;
-        else if(G.pos.z<-36.5&&G.level<2)G.level=2;
+        var atLv=levelAtZ(G.pos.z);
+        if(atLv&&atLv.world>G.level)G.level=atLv.world;
       }
-      /* goal — adventure only: a world challenge has its own end (below) */
-      if(G.mode==='adventure'&&Math.hypot(G.pos.x-flagPos.x,G.pos.z-flagPos.z)<3.2&&Math.abs(G.pos.y-flagPos.y)<1.6){
-        if(G.fish>=20){ winGame(); }
-        else if(!G._flagWarned||G.gameClock-G._flagWarned>3){
-          G._flagWarned=G.gameClock;
-          toast('🏁 You need '+(20-G.fish)+' more fish before the flag counts!',2200);
+      /* PP-53/PP-55: the generic goal — the current level's goal, in
+         either mode (adventure: any level; world mode: multi-level
+         worlds). Reaching it with its fishRequired completes the level
+         (recorded, then the next level or the win); arriving short
+         warns with the exact shortfall, throttled. Worlds 1-3 goals
+         are their checkpoints, so the same block completes them. */
+      if(G.mode==='adventure'||(G.mode==='world'&&worldLevels(G.world).length>1)){
+        var curLv=levelById(G.levelId);
+        if(curLv&&!G.levelsDone[curLv.id]){
+          var goalD=Math.hypot(G.pos.x-curLv.goal.x,G.pos.z-curLv.goal.z);
+          var goalDy=Math.abs(G.pos.y-curLv.goal.top);
+          if(goalD<3.4&&goalDy<1.5){
+            if((G.levelFish[curLv.id]||0)>=curLv.fishRequired)completeLevel();
+            else if(!G._flagWarned||G.gameClock-G._flagWarned>3){
+              G._flagWarned=G.gameClock;
+              toast('🏁 You need '+(curLv.fishRequired-(G.levelFish[curLv.id]||0))+' more fish in this level before the goal counts!',2200);
+            }
+          }
         }
       }
     }
     if(G.state==='playing'){
       /* PP-11: individual-world challenge end — this world's own end, not
-         the 20-fish adventure flag. Checked every step (not only on
+         the adventure goal. Checked every step (not only on
          checkpoint activation), so reaching the end short of 8 fish warns,
          and finishing the set and coming back still wins.
-         WS-W4: World 4 is excluded — it ends via per-level goal chaining
-         (completeW4Level, below), not a single end checkpoint. */
-      if(G.mode==='world'&&G.world!==4&&G.world!==5){
+         PP-53/PP-55: single-level worlds only — a multi-level world ends
+         via per-level goal chaining (completeLevel, above), not a single
+         end checkpoint. (The old exclusion list named Worlds 4 and 5
+         but not 6 — a World 6 run fell into this block with an undefined
+         zone count and showed a NaN toast.) */
+      if(G.mode==='world'&&worldLevels(G.world).length===1){
         var wEnd=G.world<3?checkpoints[G.world-1]:null;
         var wEndReached=false;
         if(wEnd)wEndReached=Math.hypot(G.pos.x-wEnd.pos.x,G.pos.z-wEnd.pos.z)<3.4&&Math.abs(G.pos.y-wEnd.top)<1.5;
@@ -4105,61 +4477,35 @@ function step(dt){
       }
     }
     if(G.state==='playing'){
-      /* WS-W4: World 4 level-goal chaining — reaching the current
-         level's goal with its fishRequired completes the level (recorded,
-         then the next level's spawn); the final level wins the world.
-         Checked every step, so arriving short of fish, collecting the
-         rest and coming back still completes the level. */
-      if(G.mode==='world'&&G.world===4){
-        var w4lv=w4LevelById(G.levelId);
-        if(w4lv&&!G.levelsDone[w4lv.id]&&(G.levelFish[w4lv.id]||0)>=w4lv.fishRequired&&
-           Math.hypot(G.pos.x-w4lv.goal.x,G.pos.z-w4lv.goal.z)<3.4&&Math.abs(G.pos.y-w4lv.goal.top)<1.5){
-          completeW4Level();
-        }
-      }
-      /* WS-W5: World 5 level-goal chaining — same shape as World 4's. */
-      if(G.mode==='world'&&G.world===5){
-        var w5lv=w5LevelById(G.levelId);
-        if(w5lv&&!G.levelsDone[w5lv.id]&&(G.levelFish[w5lv.id]||0)>=w5lv.fishRequired&&
-           Math.hypot(G.pos.x-w5lv.goal.x,G.pos.z-w5lv.goal.z)<3.4&&Math.abs(G.pos.y-w5lv.goal.top)<1.5){
-          completeW5Level();
-        }
-      }
-      /* WS-W6: World 6 level-goal chaining — same shape as World 4's/5's. */
-      if(G.mode==='world'&&G.world===6){
-        var w6lv=w6LevelById(G.levelId);
-        if(w6lv&&!G.levelsDone[w6lv.id]&&(G.levelFish[w6lv.id]||0)>=w6lv.fishRequired&&
-           Math.hypot(G.pos.x-w6lv.goal.x,G.pos.z-w6lv.goal.z)<3.4&&Math.abs(G.pos.y-w6lv.goal.top)<1.5){
-          completeW6Level();
-        }
-      }
-      /* WS-W4: wandering into the caverns in adventure mode switches the
-         palette + music (hysteresis so the boundary never flickers); the
-         L1 teach toast fires once on first entry, in either mode.
-         WS-W5: World 5 continues north — three bands with hysteresis:
-         blizzard below z -278, cavern -274..-120, sunset above -116.
-         WS-W6: World 6 continues north — aurora below z -465,
-         blizzard -460..-278, cavern -274..-120, sunset above -116. */
+      /* PP-55: the adventure theme follows the level the penguin is
+         standing in (levelAtZ) — no hardcoded z bands, no per-world
+         theme wrappers. The theme switches on leaving one level's
+         range for the next; walking back south restores the earlier
+         theme, as the old hysteresis bands did. In world mode the
+         theme is set once at the world start and never changes. */
       if(G.mode==='adventure'){
-        /* The W4 entry pad spans z -125.5..-118.5 and the flag sits at
-           -117: switch on stepping onto the pad (z < -120), restore on
-           stepping back south (z > -116) — hysteresis, no flicker. */
-        if(G.pos.z<-465&&G.musicTrack!=='aurora-isles')applyTheme(w6Theme(BUILT_LEVELS_W6[0].level));
-        else if(G.pos.z<-278&&G.pos.z>-460&&G.musicTrack!=='blizzard-ridge')applyTheme(w5Theme(BUILT_LEVELS_W5[0].level));
-        else if(G.pos.z<-120&&G.pos.z>-274&&G.musicTrack!=='crystal-caverns')applyTheme(w4Theme(BUILT_LEVELS_W4[0].level));
-        else if(G.pos.z>-116&&G.musicTrack!=='sunset')applyTheme(SUNSET_THEME);
+        var atTheme=levelAtZ(G.pos.z);
+        if(atTheme){
+          var th=themeFor(atTheme);
+          /* PP-55/m2e: compare the EFFECTIVE track — themeFor carries
+             no music key for the sunset default, and applyTheme
+             resolves that to 'sunset'. Comparing against th.music
+             (undefined) would call applyTheme every frame, and
+             applyTheme resets G.musicStep=0, so the melody would never
+             advance. */
+          if(G.musicTrack!==(th.music||'sunset'))applyTheme(th);
+        }
       }
-      if(!G._w4ToastShown&&G.pos.z<-119){
-        G._w4ToastShown=true;
-        showTeach(TEACH_W4_L1_TITLE,TEACH_W4_L1_BODY,0);
-      }
-      if(!G._w5ToastShown&&G.pos.z<-279){
-        G._w5ToastShown=true;
-        showTeach(TEACH_W5_L1_TITLE,TEACH_W5_L1_BODY,0);
-      }
-      if(!G._w6ToastShown&&G.pos.z<-465){
-        G._w6ToastShown=true;
-        showTeach(TEACH_W6_L1_TITLE,TEACH_W6_L1_BODY,0);
+      /* PP-55: a level's teach fires once on first entry — the trigger
+         is the level data (teach.atZ), not a hardcoded z per world.
+         Adventure mode only: in world mode the teach comes from
+         startGameAtWorld / level chaining (an atZ loop here would fire
+         every earlier world's teach the moment a later world starts,
+         since its spawn already sits far north of their triggers). */
+      if(G.mode==='adventure'){
+        ALL_LEVELS.forEach(function(lv){
+          if(lv.teach&&lv.teach.atZ!==undefined&&!G.teachShown[lv.id]&&G.pos.z<lv.teach.atZ)maybeShowTeach(lv);
+        });
       }
     }
     /* walk anim phase */
@@ -4263,21 +4609,27 @@ function step(dt){
     landingShadow.material.opacity=Math.max(0.10,0.34-hgt*0.03);
   } else landingShadow.visible=false;
   var nextObj=null;
+  var curLv=levelById(G.levelId);
+  var curIdx=curLv?ALL_LEVELS.indexOf(curLv):-1;
   for(var ci=0;ci<checkpoints.length;ci++){
     var cp=checkpoints[ci];
     if(cp.active)continue;
-    /* WS-W4/WS-W5/WS-W6: the marker only points at checkpoints of the current
-       mode — adventure never points into World 4/5/6, and a World 4/5/6 run
-       never points back at Worlds 1-3. */
-    if(G.mode==='world'&&(G.world===4||G.world===5||G.world===6)){ var wPrefix=G.world===4?'world4-':G.world===5?'world5-':'world6-'; if(!cp.levelId||cp.levelId.indexOf(wPrefix)!==0)continue; }
-    else if(cp.levelId&&(cp.levelId.indexOf('world4-')===0||cp.levelId.indexOf('world5-')===0||cp.levelId.indexOf('world6-')===0))continue;
+    /* PP-55/m2a: the marker points at the next inactive checkpoint in
+       manifest order from the current level — never back at an earlier
+       level's checkpoint, and in world mode never into another world.
+       (Adventure: CP1, then CP2, then the goal. The level id only
+       advances on level completion, so restricting the marker to the
+       current level alone would strand it on the completed level's
+       goal after a checkpoint activates.) */
+    var cpLv=cp.levelId?levelById(cp.levelId):null;
+    if(!cpLv)continue;
+    if(ALL_LEVELS.indexOf(cpLv)<curIdx)continue;
+    if(G.mode==='world'&&cpLv.world!==G.world)continue;
     nextObj={x:cp.x,y:cp.top+4.6,z:cp.z}; break;
   }
   if(!nextObj){
-    if(G.mode==='world'&&(G.world===4||G.world===5||G.world===6)){
-      var gl=G.world===4?w4LevelById(G.levelId):G.world===5?w5LevelById(G.levelId):w6LevelById(G.levelId);
-      nextObj=gl?{x:gl.goal.x,y:gl.goal.top+5.2,z:gl.goal.z}:{x:flagPos.x,y:flagPos.y+5.2,z:flagPos.z};
-    }else nextObj={x:flagPos.x,y:flagPos.y+5.2,z:flagPos.z};
+    if(curLv)nextObj={x:curLv.goal.x,y:curLv.goal.top+5.2,z:curLv.goal.z};
+    else nextObj={x:flagPos.x,y:flagPos.y+5.2,z:flagPos.z};
   }
   objectiveMarker.visible=(G.state==='playing');
   objectiveMarker.position.set(nextObj.x,nextObj.y+Math.sin(t*2.4)*0.25,nextObj.z);
@@ -4392,8 +4744,14 @@ function slideHeldNoPad(){
    window.__game — full cheat control (winGame(), unlockAch(), live
    G/save) — is simply absent there. The harness sets the flag by
    default; loadGame({testBuild:false}) proves the negative. */
+/* PP-55: the debug surface exposes the GENERIC runtime (levelById,
+   worldLevels, completeLevel, medalFor, themeFor, campaign, totalFish,
+   worldFishTotal, worldName, levelAtZ, worldBestFish, maybeShowTeach).
+   The two per-world lookup names kept here are compat aliases that
+   point at the generic levelById — the frozen PP-50 repro test calls
+   one of them; no game code uses a per-world lookup any more. */
 if(window.__PP_TEST_BUILD__===true){
-window.__game={G:G,keys:keys,fmtTime1:fmtTime1,_input:{activeCodes:input.keyboardCodes,touchHeld:input.touch,gamepadHeld:input.gamepad,recomputeKeys:recomputeKeys,input:input},loadSave:loadSave,clearAllInput:clearAllInput,handleFocusLoss:handleFocusLoss,clearQueuedActions:clearQueuedActions,clearTransientInput:clearTransientInput,startGame:startGame,resetGame:resetGame,checkpoints:checkpoints,fishes:fishes,penguin:penguin,spawnBurst:spawnBurst,save:saveData,ACHIEVEMENTS:ACHIEVEMENTS,unlockAch:unlockAch,openPanel:openPanel,closePanels:closePanels,showTeach:showTeach,medalLines:medalLines,totalBest:totalBest,collPct:collPct,persist:persist,platforms:platforms,enemies:enemies,hazards:hazards,flagPos:flagPos,builtLevels:BUILT_LEVELS,hurtPlayer:hurtPlayer,winGame:winGame,winWorld:winWorld,gameOver:gameOver,landingShadow:landingShadow,objectiveMarker:objectiveMarker,camera:camera,platformAt:platformAt,COYOTE_TIME:COYOTE_TIME,JUMP_BUFFER:JUMP_BUFFER,AIR_ACCEL:AIR_ACCEL,get slideHeld(){ return slideHeldNoPad(); },settings:saveData.settings,setBinding:setBinding,restoreDefaultBindings:restoreDefaultBindings,applySettings:applySettings,startRebind:startRebind,get toneCalls(){ return toneCalls; },get shake(){ return shake; },renderer:renderer,get rebinding(){ return rebindingAction; },pollGamepad:pollGamepad,get gamepadActive(){ return gamepadActive; },get padSlideHeld(){ return input.gamepad.slide; },musicTick:musicTick,MUSIC_NOTES:MUSIC_NOTES,get windGainValue(){ return windGain?windGain.gain.value:null; },startGameAtWorld:startGameAtWorld,renderLevelSelect:renderLevelSelect,get achQueueLen(){ return achToastQueue.length; },get achShowing(){ return achToastShowing; },markCollapsing:markCollapsing,CRACK_TIME:CRACK_TIME,COLLAPSE_RESPAWN:COLLAPSE_RESPAWN,builtLevelsW4:BUILT_LEVELS_W4,builtLevelsW5:BUILT_LEVELS_W5,builtLevelsW6:BUILT_LEVELS_W6,applyTheme:applyTheme,levelById:levelById,w4LevelById:w4LevelById,w5LevelById:w5LevelById,w6LevelById:w6LevelById,windZones:windZones,windStateAt:windStateAt,windSignal:windSignal,windVisuals:windVisuals,windmillBlades:windmillBlades,addWindZone:addWindZone,runes:runes,addRune:addRune,makeWisp:makeWisp,addPlatform:addPlatform,makeCheckpoint:makeCheckpoint,auroraBands:auroraBands,auroraGroup:auroraGroup,lightRune:lightRune};
+window.__game={G:G,keys:keys,fmtTime1:fmtTime1,_input:{activeCodes:input.keyboardCodes,touchHeld:input.touch,gamepadHeld:input.gamepad,recomputeKeys:recomputeKeys,input:input},loadSave:loadSave,clearAllInput:clearAllInput,handleFocusLoss:handleFocusLoss,clearQueuedActions:clearQueuedActions,clearTransientInput:clearTransientInput,startGame:startGame,resetGame:resetGame,checkpoints:checkpoints,fishes:fishes,penguin:penguin,spawnBurst:spawnBurst,save:saveData,ACHIEVEMENTS:ACHIEVEMENTS,unlockAch:unlockAch,openPanel:openPanel,closePanels:closePanels,showTeach:showTeach,medalLines:medalLines,totalBest:totalBest,collPct:collPct,persist:persist,platforms:platforms,enemies:enemies,hazards:hazards,flagPos:flagPos,builtLevels:BUILT_LEVELS,hurtPlayer:hurtPlayer,winGame:winGame,winWorld:winWorld,gameOver:gameOver,landingShadow:landingShadow,objectiveMarker:objectiveMarker,camera:camera,platformAt:platformAt,COYOTE_TIME:COYOTE_TIME,JUMP_BUFFER:JUMP_BUFFER,AIR_ACCEL:AIR_ACCEL,get slideHeld(){ return slideHeldNoPad(); },settings:saveData.settings,setBinding:setBinding,restoreDefaultBindings:restoreDefaultBindings,applySettings:applySettings,startRebind:startRebind,get toneCalls(){ return toneCalls; },get shake(){ return shake; },renderer:renderer,get rebinding(){ return rebindingAction; },pollGamepad:pollGamepad,get gamepadActive(){ return gamepadActive; },get padSlideHeld(){ return input.gamepad.slide; },musicTick:musicTick,MUSIC_NOTES:MUSIC_NOTES,get windGainValue(){ return windGain?windGain.gain.value:null; },startGameAtWorld:startGameAtWorld,renderLevelSelect:renderLevelSelect,get achQueueLen(){ return achToastQueue.length; },get achShowing(){ return achToastShowing; },markCollapsing:markCollapsing,CRACK_TIME:CRACK_TIME,COLLAPSE_RESPAWN:COLLAPSE_RESPAWN,applyTheme:applyTheme,levelById:levelById,w4LevelById:levelById,w5LevelById:levelById,worldLevels:worldLevels,nextLevel:nextLevel,prevLevel:prevLevel,isFinalLevel:isFinalLevel,worldOfLevel:worldOfLevel,completeLevel:completeLevel,medalFor:medalFor,themeFor:themeFor,campaign:CAMPAIGN_MANIFEST,totalFish:totalFish,worldFishTotal:worldFishTotal,worldName:worldName,levelAtZ:levelAtZ,worldBestFish:worldBestFish,maybeShowTeach:maybeShowTeach,windZones:windZones,windStateAt:windStateAt,windSignal:windSignal,windVisuals:windVisuals,windmillBlades:windmillBlades,addWindZone:addWindZone,runes:runes,addRune:addRune,makeWisp:makeWisp,addPlatform:addPlatform,makeCheckpoint:makeCheckpoint,auroraBands:auroraBands,auroraGroup:auroraGroup,lightRune:lightRune};
 }
 })();
 </script>
