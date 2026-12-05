@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Install dependencies from the lockfile
+        run: npm ci
       - name: Level JSON validation (fail on errors AND warnings)
         run: node scripts/validate-levels.js
       - name: Regression suite (PP + M2 + World 4 + arch prototypes)
