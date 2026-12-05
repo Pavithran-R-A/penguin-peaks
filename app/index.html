@@ -1872,7 +1872,7 @@ var LEVEL_WORLD6_2 = {"checkpoints":[{"top":20.8,"x":-2,"z":-557},{"top":22,"x":
 var LEVEL_WORLD6_3 = {"checkpoints":[{"top":24,"x":-2,"z":-621},{"top":26,"x":3.8,"z":-654}],"decor":[{"top":22,"type":"nightpine","x":4.5,"z":-584},{"top":22.4,"type":"lantern","x":-3,"z":-592},{"top":22.8,"type":"nightpine","x":-6.5,"z":-600},{"top":23.2,"type":"lantern","x":-2.5,"z":-608},{"top":23.6,"type":"nightpine","x":6.5,"z":-615},{"top":24,"type":"lantern","x":3,"z":-623},{"top":24.4,"type":"nightpine","x":-6.5,"z":-631},{"top":24.8,"type":"lantern","x":-2.5,"z":-639},{"top":25.2,"type":"nightpine","x":6.5,"z":-646},{"scale":2,"top":26,"type":"lantern-arch","x":-4,"z":-658},{"top":26,"type":"lantern","x":5,"z":-654},{"top":26,"type":"nightpine","x":5.5,"z":-660}],"enemies":[{"axis":"x","range":1.5,"speed":0.6,"top":22.8,"type":"wisp","x":-4,"z":-598},{"axis":"z","range":1.2,"speed":0.7,"top":24.4,"type":"wisp","x":-4,"z":-629},{"axis":"x","range":1.5,"speed":0.8,"top":25.2,"type":"wisp","x":4,"z":-644}],"fish":[{"x":0,"y":23.4,"z":-590},{"x":-4,"y":23.8,"z":-598},{"x":0,"y":24.2,"z":-606},{"x":4,"y":24.6,"z":-613},{"x":0,"y":25,"z":-621},{"x":-4,"y":25.4,"z":-629},{"x":0,"y":25.8,"z":-637},{"x":-9,"y":29.5,"z":-654},{"x":9,"y":29.5,"z":-658}],"fishRequired":7,"formatVersion":1.1,"goal":{"top":26,"x":0,"z":-659},"id":"world6-level3-the-long-night","level":3,"mechanics":["walk","jump","doubleJump","rune"],"name":"The Long Night","next":null,"notes":"The Long Night: the full rune chain across the isles (1, 2, 3) with three wisps. The wisp-crossing platform (index 8) carries no fish \u2014 it is a crossing, not a stop: wait for the wisp to drift clear. The last leg from the crossing to the goal island is 4.5u with a 0.8 rise \u2014 a running single jump clears it (~5.2u); the prover is the authority. The goal island holds two secrets: the high ledge west (index 10) and the rune-3-lit chain ledge east (index 11), both rise 2.5, double-jump only. 9 fish (7 on the route + 2 secrets); fishRequired 7 is every non-secret fish. Pars are prover-derived (5-seed prover 2026-12-05: gold 30 / silver 44).","par":{"goldTime":30,"silverTime":44},"platforms":[{"d":9,"material":"ice","top":22,"w":11,"x":0,"z":-581},{"d":6,"material":"ice","top":22.4,"w":7,"x":0,"z":-590},{"d":5,"material":"ice","top":22.8,"w":6,"x":-4,"z":-598},{"d":5,"litBy":"rune-1","material":"ice","seg":"seg-a","top":23.2,"w":6,"x":0,"z":-606},{"d":5,"material":"ice","top":23.6,"w":6,"x":4,"z":-613},{"d":6,"material":"ice","top":24,"w":7,"x":0,"z":-621},{"d":5,"material":"ice","top":24.4,"w":6,"x":-4,"z":-629},{"d":5,"litBy":"rune-2","material":"ice","seg":"seg-b","top":24.8,"w":6,"x":0,"z":-637},{"d":5,"material":"ice","top":25.2,"w":6,"x":4,"z":-644},{"d":10,"material":"ice","top":26,"w":12,"x":0,"z":-656},{"d":4,"material":"ice","top":28.5,"w":4,"x":-9,"z":-654},{"d":4,"litBy":"rune-3","material":"ice","seg":"seg-d","top":28.5,"w":4,"x":9,"z":-658}],"prev":"world6-level2-rune-garden","puzzles":[{"id":"rune-1","lights":["seg-a"],"order":1,"top":22.4,"type":"rune","x":0,"z":-590},{"id":"rune-2","lights":["seg-b"],"order":2,"top":23.6,"type":"rune","x":4,"z":-613},{"id":"rune-3","lights":["seg-d"],"order":3,"top":24.4,"type":"rune","x":-4,"z":-629}],"secrets":[{"fishIndex":7,"hint":"A high ledge west of the goal island \u2014 double-jump from the island's west edge.","id":"w6l3-high-route"},{"fishIndex":8,"hint":"The third rune lights a hidden ledge east of the goal island \u2014 double-jump from the island's east edge once the rune is lit.","id":"w6l3-behind-the-chain"}],"spawn":{"x":0,"y":22,"z":-579},"theme":{"ambience":"night-crickets","fillIntensity":0.7,"fog":791078,"hemiGround":791078,"hemiIntensity":1.0,"hemiSky":2767454,"music":"aurora-isles","sea":791078,"seaGlow":0.1,"skyBottom":1715018,"skyTop":791078,"sunColor":12029183,"sunIntensity":0.9},"unlocks":null,"world":6};
 /* ==== END src/levels/world6-level3-the-long-night.json ==== */
 /* ==== BEGIN src/levels/manifest.json ==== */
-var CAMPAIGN_MANIFEST = {"_note":"Campaign manifest — the single source of truth for world/level order. The game inlines this file (var CAMPAIGN_MANIFEST) and builds its level registry from it; scripts/validate-levels.js validates it. Filenames equal the level ids they contain (worldN-levelM.json). 12/24 levels shipped (Worlds 1-6); Worlds 7-8 and the extra Worlds 1-3 levels land here as they are built. prev/next/unlocks live on the level files; world-level win/secret achievements and win copy live here.","targetLevels":24,"targetWorlds":8,"worlds":[{"id":1,"levels":["world1-level1.json"],"name":"Sunset Shallows"},{"id":2,"levels":["world2-level1.json"],"name":"Crab Crossing"},{"id":3,"levels":["world3-level1.json"],"name":"Flag Peak"},{"id":4,"levels":["world4-level1.json","world4-level2.json","world4-level3.json"],"name":"Crystal Caverns","winText":"Pebbles reached the Heart of the Crystal — all three cavern levels cleared! The full adventure still awaits!"},{"id":5,"levels":["world5-level1-first-gust.json","world5-level2-shelter-run.json","world5-level3-whiteout-pass.json"],"name":"Blizzard Ridge","secretAch":"ACH_RIDGE_SECRETS","winAch":"ACH_BLIZZARD_RIDGE","winText":"Pebbles braved the Whiteout Pass and reached the windmill hut — all three ridge levels cleared! The full adventure still awaits!"},{"id":6,"levels":["world6-level1-first-light.json","world6-level2-rune-garden.json","world6-level3-the-long-night.json"],"name":"Aurora Isles","secretAch":"ACH_AURORA_SECRETS","winAch":"ACH_AURORA_ISLES","winText":"Pebbles lit every rune and reached the Aurora Arch — all three isles cleared! The full adventure still awaits!"}]};
+var CAMPAIGN_MANIFEST = {"_note":"Campaign manifest — the single source of truth for world/level order. The game inlines this file (var CAMPAIGN_MANIFEST) and builds its level registry from it; scripts/validate-levels.js validates it. Filenames equal the level ids they contain (worldN-levelM.json). 12/24 levels shipped (Worlds 1-6); Worlds 7-8 and the extra Worlds 1-3 levels land here as they are built. prev/next/unlocks live on the level files; world-level win/secret achievements and win copy live here.","targetLevels":24,"targetWorlds":8,"worlds":[{"id":1,"levels":["world1-level1.json"],"name":"Sunset Shallows"},{"id":2,"levels":["world2-level1.json"],"name":"Crab Crossing"},{"id":3,"levels":["world3-level1.json"],"name":"Flag Peak"},{"id":4,"levels":["world4-level1.json","world4-level2.json","world4-level3.json"],"name":"Crystal Caverns","secretAch":"ACH_CRYSTAL_SECRETS","winAch":"ACH_CRYSTAL_HEART","winText":"Pebbles reached the Heart of the Crystal — all three cavern levels cleared! The full adventure still awaits!"},{"id":5,"levels":["world5-level1-first-gust.json","world5-level2-shelter-run.json","world5-level3-whiteout-pass.json"],"name":"Blizzard Ridge","secretAch":"ACH_RIDGE_SECRETS","winAch":"ACH_BLIZZARD_RIDGE","winText":"Pebbles braved the Whiteout Pass and reached the windmill hut — all three ridge levels cleared! The full adventure still awaits!"},{"id":6,"levels":["world6-level1-first-light.json","world6-level2-rune-garden.json","world6-level3-the-long-night.json"],"name":"Aurora Isles","secretAch":"ACH_AURORA_SECRETS","winAch":"ACH_AURORA_ISLES","winText":"Pebbles lit every rune and reached the Aurora Arch — all three isles cleared! The full adventure still awaits!"}]};
 /* ==== END src/levels/manifest.json ==== */
 /* PP-55: the single campaign registry. ALL_LEVELS is the raw level
    data in manifest order — the manifest is the ordering authority
@@ -2221,14 +2221,16 @@ var elFish=document.getElementById('fishCount'), elHearts=document.getElementByI
 var lastTimerText=null;
 function setTimerText(s){ if(s!==lastTimerText){ lastTimerText=s; elTimer.textContent=s; } }
 function toast(msg,ms){ toastEl.textContent=msg; toastEl.style.opacity=1; clearTimeout(toastTimer); toastTimer=setTimeout(function(){toastEl.style.opacity=0;},ms||2200); }
-/* PP-11/PP-53/PP-55: how many fish count toward the CURRENT objective,
-   and what the target is. The objective is always the current level:
-   its fish collected this run against its fishRequired — in adventure
-   mode (the level being played) and in world mode (that world's level).
-   Worlds 1-3 keep the legacy zoneFish count for their single level,
-   which is the same number (levelFish and zoneFish agree there). */
+/* PP-11/PP-53/PP-55/PP-69: how many fish count toward the CURRENT
+   objective, and what the target is. The objective is always the
+   current level: its fish collected this run against its fishRequired
+   — in adventure mode (the level being played) and in world mode
+   (that world's level). The count is the per-level count, read from
+   the level data, in every world — the legacy zoneFish array is no
+   longer consulted here (it agrees with levelFish in Worlds 1-3,
+   but levelFish is the authority, so a multi-level Worlds 1-3
+   expansion cannot undercount). */
 function objectiveFish(){
-  if(G.mode==='world'&&(G.world===1||G.world===2||G.world===3))return G.zoneFish[G.world-1];
   return G.levelFish[G.levelId]||0;
 }
 function objectiveTarget(){
@@ -2237,7 +2239,10 @@ function objectiveTarget(){
 }
 /* M2/m2f: the objective line names the next goal — the level's goal is
    a checkpoint in Worlds 1-2 (CP1/CP2 are the goals there), the flag in
-   World 3, and a plain goal island anywhere else. */
+   World 3, and a plain goal island anywhere else. PP-69: the flag level
+   is the level whose goal IS the goal flag (goalData, the pole built
+   from LEVELS[2].goal) — derived from the level data, not a hardcoded
+   level id. */
 function goalName(level){
   if(!level)return 'the goal';
   /* Worlds 1-2: the level's single checkpoint IS its end marker — the
@@ -2247,7 +2252,7 @@ function goalName(level){
      their goals are plain goal islands. */
   var cps=checkpoints.filter(function(c){ return c.levelId===level.id; });
   if(cps.length===1)return 'Checkpoint '+cps[0].id;
-  if(level.id==='world3-level1')return 'the flag';
+  if(level.goal&&goalData&&level.goal.x===goalData.x&&level.goal.z===goalData.z)return 'the flag';
   return 'the goal';
 }
 /* PP-55: the generic progression runtime — one lookup, one medal rule,
@@ -2917,25 +2922,29 @@ function persist(){
     try{ errBox.style.display='block'; errBox.textContent='Could not save progress. Check storage space / permissions — progress is kept in memory for this session.'; }catch(e){}
   }
 }
-/* PP-47/PP-48/PP-54: collection totals are derived from the level
+/* PP-47/PP-48/PP-54/PP-69: collection totals are derived from the level
    data, never capped at 24. worldBestFish(w) is the best collection
-   for one world: Worlds 1-3 keep the legacy bestZone authority (the
-   per-level record and the live run are folded in by max); Worlds 4+
-   sum the best per level (record bestFish or this run's levelFish,
-   whichever is higher). totalBest() is the sum across the manifest —
-   99 fish across six worlds today — and collPct() is that over
-   totalFish(). */
+   for one world: the sum over that world's levels of the best per
+   level (record bestFish or this run's levelFish, whichever is
+   higher) — in every world, including Worlds 1-3, whose single level
+   is just the one-term case. (The old code read only levels[0] for
+   w<=3, so a multi-level Worlds 1-3 expansion would have under-
+   counted.) The legacy bestZone array survives ONLY as a compat max
+   for Worlds 1-3: a real v3 save can hold bestZone 8 with no per-
+   level record yet (8 fish collected in a run that never reached the
+   goal), and dropping it would under-report that player's collection.
+   Migration seeds records from bestZone, so the level-data sum is the
+   authority wherever records exist. totalBest() is the sum across
+   the manifest — 99 fish across six worlds today — and collPct() is
+   that over totalFish(). */
 function worldBestFish(w){
   var levels=worldLevels(w);
-  if(w<=3){
-    var rec=levels.length?saveData.levels[levels[0].id]:null;
-    return Math.max(saveData.bestZone[w-1]||0,rec?rec.bestFish||0:0,levels.length?(G.levelFish[levels[0].id]||0):0);
-  }
   var s=0;
   levels.forEach(function(lv){
     var r=saveData.levels[lv.id];
     s+=Math.max(r?r.bestFish||0:0,G.levelFish[lv.id]||0);
   });
+  if(w<=3)s=Math.max(s,saveData.bestZone[w-1]||0);
   return s;
 }
 function totalBest(){
@@ -2957,6 +2966,8 @@ var ACHIEVEMENTS=[
  {id:'ACH_SPEEDY',icon:'⏱️',name:'Speedy Penguin',desc:'Win in 2:00 or less.'},
  {id:'ACH_DOUBLE_JUMP',icon:'🦘',name:'Double Trouble',desc:'Perform your first double jump in World 2.'},
  {id:'ACH_DASH',icon:'💨',name:'Dash of Speed',desc:'Perform your first dash in World 3.'},
+ {id:'ACH_CRYSTAL_HEART',icon:'💎',name:'Crystal Heart',desc:'Complete World 4 — Crystal Caverns.'},
+ {id:'ACH_CRYSTAL_SECRETS',icon:'🔎',name:'Crystal Secret Hunter',desc:'Find all 4 secret fish in Crystal Caverns.'},
  {id:'ACH_BLIZZARD_RIDGE',icon:'🌬️',name:'Blizzard Rider',desc:'Complete World 5 — Blizzard Ridge.'},
  {id:'ACH_RIDGE_SECRETS',icon:'🔎',name:'Ridge Secret Hunter',desc:'Find all 4 secret fish in Blizzard Ridge.'},
  {id:'ACH_AURORA_ISLES',icon:'🌌',name:'Aurora Walker',desc:'Complete World 6 — Aurora Isles.'},
@@ -3828,11 +3839,11 @@ function fillEndScreen(){
 function winWorld(){
   G.state='won'; G.invuln=0; /* PP-41: end the blink — invuln never decays off the playing field */ sfxWin();
   var w=G.world;
-  /* PP-55: this world's fish are the live per-level counts (Worlds 1-3
-     keep the zone count — the same number) and its total comes from
-     the level data. */
-  var wFish=w<=3?G.zoneFish[w-1]:0;
-  if(w>3)worldLevels(w).forEach(function(lv){ wFish+=(G.levelFish[lv.id]||0); });
+  /* PP-55/PP-69: this world's fish are the live per-level counts,
+     summed over the world's levels from the level data, in every
+     world — never the legacy zoneFish array. */
+  var wFish=0;
+  worldLevels(w).forEach(function(lv){ wFish+=(G.levelFish[lv.id]||0); });
   var wTotal=worldFishTotal(w);
   var prev=saveData.worldBest[w];
   if(!G.runInvalid&&(!prev||G.time<prev.time))saveData.worldBest[w]={time:G.time,fish:wFish};
@@ -3871,7 +3882,11 @@ function winGame(){
   if(G.hearts>=3)unlockAch('ACH_FULL_HEARTS');
   if(!G.tookDamage)unlockAch('ACH_NO_DAMAGE');
   document.getElementById('winTitle').textContent='🏆 You Win!';
-  document.getElementById('winText').textContent='Pebbles lit the last rune and reached the Aurora Arch — the whole campaign, all '+CAMPAIGN_MANIFEST.worlds.length+' worlds, complete!';
+  /* PP-69: the ending names the campaign-final level from the level
+     data (its name and world), never a hardcoded World 6 ending — a
+     World 7 final level renames the win text automatically. */
+  var finalLv=ALL_LEVELS[ALL_LEVELS.length-1];
+  document.getElementById('winText').textContent='Pebbles reached '+(finalLv?finalLv.name:'the final level')+' in '+worldName(finalLv?finalLv.world:CAMPAIGN_MANIFEST.worlds.length)+' — the whole campaign, all '+CAMPAIGN_MANIFEST.worlds.length+' worlds, complete!';
   document.getElementById('winMedals').innerHTML=medalLines('campaign').map(function(l){ return '<div class="medalLine">'+l+'</div>'; }).join('')+
     (G.runInvalid?'<div class="medalLine">⏱ This run was interrupted (a long stall lost game time), so its time was not recorded as a best.</div>':'');
   fillEndScreen();
@@ -4335,7 +4350,7 @@ function step(dt){
               /* PP-55: the world's secret-fish achievement is generic —
                  all secret ids from that world's level data, found
                  this run plus the saved per-level records. A world
-                 with no secretAch (Worlds 1-4) has nothing to unlock. */
+                 with no secretAch (Worlds 1-3) has nothing to unlock. */
               var wSecretAch=worldSecretAch(fLv.world);
               if(wSecretAch){
                 var wFound={}; G.levelSecrets.forEach(function(id){ wFound[id]=true; });
@@ -4373,8 +4388,13 @@ function step(dt){
       });
     }
     if(G.state==='playing'){
-      /* checkpoints */
+      /* checkpoints — PP-65: a checkpoint from another world is never
+         live during this world's challenge (entityLive, as the
+         enemy/hazard/fish/wind loops are gated). Without this, the
+         previous world's final checkpoint stands on this world's entry
+         pad and activates at spawn, hijacking G.spawn. */
       checkpoints.forEach(function(c){
+        if(!entityLive(c))return;
         /* PP-28: the trigger covers the whole checkpoint island, not
            just a 3.4 circle around the flag — the islands are 11 wide
            (x) by 9 deep (z), centred on c.pos, so an edge-hugging path
@@ -4468,10 +4488,24 @@ function step(dt){
         if(wEnd)wEndReached=Math.hypot(G.pos.x-wEnd.pos.x,G.pos.z-wEnd.pos.z)<3.4&&Math.abs(G.pos.y-wEnd.top)<1.5;
         else wEndReached=Math.hypot(G.pos.x-flagPos.x,G.pos.z-flagPos.z)<3.2&&Math.abs(G.pos.y-flagPos.y)<1.6;
         if(wEndReached){
-          if(G.zoneFish[G.world-1]>=8)winWorld();
+          /* PP-67/PP-69: the win is the current level's completion —
+             its fishRequired against its live per-level count (never
+             the legacy zoneFish array). Routing through completeLevel()
+             records the per-level run (best fish/time/medal) exactly
+             as an adventure-mode completion does, then wins the
+             world (the level is final in a single-level world). If
+             the level was somehow already recorded, win directly so
+             the win itself is never lost. */
+          var wLv=levelById(G.levelId);
+          var wNeed=wLv?wLv.fishRequired:8;
+          var wHave=wLv?(G.levelFish[wLv.id]||0):0;
+          if(wHave>=wNeed){
+            if(wLv&&!G.levelsDone[wLv.id])completeLevel();
+            else winWorld();
+          }
           else if(!G._flagWarned||G.gameClock-G._flagWarned>3){
             G._flagWarned=G.gameClock;
-            toast('🏁 World '+G.world+' needs '+(8-G.zoneFish[G.world-1])+' more fish in this world!',2200);
+            toast('🏁 World '+G.world+' needs '+(wNeed-wHave)+' more fish in this world!',2200);
           }
         }
       }
@@ -4751,7 +4785,7 @@ function slideHeldNoPad(){
    point at the generic levelById — the frozen PP-50 repro test calls
    one of them; no game code uses a per-world lookup any more. */
 if(window.__PP_TEST_BUILD__===true){
-window.__game={G:G,keys:keys,fmtTime1:fmtTime1,_input:{activeCodes:input.keyboardCodes,touchHeld:input.touch,gamepadHeld:input.gamepad,recomputeKeys:recomputeKeys,input:input},loadSave:loadSave,clearAllInput:clearAllInput,handleFocusLoss:handleFocusLoss,clearQueuedActions:clearQueuedActions,clearTransientInput:clearTransientInput,startGame:startGame,resetGame:resetGame,checkpoints:checkpoints,fishes:fishes,penguin:penguin,spawnBurst:spawnBurst,save:saveData,ACHIEVEMENTS:ACHIEVEMENTS,unlockAch:unlockAch,openPanel:openPanel,closePanels:closePanels,showTeach:showTeach,medalLines:medalLines,totalBest:totalBest,collPct:collPct,persist:persist,platforms:platforms,enemies:enemies,hazards:hazards,flagPos:flagPos,builtLevels:BUILT_LEVELS,hurtPlayer:hurtPlayer,winGame:winGame,winWorld:winWorld,gameOver:gameOver,landingShadow:landingShadow,objectiveMarker:objectiveMarker,camera:camera,platformAt:platformAt,COYOTE_TIME:COYOTE_TIME,JUMP_BUFFER:JUMP_BUFFER,AIR_ACCEL:AIR_ACCEL,get slideHeld(){ return slideHeldNoPad(); },settings:saveData.settings,setBinding:setBinding,restoreDefaultBindings:restoreDefaultBindings,applySettings:applySettings,startRebind:startRebind,get toneCalls(){ return toneCalls; },get shake(){ return shake; },renderer:renderer,get rebinding(){ return rebindingAction; },pollGamepad:pollGamepad,get gamepadActive(){ return gamepadActive; },get padSlideHeld(){ return input.gamepad.slide; },musicTick:musicTick,MUSIC_NOTES:MUSIC_NOTES,get windGainValue(){ return windGain?windGain.gain.value:null; },startGameAtWorld:startGameAtWorld,renderLevelSelect:renderLevelSelect,get achQueueLen(){ return achToastQueue.length; },get achShowing(){ return achToastShowing; },markCollapsing:markCollapsing,CRACK_TIME:CRACK_TIME,COLLAPSE_RESPAWN:COLLAPSE_RESPAWN,applyTheme:applyTheme,levelById:levelById,w4LevelById:levelById,w5LevelById:levelById,worldLevels:worldLevels,nextLevel:nextLevel,prevLevel:prevLevel,isFinalLevel:isFinalLevel,worldOfLevel:worldOfLevel,completeLevel:completeLevel,medalFor:medalFor,themeFor:themeFor,campaign:CAMPAIGN_MANIFEST,totalFish:totalFish,worldFishTotal:worldFishTotal,worldName:worldName,levelAtZ:levelAtZ,worldBestFish:worldBestFish,maybeShowTeach:maybeShowTeach,windZones:windZones,windStateAt:windStateAt,windSignal:windSignal,windVisuals:windVisuals,windmillBlades:windmillBlades,addWindZone:addWindZone,runes:runes,addRune:addRune,makeWisp:makeWisp,addPlatform:addPlatform,makeCheckpoint:makeCheckpoint,auroraBands:auroraBands,auroraGroup:auroraGroup,lightRune:lightRune};
+window.__game={G:G,keys:keys,fmtTime1:fmtTime1,_input:{activeCodes:input.keyboardCodes,touchHeld:input.touch,gamepadHeld:input.gamepad,recomputeKeys:recomputeKeys,input:input},loadSave:loadSave,clearAllInput:clearAllInput,handleFocusLoss:handleFocusLoss,clearQueuedActions:clearQueuedActions,clearTransientInput:clearTransientInput,startGame:startGame,resetGame:resetGame,checkpoints:checkpoints,fishes:fishes,penguin:penguin,spawnBurst:spawnBurst,save:saveData,ACHIEVEMENTS:ACHIEVEMENTS,unlockAch:unlockAch,openPanel:openPanel,closePanels:closePanels,showTeach:showTeach,medalLines:medalLines,totalBest:totalBest,collPct:collPct,persist:persist,platforms:platforms,enemies:enemies,hazards:hazards,flagPos:flagPos,builtLevels:BUILT_LEVELS,hurtPlayer:hurtPlayer,winGame:winGame,winWorld:winWorld,gameOver:gameOver,landingShadow:landingShadow,objectiveMarker:objectiveMarker,camera:camera,platformAt:platformAt,COYOTE_TIME:COYOTE_TIME,JUMP_BUFFER:JUMP_BUFFER,AIR_ACCEL:AIR_ACCEL,get slideHeld(){ return slideHeldNoPad(); },settings:saveData.settings,setBinding:setBinding,restoreDefaultBindings:restoreDefaultBindings,applySettings:applySettings,startRebind:startRebind,get toneCalls(){ return toneCalls; },get shake(){ return shake; },renderer:renderer,get rebinding(){ return rebindingAction; },pollGamepad:pollGamepad,get gamepadActive(){ return gamepadActive; },get padSlideHeld(){ return input.gamepad.slide; },musicTick:musicTick,MUSIC_NOTES:MUSIC_NOTES,get windGainValue(){ return windGain?windGain.gain.value:null; },startGameAtWorld:startGameAtWorld,renderLevelSelect:renderLevelSelect,get achQueueLen(){ return achToastQueue.length; },get achShowing(){ return achToastShowing; },markCollapsing:markCollapsing,CRACK_TIME:CRACK_TIME,COLLAPSE_RESPAWN:COLLAPSE_RESPAWN,applyTheme:applyTheme,levelById:levelById,w4LevelById:levelById,w5LevelById:levelById,worldLevels:worldLevels,nextLevel:nextLevel,prevLevel:prevLevel,isFinalLevel:isFinalLevel,worldOfLevel:worldOfLevel,completeLevel:completeLevel,medalFor:medalFor,themeFor:themeFor,campaign:CAMPAIGN_MANIFEST,totalFish:totalFish,worldFishTotal:worldFishTotal,worldName:worldName,levelAtZ:levelAtZ,worldBestFish:worldBestFish,objectiveFish:objectiveFish,goalName:goalName,worldWinAch:worldWinAch,worldSecretAch:worldSecretAch,maybeShowTeach:maybeShowTeach,windZones:windZones,windStateAt:windStateAt,windSignal:windSignal,windVisuals:windVisuals,windmillBlades:windmillBlades,addWindZone:addWindZone,runes:runes,addRune:addRune,makeWisp:makeWisp,addPlatform:addPlatform,makeCheckpoint:makeCheckpoint,auroraBands:auroraBands,auroraGroup:auroraGroup,lightRune:lightRune};
 }
 })();
 </script>
