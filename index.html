@@ -261,14 +261,20 @@ var MUSIC_BASS_CRYSTAL=[55,55,55,55,49,49,49,49,55,55,55,55,65.41,65.41,49,49];
    Same tone-based architecture as the sunset loop, no sampled audio. */
 var MUSIC_NOTES_BLIZZARD=[330,0,392,0,440,0,392,0,330,0,294,0,262,0,294,0];
 var MUSIC_BASS_BLIZZARD=[82.41,82.41,98,82.41,73.42,73.42,98,82.41,82.41,82.41,98,82.41,73.42,73.42,98,82.41];
+/* W6 aurora-isles track (WORLD6_MECHANICS §6): the quietest world —
+   slow music-box arpeggios over a soft pad, 72 BPM, no percussion.
+   Same tone-based architecture as the other loops, no sampled audio. */
+var MUSIC_NOTES_AURORA=[880,0,659.25,0,523.25,0,659.25,0,880,0,1046.5,0,783.99,0,659.25,0];
+var MUSIC_BASS_AURORA=[110,110,98,98,87.31,87.31,98,98,110,110,98,98,87.31,87.31,82.41,82.41];
 function musicTick(){
   if(G.state!=='playing')return;
   var crystal=G.musicTrack==='crystal-caverns';
   var blizzard=G.musicTrack==='blizzard-ridge';
-  var notes=crystal?MUSIC_NOTES_CRYSTAL:(blizzard?MUSIC_NOTES_BLIZZARD:MUSIC_NOTES);
-  var bass=crystal?MUSIC_BASS_CRYSTAL:(blizzard?MUSIC_BASS_BLIZZARD:MUSIC_BASS);
+  var aurora=G.musicTrack==='aurora-isles';
+  var notes=crystal?MUSIC_NOTES_CRYSTAL:(blizzard?MUSIC_NOTES_BLIZZARD:(aurora?MUSIC_NOTES_AURORA:MUSIC_NOTES));
+  var bass=crystal?MUSIC_BASS_CRYSTAL:(blizzard?MUSIC_BASS_BLIZZARD:(aurora?MUSIC_BASS_AURORA:MUSIC_BASS));
   var n=notes[G.musicStep%notes.length];
-  if(n)tone(n,crystal?0.55:(blizzard?0.5:0.4),'triangle',0.11,0,0,'music');
+  if(n)tone(n,crystal?0.55:(blizzard?0.5:(aurora?0.6:0.4)),'triangle',0.11,0,0,'music');
   if(G.musicStep%4===0)tone(bass[G.musicStep%bass.length],0.55,'sine',0.07,0,0,'music');
   G.musicStep++;
 }
@@ -354,6 +360,23 @@ var sea=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMa
 sea.rotation.x=-Math.PI/2; sea.position.set(0,-8,-70); scene.add(sea);
 var seaGlow=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshBasicMaterial({color:0xff9e64,transparent:true,opacity:0.16}));
 seaGlow.rotation.x=-Math.PI/2; seaGlow.position.set(0,-7.8,-70); scene.add(seaGlow);
+
+/* WS-W6: aurora bands (Aurora Isles, WORLD6_MECHANICS §4) — three
+   large translucent ribbons high above the World 6 course (green →
+   teal → violet), slowly drifting. Pure scenery: they are visible
+   only while the aurora-isles track is playing (the ambient section
+   toggles the group), so the sunset/blizzard/cavern skies are
+   untouched. All original procedural geometry — no external assets. */
+var auroraGroup=new THREE.Group();
+var auroraBands=[];
+[[0x7dffb0,46,-500,0.20],[0x6de8ff,54,-560,0.15],[0xb78cff,50,-620,0.17]].forEach(function(b,i){
+  var mat=new THREE.MeshBasicMaterial({color:b[0],transparent:true,opacity:b[3],blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false,depthWrite:false});
+  var band=new THREE.Mesh(new THREE.PlaneGeometry(110,7),mat);
+  band.position.set(0,b[1],b[2]); band.rotation.x=-0.35; band.rotation.z=0.06*(i-1);
+  band.userData.baseX=0; band.userData.baseOpacity=b[3]; band.userData.phase=i*2.1;
+  auroraGroup.add(band); auroraBands.push(band);
+});
+auroraGroup.visible=false; scene.add(auroraGroup);
 
 /* W4: per-level palette / lighting (WORLD4_MECHANICS §6). The game has
    one scene, so the theme is applied when the player enters a world —
@@ -487,6 +510,18 @@ var crystalCrabMat=new THREE.MeshStandardMaterial({color:0x2fb9d8,roughness:0.4,
 /* Materials with a pulsing emissive (crystal spikes, the Crystal Heart):
    {mat, phase, speed} — advanced in step()'s ambient section. */
 var crystalPulseMats=[];
+/* WS-W6: Aurora Isles materials (WORLD6_MECHANICS §4) — glowing rune
+   tiles (dim until stepped on, bright once lit), the lit-path top
+   (aurora green, so the lit route reads in the dark), wisp orbs and
+   night pines. All original procedural geometry — no external assets.
+   The dim rune material pulses (shared by all unlit runes, in sync);
+   the lit material is steady bright. */
+var runeDimMat=new THREE.MeshStandardMaterial({color:0x2a6e4e,roughness:0.3,metalness:0.1,emissive:0x1d8a55,emissiveIntensity:0.35});
+var runeLitMat=new THREE.MeshStandardMaterial({color:0x7dffb0,roughness:0.2,metalness:0.1,emissive:0x2effa8,emissiveIntensity:1.1});
+var litTopMat=new THREE.MeshStandardMaterial({color:0xbfffd9,roughness:0.3,metalness:0.05,emissive:0x2effa8,emissiveIntensity:0.55});
+var wispMat=new THREE.MeshStandardMaterial({color:0x9fffd8,roughness:0.2,metalness:0.1,emissive:0x2effa8,emissiveIntensity:1.2});
+var nightPineMat=new THREE.MeshStandardMaterial({color:0x1d4a3a,roughness:0.9});
+var nightPineGlowMat=new THREE.MeshBasicMaterial({color:0x7dffb0});
 
 /* ============ PLATFORMS ============ */
 /* Each: x,z = centre, w,d = size, y = TOP surface height */
@@ -505,7 +540,15 @@ function addPlatform(x,z,w,d,top,opts){
   tip.rotation.x=Math.PI; tip.position.set(x,top-h-1.2,z); scene.add(tip);
   var p={mesh:mesh,tip:tip,x:x,z:z,w:w,d:d,top:top,baseX:x,baseZ:z,baseTop:top,
          moveAxis:opts.moveAxis||null,moveRange:opts.moveRange||0,moveSpeed:opts.moveSpeed||1,phase:Math.random()*6.28,dx:0,dz:0,dtop:0,
-         slippery:!!opts.slippery,shelter:!!opts.shelter,collapse:null,crackGroup:null};
+         slippery:!!opts.slippery,shelter:!!opts.shelter,collapse:null,crackGroup:null,
+         /* WS-W6: lit-path segment (Aurora Isles) — `seg` is the segment
+            id, `litBy` the rune id that lights it. An unlit segment
+            starts hidden and non-solid (platformAt skips it); lighting
+            it restores the mesh and swaps the top to the glowing
+            lit-path material. `topMat` remembers the original top so
+            a respawn reset can restore it. */
+         seg:opts.seg||null,litBy:opts.litBy||null,lit:!opts.litBy,topMat:topMat};
+  if(p.litBy)mesh.visible=false;
   platforms.push(p); return p;
 }
 /* W4 collapsing ice (WORLD4_MECHANICS §2, GDD §5): fixed state machine
@@ -690,6 +733,41 @@ function addFlag(x,top,z,s){
   g.add(pennant); windVisuals.push({group:pennant,kind:'flag'});
   g.position.set(x,top,z); scene.add(g); return g;
 }
+/* WS-W6 decor (WORLD6_MECHANICS §4): lantern arches and night pines —
+   all non-solid, all original procedural geometry. A lantern arch is
+   the Aurora Isles landmark shape (stone arch + hanging lanterns; the
+   scale-2.0 arch on the Level 3 goal island is the Aurora Arch). A
+   night pine is a dark indigo-green pine with a single firefly light,
+   so the route reads in the dark without a new light source. */
+function addLanternArch(x,top,z,s){
+  var g=new THREE.Group(); s=s||1;
+  [-1.3,1.3].forEach(function(off){
+    var col=new THREE.Mesh(new THREE.CylinderGeometry(0.28*s,0.38*s,2.6*s,6),iceSideMat);
+    col.position.set(off*s,1.3*s,0); col.castShadow=true; g.add(col);
+  });
+  var lintel=new THREE.Mesh(new THREE.BoxGeometry(3.4*s,0.5*s,0.7*s),iceSideMat);
+  lintel.position.y=2.75*s; lintel.castShadow=true; g.add(lintel);
+  [-0.9,0,0.9].forEach(function(ox){
+    var cord=new THREE.Mesh(new THREE.CylinderGeometry(0.03*s,0.03*s,0.5*s,5),woodMat);
+    cord.position.set(ox*s,2.25*s,0); g.add(cord);
+    var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.2*s,10,8),lanternMat);
+    lamp.position.set(ox*s,1.95*s,0); g.add(lamp);
+  });
+  g.position.set(x,top,z); scene.add(g); return g;
+}
+function addNightPine(x,top,z,s){
+  var g=new THREE.Group(); s=s||1;
+  var trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.09*s,0.12*s,0.5*s,6),woodMat); trunk.position.y=0.25*s; g.add(trunk);
+  for(var i=0;i<3;i++){
+    var cone=new THREE.Mesh(new THREE.ConeGeometry((0.85-i*0.2)*s,0.75*s,8),nightPineMat);
+    cone.position.y=(0.65+i*0.42)*s; cone.castShadow=true; g.add(cone);
+    var cap=new THREE.Mesh(new THREE.ConeGeometry((0.5-i*0.13)*s,0.3*s,8),pineSnow);
+    cap.position.y=(0.95+i*0.42)*s; g.add(cap);
+  }
+  var firefly=new THREE.Mesh(new THREE.SphereGeometry(0.09*s,8,8),nightPineGlowMat);
+  firefly.position.set(0.55*s,1.5*s,0.3*s); g.add(firefly);
+  g.position.set(x,top,z); scene.add(g); return g;
+}
 /* M4 Step 4: decor now comes from the level data (LEVELS, below) via
    buildLevel — the addPine/addMound/addSnowman calls used to live here. */
 
@@ -778,6 +856,58 @@ function windSignal(){
   return best;
 }
 function sfxGust(){ tone(140,0.6,'sine',0.10,0,420); }
+/* ============ LIGHT RUNES (World 6, Aurora Isles) ============
+   WORLD6_MECHANICS §1: a rune is a glowing tile on a platform. Stepping
+   on it lights the lit-path segments named in its `lights` list (the
+   platforms whose `litBy` is that rune id): they become visible and
+   solid, with the glowing lit-path top. The puzzle has NO fail state —
+   stepping on a rune out of order simply does not light anything (the
+   order gate below returns without a sound or a penalty), and stepping
+   on an already-lit rune is a no-op. Relighting works: after a respawn
+   the runes reset to unlit (resetRunes, called from respawn() and
+   resetGame()) and stepping on them lights them again. Rune state
+   runs on sim time only in the sense that it is checked inside step()
+   while playing — it freezes on pause like everything else in step().
+   A rune is NOT decor and NOT a hazard: it lives in runes[], built by
+   the loader from the level's `puzzles` array (format v1.1). */
+var runes=[];
+function addRune(pz,world){
+  var g=new THREE.Group();
+  var stone=new THREE.Mesh(new THREE.OctahedronGeometry(0.42,0),runeDimMat);
+  stone.scale.y=0.55; stone.position.y=0.12; stone.castShadow=true; g.add(stone);
+  var ring=new THREE.Mesh(new THREE.TorusGeometry(0.62,0.05,8,24),runeDimMat);
+  ring.rotation.x=Math.PI/2; ring.position.y=0.06; g.add(ring);
+  g.position.set(pz.x,pz.top,pz.z); scene.add(g);
+  var r={mesh:g,stone:stone,ring:ring,id:pz.id,x:pz.x,z:pz.z,top:pz.top,
+    lights:pz.lights||[],order:pz.order,lit:false,world:world};
+  runes.push(r); return r;
+}
+function sfxRune(){ tone(1318,0.35,'sine',0.16,0,0); tone(1760,0.45,'sine',0.12,0.08,0); }
+function lightRune(r){
+  if(!r||r.lit)return;
+  r.lit=true;
+  r.stone.material=runeLitMat; r.ring.material=runeLitMat;
+  platforms.forEach(function(p){
+    if(p.litBy===r.id&&!p.lit){
+      p.lit=true; p.mesh.visible=true; p.mesh.material[2]=litTopMat;
+    }
+  });
+  spawnBurst(r.x,r.top+0.6,r.z,0x7dffb0,14,1.8,2.2,-1.5);
+  sfxRune();
+  toast('✨ The rune lights the path ahead!',1800);
+}
+function resetRunes(){
+  runes.forEach(function(r){
+    r.lit=false;
+    r.stone.material=runeDimMat; r.ring.material=runeDimMat;
+  });
+  platforms.forEach(function(p){
+    if(p.litBy){
+      p.lit=false; p.mesh.visible=false;
+      p.mesh.material[2]=p.topMat;
+    }
+  });
+}
 /* M4 Step 4: spikes now come from the level data (LEVELS, below) via
    buildLevel — the addSpikes calls used to live here. (D4: the (1.2,-24)
    strip sits 1 unit west of the straight line, clearing the route.) */
@@ -831,7 +961,7 @@ function makeFish(x,y,z){
  * A level is a plain JSON object:
  *
  *   {
- *     "formatVersion": 1,
+ *     "formatVersion": 1.1,
  *     "id": "world4-level1",          // kebab-case, unique per level
  *     "world": 4,                     // 1..8
  *     "name": "Crystal Entry",
@@ -850,8 +980,22 @@ function makeFish(x,y,z){
  *     "goal":      { "x":0, "z":-120, "top":5.2 },
  *     "decor":     [ { "type":"pine", "x":6.8, "z":7.6, "top":0, "scale":1.1 } ],
  *     "secrets":   [ { "id":"w4l1-hidden-ledge", "fishIndex": 7,
- *                      "hint":"Behind the tall crystal, west of the flag island." } ]
+ *                      "hint":"Behind the tall crystal, west of the flag island." } ],
+ *     "puzzles":   [ { "type":"rune", "id":"rune-1", "x":0, "z":-40, "top":1.0,
+ *                      "lights":["seg-a"], "order":1 } ]
  *   }
+ *
+ * Format v1.1 (WS-W6, LEVEL_FORMAT.md §6): `puzzles` is OPTIONAL — v1
+ * files (formatVersion 1, no `puzzles` key) still parse unchanged.
+ * A rune lights the lit-path segments named in its `lights` list: a
+ * platform carries `seg` (its segment id) + `litBy` (the rune id that
+ * lights it); it is hidden / non-solid until that rune is stepped on.
+ * `order` (optional int) is the sequence position for ordered chains;
+ * absent = any order. The only puzzle type is "rune" (World 6); other
+ * types need a new coordinator decision, not a silent extension.
+ * Enemy type "wisp" (World 6) is a slow drifting light that patrols
+ * like a crab and hurts on touch; decor gains "lantern-arch" and
+ * "nightpine" (World 6 art, all original procedural geometry).
  *
  * Coordinate convention (matches app/index.html today): +x east, +z south
  * (the course runs toward -z), y up, `top` is the platform surface height.
@@ -866,15 +1010,21 @@ function makeFish(x,y,z){
  * physics. This loader only guarantees the data is well-formed.
  */
 
-var FORMAT_VERSION = 1;
+var FORMAT_VERSION = 1.1;
+/* WS-W6 (LEVEL_FORMAT.md §6): v1.1 is the current version; v1 files
+ * (formatVersion 1, no `puzzles` key) still parse unchanged — the
+ * validator accepts both. A breaking change is still a coordinator
+ * decision, not a silent edit. */
+var SUPPORTED_VERSIONS = [1, 1.1];
 var MAX_WORLD = 8;
 var ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-var ENEMY_TYPES = ['crab'];
+var ENEMY_TYPES = ['crab', 'wisp'];
 var HAZARD_TYPES = ['spikes', 'wind', 'updraft', 'collapsing-ice'];
 var DECOR_TYPES = ['pine', 'mound', 'snowman', 'crystal', 'lantern', 'arch', 'pillar',
-  'windmill', 'shelter', 'windsock', 'flag'];
+  'windmill', 'shelter', 'windsock', 'flag', 'lantern-arch', 'nightpine'];
+var PUZZLE_TYPES = ['rune'];
 var MECHANICS = ['walk', 'jump', 'doubleJump', 'dash', 'slide', 'movingPlatform',
-  'wind', 'collapsingIce', 'slippery', 'vertical', 'puzzle'];
+  'wind', 'collapsingIce', 'slippery', 'vertical', 'puzzle', 'rune'];
 
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
 function isVec3(o) { return !!o && isNum(o.x) && isNum(o.y) && isNum(o.z); }
@@ -901,8 +1051,8 @@ function validateLevel(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     return { ok: false, errors: ['level must be a JSON object'], warnings: warnings };
   }
-  if (data.formatVersion !== FORMAT_VERSION) {
-    err('formatVersion must be ' + FORMAT_VERSION + ' (got ' +
+  if (SUPPORTED_VERSIONS.indexOf(data.formatVersion) < 0) {
+    err('formatVersion must be 1 or 1.1 (got ' +
       JSON.stringify(data.formatVersion) + ')');
   }
   if (typeof data.id !== 'string' || !ID_RE.test(data.id)) {
@@ -966,6 +1116,18 @@ function validateLevel(data) {
        be shelter or outside every wind zone. */
     if (p.shelter !== undefined && typeof p.shelter !== 'boolean') {
       err(at + '.shelter must be a boolean');
+    }
+    /* WS-W6 (format v1.1): a lit-path segment carries `seg` (its
+       segment id) and `litBy` (the rune id that lights it). The
+       cross-checks (litBy names a real rune; lights names a real
+       segment lit by that rune) run with the puzzles block below —
+       a segment naming a rune that does not exist would never light
+       and is a data error, not a warning. */
+    if (p.seg !== undefined && (typeof p.seg !== 'string' || !p.seg)) {
+      err(at + '.seg must be a non-empty string');
+    }
+    if (p.litBy !== undefined && (typeof p.litBy !== 'string' || !p.litBy)) {
+      err(at + '.litBy must be a non-empty string');
     }
   });
 
@@ -1088,6 +1250,79 @@ function validateLevel(data) {
       }
     });
   }
+  /* WS-W6 (format v1.1): the `puzzles` array. Optional — a v1 file
+     has no `puzzles` key and is unaffected. Each entry is a rune:
+     `id` unique in the level, `x`/`z`/`top` the tile position (same
+     conventions as fish/checkpoints), `lights` (optional) the segment
+     ids this rune lights, `order` (optional int) the sequence
+     position for ordered chains (absent = any order). Cross-checks:
+     a platform's `litBy` must name a rune in this level; a rune's
+     `lights` entries must name platform segments (`seg`) whose
+     `litBy` is that rune; segment ids are unique within the level. */
+  if (data.puzzles !== undefined) {
+    if (!Array.isArray(data.puzzles)) err('puzzles must be an array');
+    else {
+      var runeIds = {};
+      var runeOrders = {};
+      var segToLitBy = {};
+      var segSeen = {};
+      platforms.forEach(function (p) {
+        if (p.seg !== undefined) {
+          if (segSeen[p.seg]) err('duplicate platform seg "' + p.seg + '"');
+          segSeen[p.seg] = true;
+          segToLitBy[p.seg] = p.litBy;
+        }
+      });
+      data.puzzles.forEach(function (pz, i) {
+        var at = 'puzzles[' + i + ']';
+        if (PUZZLE_TYPES.indexOf(pz.type) < 0) {
+          err(at + ': unknown puzzle type ' + JSON.stringify(pz.type));
+          return;
+        }
+        if (typeof pz.id !== 'string' || !pz.id) { err(at + '.id must be a non-empty string'); return; }
+        if (runeIds[pz.id]) err(at + '.id "' + pz.id + '" is duplicated');
+        runeIds[pz.id] = true;
+        if (!isNum(pz.x) || !isNum(pz.z) || !isNum(pz.top)) {
+          err(at + ': x, z, top must be finite numbers');
+        }
+        if (pz.lights !== undefined) {
+          if (!Array.isArray(pz.lights)) err(at + '.lights must be an array');
+          else pz.lights.forEach(function (seg) {
+            if (typeof seg !== 'string' || !seg) { err(at + '.lights entries must be non-empty strings'); return; }
+            if (!segSeen[seg]) err(at + '.lights names unknown segment "' + seg + '"');
+            else if (segToLitBy[seg] !== pz.id) err(at + '.lights names segment "' + seg + '" which is lit by "' + segToLitBy[seg] + '", not "' + pz.id + '"');
+          });
+        }
+        if (pz.order !== undefined) {
+          if (!isNum(pz.order) || Math.floor(pz.order) !== pz.order || pz.order < 1) {
+            err(at + '.order must be a positive integer');
+          } else if (runeOrders[pz.order]) {
+            err(at + '.order ' + pz.order + ' is duplicated');
+          } else runeOrders[pz.order] = true;
+        }
+      });
+      platforms.forEach(function (p, i) {
+        if (p.litBy !== undefined && !runeIds[p.litBy]) {
+          err('platforms[' + i + '].litBy names unknown rune "' + p.litBy + '"');
+        }
+      });
+      /* Completeness, the other direction: a lit-path segment that no
+         rune's `lights` names can never light, however the player
+         steps — it is dead geometry, not a puzzle. Every platform
+         with `litBy` must carry a `seg` and that seg must appear in
+         its rune's `lights` list. */
+      var litSegs = {};
+      data.puzzles.forEach(function (pz) {
+        (pz.lights || []).forEach(function (seg) { litSegs[seg] = pz.id; });
+      });
+      platforms.forEach(function (p, i) {
+        if (p.litBy !== undefined) {
+          if (p.seg === undefined) err('platforms[' + i + '] has litBy "' + p.litBy + '" but no seg — the rune cannot name it');
+          else if (litSegs[p.seg] !== p.litBy) err('platforms[' + i + '].seg "' + p.seg + '" is lit by "' + p.litBy + '" but is not in that rune\'s lights — the segment can never light');
+        }
+      });
+    }
+  }
   return { ok: errors.length === 0, errors: errors, warnings: warnings };
 }
 
@@ -1107,6 +1342,7 @@ function normalizeLevel(data) {
   level.hazards = level.hazards || [];
   level.decor = level.decor || [];
   level.secrets = level.secrets || [];
+  level.puzzles = level.puzzles || [];
   level.warnings = v.warnings;
   return level;
 }
@@ -1128,9 +1364,10 @@ function parseLevel(input) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    FORMAT_VERSION: FORMAT_VERSION, MAX_WORLD: MAX_WORLD,
+    FORMAT_VERSION: FORMAT_VERSION, SUPPORTED_VERSIONS: SUPPORTED_VERSIONS,
+    MAX_WORLD: MAX_WORLD,
     ENEMY_TYPES: ENEMY_TYPES, HAZARD_TYPES: HAZARD_TYPES,
-    DECOR_TYPES: DECOR_TYPES, MECHANICS: MECHANICS,
+    DECOR_TYPES: DECOR_TYPES, MECHANICS: MECHANICS, PUZZLE_TYPES: PUZZLE_TYPES,
     validateLevel: validateLevel, normalizeLevel: normalizeLevel,
     parseLevel: parseLevel, defaultTheme: defaultTheme
   };
@@ -1193,6 +1430,22 @@ if (typeof module !== 'undefined' && module.exports) {
  *    the summary records a {type:'wind'|'updraft', ...} descriptor;
  *  - platforms carry a shelter flag (platforms[].shelter) through to
  *    the platform opts, so the sim can make shelter alcoves wind-free.
+ *
+ * WS-W6 additions (World 6, Aurora Isles; format v1.1):
+ *  - puzzles (light runes): each puzzle entry calls builders.addRune
+ *    (pz, level.world), which registers the rune in the game's runes
+ *    array (never in hazards[] or decor[]); the summary records a
+ *    {type:'rune', id, ...} descriptor. Runes are built right after
+ *    the platforms (they sit on them) and before the decor.
+ *  - platforms carry `seg` / `litBy` through to the platform opts, so
+ *    the sim can hide a lit-path segment until its rune is stepped on
+ *    (platformAt skips unlit segments; the mesh starts invisible).
+ *  - enemy type 'wisp': builders.makeWisp(x, z, top, range, axis,
+ *    speed) — a slow drifting light that patrols like a crab and hurts
+ *    on touch; it is registered in the game's enemies array with
+ *    wisp:true so the patrol/damage loops reuse the crab plumbing.
+ *  - decor types 'lantern-arch' (addLanternArch) and 'nightpine'
+ *    (addNightPine) reach their builders like the other decor types.
  */
 function buildLevel(level, builders) {
   if (!level || typeof level !== 'object' || Array.isArray(level)) {
@@ -1212,10 +1465,10 @@ function buildLevel(level, builders) {
       typeof level.goal.z !== 'number' || typeof level.goal.top !== 'number') {
     throw new Error('buildLevel: level "' + id + '" has no valid goal');
   }
-  var need = ['addPlatform', 'makeFish', 'makeCrab', 'addSpikes',
-    'addPine', 'addMound', 'addSnowman', 'addCrystal', 'addArch', 'addLantern',
-    'addWindmill', 'addShelter', 'addWindsock', 'addFlag', 'addWindZone',
-    'makeCheckpoint', 'markCollapsing'];
+  var need = ['addPlatform', 'makeFish', 'makeCrab', 'makeWisp', 'addRune',
+    'addSpikes', 'addPine', 'addMound', 'addSnowman', 'addCrystal', 'addArch', 'addLantern',
+    'addWindmill', 'addShelter', 'addWindsock', 'addFlag', 'addLanternArch', 'addNightPine',
+    'addWindZone', 'makeCheckpoint', 'markCollapsing'];
   need.forEach(function (name) {
     if (!builders || typeof builders[name] !== 'function') {
       throw new Error('buildLevel: missing builder "' + name + '"');
@@ -1224,7 +1477,7 @@ function buildLevel(level, builders) {
 
   var out = {
     level: level, platforms: [], fishes: [], enemies: [],
-    hazards: [], checkpoints: [], decor: [],
+    hazards: [], checkpoints: [], decor: [], puzzles: [],
     goal: level.goal, spawn: level.spawn
   };
 
@@ -1237,9 +1490,25 @@ function buildLevel(level, builders) {
     if (p.slippery) opts.slippery = true;
     // WS-W5: shelter alcoves are wind-free (Blizzard Ridge).
     if (p.shelter) opts.shelter = true;
+    // WS-W6: lit-path segments (Aurora Isles) — `seg` is the segment
+    // id, `litBy` the rune id that lights it; the sim hides the
+    // platform until its rune is stepped on.
+    if (p.seg) opts.seg = p.seg;
+    if (p.litBy) opts.litBy = p.litBy;
     var plat = builders.addPlatform(p.x, p.z, p.w, p.d, p.top, opts);
     plat.levelId = level.id;
     out.platforms.push(plat);
+  });
+  // WS-W6: light runes — one addRune call per puzzle entry (never a
+  // decor item: a rune changes gameplay state, so the validator, the
+  // prover and the loader must all see it as a puzzle, not scenery).
+  (level.puzzles || []).forEach(function (pz) {
+    if (pz.type !== 'rune') {
+      throw new Error('buildLevel: unsupported puzzle type "' + pz.type + '" in level "' + id + '"');
+    }
+    var rune = builders.addRune(pz, level.world);
+    rune.levelId = level.id;
+    out.puzzles.push(rune);
   });
   (level.decor || []).forEach(function (d) {
     var built;
@@ -1253,6 +1522,8 @@ function buildLevel(level, builders) {
     else if (d.type === 'shelter') built = builders.addShelter(d.x, d.top, d.z, d.scale);
     else if (d.type === 'windsock') built = builders.addWindsock(d.x, d.top, d.z, d.scale);
     else if (d.type === 'flag') built = builders.addFlag(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'lantern-arch') built = builders.addLanternArch(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'nightpine') built = builders.addNightPine(d.x, d.top, d.z, d.scale);
     else throw new Error('buildLevel: unknown decor type "' + d.type + '" in level "' + id + '"');
     built.levelId = level.id;
     out.decor.push(built);
@@ -1301,14 +1572,21 @@ function buildLevel(level, builders) {
     out.checkpoints.push(cp);
   });
   (level.enemies || []).forEach(function (e) {
-    if (e.type !== 'crab') {
+    if (e.type !== 'crab' && e.type !== 'wisp') {
       throw new Error('buildLevel: unknown enemy type "' + e.type + '" in level "' + id + '"');
     }
-    // World 4 crystal-crabs: same patrol, crystal-shell visual.
-    var crab = builders.makeCrab(e.x, e.z, e.top, e.range, e.axis, e.speed,
-      level.world === 4 ? { crystal: true } : undefined);
-    crab.levelId = level.id;
-    out.enemies.push(crab);
+    var enemy;
+    if (e.type === 'wisp') {
+      // WS-W6: wisps are slow drifting lights (Aurora Isles) — same
+      // patrol shape as a crab, a glowing orb instead of a body.
+      enemy = builders.makeWisp(e.x, e.z, e.top, e.range, e.axis, e.speed);
+    } else {
+      // World 4 crystal-crabs: same patrol, crystal-shell visual.
+      enemy = builders.makeCrab(e.x, e.z, e.top, e.range, e.axis, e.speed,
+        level.world === 4 ? { crystal: true } : undefined);
+    }
+    enemy.levelId = level.id;
+    out.enemies.push(enemy);
   });
   return out;
 }
@@ -1352,6 +1630,16 @@ var LEVEL_WORLD5_2 = {"checkpoints":[{"top":13.4,"x":-2,"z":-360},{"top":13.8,"x
 var LEVEL_WORLD5_3 = {"checkpoints":[{"top":14.8,"x":2.5,"z":-427},{"top":16,"x":3.8,"z":-459}],"decor":[{"top":14,"type":"windsock","x":3,"z":-398},{"top":14.2,"type":"lantern","x":-7,"z":-405},{"top":14.2,"type":"shelter","x":-7.5,"z":-402},{"top":14.4,"type":"flag","x":-3,"z":-413},{"top":14.6,"type":"pine","x":3.5,"z":-417},{"top":14.8,"type":"lantern","x":-3.5,"z":-429},{"top":14.8,"type":"shelter","x":3,"z":-429},{"top":15.2,"type":"windsock","x":2.5,"z":-444},{"top":15.4,"type":"flag","x":-2.5,"z":-452},{"scale":2,"top":16,"type":"windmill","x":-4,"z":-461},{"top":16,"type":"pine","x":-5.5,"z":-456},{"top":16,"type":"shelter","x":5,"z":-462}],"enemies":[{"axis":"x","range":1,"speed":1.4,"top":14.2,"type":"crab","x":-6.4,"z":-404},{"axis":"z","range":1,"speed":1.4,"top":14.8,"type":"crab","x":-2.8,"z":-427},{"axis":"x","range":1,"speed":1.5,"top":16,"type":"crab","x":4.4,"z":-457}],"fish":[{"x":0,"y":15,"z":-397},{"x":-3.5,"y":15.2,"z":-404},{"x":0,"y":15.4,"z":-412},{"x":4,"y":15.6,"z":-419},{"x":2,"y":15.8,"z":-425},{"x":-2.5,"y":16,"z":-435},{"x":0,"y":16.2,"z":-443},{"x":-10,"y":16.4,"z":-450},{"x":9,"y":19.5,"z":-461}],"fishRequired":7,"formatVersion":1,"goal":{"top":16,"x":0,"z":-462},"hazards":[{"d":6,"direction":90,"duration":2,"period":4.5,"phase":0,"strength":28,"top":14,"type":"wind","w":7,"x":0,"z":-397},{"d":5,"direction":0,"duration":2,"period":4.5,"phase":2.25,"strength":28,"top":14.4,"type":"wind","w":8,"x":0,"z":-412},{"d":6,"direction":270,"duration":2,"period":4.5,"phase":0,"strength":28,"top":14.6,"type":"wind","w":6,"x":4,"z":-419},{"d":5,"direction":180,"duration":2,"period":4.5,"phase":2.25,"strength":28,"top":15,"type":"wind","w":8,"x":-4,"z":-435},{"d":8,"direction":90,"duration":2,"period":4.5,"phase":0,"strength":28,"top":15.2,"type":"wind","w":6,"x":0,"z":-443},{"d":9,"direction":0,"duration":2,"period":4.5,"phase":0,"strength":28,"top":15.4,"type":"wind","w":11,"x":-7.5,"z":-448.5},{"d":6,"direction":270,"duration":2,"period":4.5,"phase":2.25,"strength":28,"top":15.4,"type":"wind","w":6,"x":0,"z":-451}],"id":"world5-level3-whiteout-pass","level":3,"mechanics":["walk","jump","doubleJump","wind"],"name":"Whiteout Pass","next":null,"notes":"Whiteout Pass: sustained wind, 2.5 s lulls, the hardest timing level. Every platform carries wind except the three sheltered guard posts (indices 2, 5, 10). The wind corridor (index 8) is a lull-only single jump west from platform index 7 (4.6u diagonal against an east wind; a double jump bypasses it, by design). The hut island (index 10, sheltered) is the final checkpoint; the windmill hut (decor, scale 2.0) is the world landmark, visible from the entry. The secret ledge east of the hut (index 11, rise 2.5) holds the last fish. Pars from the 5-seed prover (2026-12-05): best 18.28 s, slowest 18.32 s — gold 19, silver 20 (the route is near-deterministic, so the 1 s silver grace is the validator minimum; gold needs all 9 fish in 19 s, silver 8 fish in 20 s).","par":{"goldTime":19,"silverTime":20},"platforms":[{"d":9,"material":"ice","top":13.8,"w":11,"x":0,"z":-388},{"d":6,"material":"ice","top":14,"w":7,"x":0,"z":-397},{"d":5,"material":"ice","shelter":true,"top":14.2,"w":6,"x":-5,"z":-404},{"d":5,"material":"ice","top":14.4,"w":8,"x":0,"z":-412},{"d":6,"material":"ice","top":14.6,"w":6,"x":4,"z":-419},{"d":6,"material":"ice","shelter":true,"top":14.8,"w":7,"x":0,"z":-427},{"d":5,"material":"ice","top":15,"w":8,"x":-4,"z":-435},{"d":8,"material":"ice","top":15.2,"w":6,"x":0,"z":-443},{"d":4,"material":"ice","top":15.4,"w":5,"x":-10,"z":-450},{"d":6,"material":"ice","top":15.4,"w":6,"x":0,"z":-451},{"d":10,"material":"ice","shelter":true,"top":16,"w":12,"x":0,"z":-459},{"d":4,"material":"ice","top":18.5,"w":4,"x":9,"z":-461}],"prev":"world5-level2-shelter-run","secrets":[{"fishIndex":7,"hint":"A windy corridor west of the seventh platform — wait for the lull, then jump west across the gap.","id":"w5l3-wind-corridor"},{"fishIndex":8,"hint":"Behind the windmill hut on the final island — jump east from the island's edge onto the hidden ledge.","id":"w5l3-behind-the-hut"}],"spawn":{"x":0,"y":13.8,"z":-386},"theme":{"ambience":"howling-wind","fog":14674418,"hemiGround":5925498,"hemiSky":14478069,"music":"blizzard-ridge","skyBottom":9414848,"skyTop":15266554,"sunColor":16769184},"unlocks":null,"world":5};
 /* ==== END src/levels/world5-level3-whiteout-pass.json ==== */
 var LEVELS_W5=[LEVEL_WORLD5_1,LEVEL_WORLD5_2,LEVEL_WORLD5_3];
+/* ==== BEGIN src/levels/world6-level1-first-light.json ==== */
+var LEVEL_WORLD6_1 = {"checkpoints":[{"top":18,"x":-2,"z":-500},{"top":18.8,"x":3.8,"z":-514}],"decor":[{"top":16,"type":"nightpine","x":4.5,"z":-462},{"top":16.4,"type":"lantern","x":-2.5,"z":-471},{"top":16.8,"type":"nightpine","x":-6.5,"z":-479},{"top":17.2,"type":"lantern","x":2.5,"z":-487},{"top":17.6,"type":"nightpine","x":5.5,"z":-494},{"top":18,"type":"lantern","x":-3,"z":-502},{"top":18.4,"type":"nightpine","x":-6.5,"z":-510},{"scale":1.5,"top":18.8,"type":"lantern-arch","x":-4,"z":-520},{"top":18.8,"type":"lantern","x":4.5,"z":-518}],"enemies":[{"axis":"x","range":2,"speed":0.6,"top":16.8,"type":"wisp","x":-4,"z":-477}],"fish":[{"x":0,"y":17.4,"z":-469},{"x":-4,"y":17.8,"z":-477},{"x":0,"y":18.2,"z":-485},{"x":4,"y":18.6,"z":-492},{"x":0,"y":19,"z":-500},{"x":2,"y":19.8,"z":-517},{"x":-9,"y":22.3,"z":-518}],"fishRequired":6,"formatVersion":1.1,"goal":{"top":18.8,"x":-1,"z":-519},"id":"world6-level1-first-light","level":1,"mechanics":["walk","jump","doubleJump","rune"],"name":"First Light","next":"world6-level2-rune-garden","notes":"Aurora Isles opener: one rune, one path. Step on the rune on the first isle and the glowing segment ahead lights up — a wrong step lights nothing, so there is nothing to lose. The wisp on the second isle drifts slowly and is easy to wait out. The goal island's lantern arch hides the secret ledge west of it (index 8, rise 2.5, double-jump only). 7 fish (6 on the route + 1 secret); fishRequired 6 is every non-secret fish. Pars are placeholders (gold 20 / silver 21) until the 5-seed prover derives real ones.","par":{"goldTime":17,"silverTime":22},"platforms":[{"d":10,"material":"ice","top":16,"w":12,"x":0,"z":-459},{"d":6,"material":"ice","top":16.4,"w":7,"x":0,"z":-469},{"d":5,"material":"ice","top":16.8,"w":6,"x":-4,"z":-477},{"d":5,"litBy":"rune-1","material":"ice","seg":"seg-a","top":17.2,"w":6,"x":0,"z":-485},{"d":5,"material":"ice","top":17.6,"w":6,"x":4,"z":-492},{"d":6,"material":"ice","top":18,"w":7,"x":0,"z":-500},{"d":5,"material":"ice","top":18.4,"w":6,"x":-4,"z":-508},{"d":9,"material":"ice","top":18.8,"w":11,"x":0,"z":-516},{"d":4,"material":"ice","top":21.3,"w":4,"x":-9,"z":-518}],"prev":null,"puzzles":[{"id":"rune-1","lights":["seg-a"],"order":1,"top":16.4,"type":"rune","x":0,"z":-469}],"secrets":[{"fishIndex":6,"hint":"Behind the arch on the goal island — double-jump west from the island's edge onto the hidden ledge.","id":"w6l1-behind-the-arch"}],"spawn":{"x":0,"y":16,"z":-457},"theme":{"ambience":"night-crickets","fog":791078,"hemiGround":791078,"hemiSky":2767454,"music":"aurora-isles","skyBottom":1715018,"skyTop":791078,"sunColor":12029183},"unlocks":2,"world":6};
+/* ==== END src/levels/world6-level1-first-light.json ==== */
+/* ==== BEGIN src/levels/world6-level2-rune-garden.json ==== */
+var LEVEL_WORLD6_2 = {"checkpoints":[{"top":20.8,"x":-2,"z":-557},{"top":22,"x":3.8,"z":-579}],"decor":[{"top":18.8,"type":"nightpine","x":4.5,"z":-519},{"top":19.2,"type":"lantern","x":-3,"z":-527},{"top":19.6,"type":"nightpine","x":-6.5,"z":-535},{"top":20,"type":"lantern","x":-2.5,"z":-543},{"top":20.8,"type":"nightpine","x":3,"z":-559},{"top":21.2,"type":"lantern","x":-6.5,"z":-567},{"top":21.6,"type":"lantern","x":-2.5,"z":-575},{"scale":1.5,"top":22,"type":"lantern-arch","x":-4,"z":-584},{"top":22,"type":"nightpine","x":5,"z":-578}],"enemies":[{"axis":"x","range":1.5,"speed":0.6,"top":19.6,"type":"wisp","x":-4,"z":-533},{"axis":"x","range":1.5,"speed":0.6,"top":21.2,"type":"wisp","x":-4,"z":-565}],"fish":[{"x":0,"y":20.2,"z":-525},{"x":-4,"y":20.6,"z":-533},{"x":0,"y":21,"z":-541},{"x":4,"y":21.4,"z":-549},{"x":0,"y":21.8,"z":-557},{"x":0,"y":22.6,"z":-573},{"x":2,"y":23,"z":-580},{"x":9,"y":25.5,"z":-581}],"fishRequired":7,"formatVersion":1.1,"goal":{"top":22,"x":0,"z":-584},"id":"world6-level2-rune-garden","level":2,"mechanics":["walk","jump","doubleJump","rune"],"name":"Rune Garden","next":"world6-level3-the-long-night","notes":"Rune Garden: the three-rune sequence. Rune-1 lights the segment ahead; rune-2 lights a MOVING platform's path (index 4, z range 2 — time the jump for the platform's near phase; the fish sits at the platform's base centre and stays over it at every patrol phase); rune-3 lights the segment ahead AND the secret ledge east of the goal island (index 9, rise 2.5, double-jump only). A rune stepped on out of order lights nothing — the order is 1, 2, 3. 8 fish (7 on the route + 1 secret); fishRequired 7 is every non-secret fish. Pars are placeholders (gold 20 / silver 21) until the 5-seed prover derives real ones.","par":{"goldTime":23,"silverTime":32},"platforms":[{"d":9,"material":"ice","top":18.8,"w":11,"x":0,"z":-516},{"d":6,"material":"ice","top":19.2,"w":7,"x":0,"z":-525},{"d":5,"material":"ice","top":19.6,"w":6,"x":-4,"z":-533},{"d":5,"litBy":"rune-1","material":"ice","seg":"seg-a","top":20,"w":6,"x":0,"z":-541},{"d":4,"litBy":"rune-2","material":"ice","move":{"axis":"z","range":2,"speed":1},"seg":"seg-b","top":20.4,"w":5,"x":4,"z":-549},{"d":6,"material":"ice","top":20.8,"w":7,"x":0,"z":-557},{"d":5,"material":"ice","top":21.2,"w":6,"x":-4,"z":-565},{"d":5,"litBy":"rune-3","material":"ice","seg":"seg-c","top":21.6,"w":6,"x":0,"z":-573},{"d":9,"material":"ice","top":22,"w":11,"x":0,"z":-581},{"d":4,"litBy":"rune-3","material":"ice","seg":"seg-d","top":24.5,"w":4,"x":9,"z":-581}],"prev":"world6-level1-first-light","puzzles":[{"id":"rune-1","lights":["seg-a"],"order":1,"top":19.2,"type":"rune","x":0,"z":-525},{"id":"rune-2","lights":["seg-b"],"order":2,"top":19.6,"type":"rune","x":-4,"z":-533},{"id":"rune-3","lights":["seg-c","seg-d"],"order":3,"top":21.2,"type":"rune","x":-4,"z":-565}],"secrets":[{"fishIndex":7,"hint":"The third rune lights a hidden ledge east of the goal island — double-jump from the island's east edge once the rune is lit.","id":"w6l2-third-rune-ledge"}],"spawn":{"x":0,"y":18.8,"z":-514},"theme":{"ambience":"night-crickets","fog":791078,"hemiGround":791078,"hemiSky":2767454,"music":"aurora-isles","skyBottom":1715018,"skyTop":791078,"sunColor":12029183},"unlocks":3,"world":6};
+/* ==== END src/levels/world6-level2-rune-garden.json ==== */
+/* ==== BEGIN src/levels/world6-level3-the-long-night.json ==== */
+var LEVEL_WORLD6_3 = {"checkpoints":[{"top":24,"x":-2,"z":-621},{"top":26,"x":3.8,"z":-654}],"decor":[{"top":22,"type":"nightpine","x":4.5,"z":-584},{"top":22.4,"type":"lantern","x":-3,"z":-592},{"top":22.8,"type":"nightpine","x":-6.5,"z":-600},{"top":23.2,"type":"lantern","x":-2.5,"z":-608},{"top":23.6,"type":"nightpine","x":6.5,"z":-615},{"top":24,"type":"lantern","x":3,"z":-623},{"top":24.4,"type":"nightpine","x":-6.5,"z":-631},{"top":24.8,"type":"lantern","x":-2.5,"z":-639},{"top":25.2,"type":"nightpine","x":6.5,"z":-646},{"scale":2,"top":26,"type":"lantern-arch","x":-4,"z":-658},{"top":26,"type":"lantern","x":5,"z":-654},{"top":26,"type":"nightpine","x":5.5,"z":-660}],"enemies":[{"axis":"x","range":1.5,"speed":0.6,"top":22.8,"type":"wisp","x":-4,"z":-598},{"axis":"z","range":1.2,"speed":0.7,"top":24.4,"type":"wisp","x":-4,"z":-629},{"axis":"x","range":1.5,"speed":0.8,"top":25.2,"type":"wisp","x":4,"z":-644}],"fish":[{"x":0,"y":23.4,"z":-590},{"x":-4,"y":23.8,"z":-598},{"x":0,"y":24.2,"z":-606},{"x":4,"y":24.6,"z":-613},{"x":0,"y":25,"z":-621},{"x":-4,"y":25.4,"z":-629},{"x":0,"y":25.8,"z":-637},{"x":-9,"y":29.5,"z":-654},{"x":9,"y":29.5,"z":-658}],"fishRequired":7,"formatVersion":1.1,"goal":{"top":26,"x":0,"z":-659},"id":"world6-level3-the-long-night","level":3,"mechanics":["walk","jump","doubleJump","rune"],"name":"The Long Night","next":null,"notes":"The Long Night: the full rune chain across the isles (1, 2, 3) with three wisps. The wisp-crossing platform (index 8) carries no fish — it is a crossing, not a stop: wait for the wisp to drift clear. The last leg from the crossing to the goal island is 4.5u with a 0.8 rise — a running single jump clears it (~5.2u); the prover is the authority. The goal island holds two secrets: the high ledge west (index 10) and the rune-3-lit chain ledge east (index 11), both rise 2.5, double-jump only. 9 fish (7 on the route + 2 secrets); fishRequired 7 is every non-secret fish. Pars are placeholders (gold 20 / silver 21) until the 5-seed prover derives real ones.","par":{"goldTime":30,"silverTime":44},"platforms":[{"d":9,"material":"ice","top":22,"w":11,"x":0,"z":-581},{"d":6,"material":"ice","top":22.4,"w":7,"x":0,"z":-590},{"d":5,"material":"ice","top":22.8,"w":6,"x":-4,"z":-598},{"d":5,"litBy":"rune-1","material":"ice","seg":"seg-a","top":23.2,"w":6,"x":0,"z":-606},{"d":5,"material":"ice","top":23.6,"w":6,"x":4,"z":-613},{"d":6,"material":"ice","top":24,"w":7,"x":0,"z":-621},{"d":5,"material":"ice","top":24.4,"w":6,"x":-4,"z":-629},{"d":5,"litBy":"rune-2","material":"ice","seg":"seg-b","top":24.8,"w":6,"x":0,"z":-637},{"d":5,"material":"ice","top":25.2,"w":6,"x":4,"z":-644},{"d":10,"material":"ice","top":26,"w":12,"x":0,"z":-656},{"d":4,"material":"ice","top":28.5,"w":4,"x":-9,"z":-654},{"d":4,"litBy":"rune-3","material":"ice","seg":"seg-d","top":28.5,"w":4,"x":9,"z":-658}],"prev":"world6-level2-rune-garden","puzzles":[{"id":"rune-1","lights":["seg-a"],"order":1,"top":22.4,"type":"rune","x":0,"z":-590},{"id":"rune-2","lights":["seg-b"],"order":2,"top":23.6,"type":"rune","x":4,"z":-613},{"id":"rune-3","lights":["seg-d"],"order":3,"top":24.4,"type":"rune","x":-4,"z":-629}],"secrets":[{"fishIndex":7,"hint":"A high ledge west of the goal island — double-jump from the island's west edge.","id":"w6l3-high-route"},{"fishIndex":8,"hint":"The third rune lights a hidden ledge east of the goal island — double-jump from the island's east edge once the rune is lit.","id":"w6l3-behind-the-chain"}],"spawn":{"x":0,"y":22,"z":-579},"theme":{"ambience":"night-crickets","fog":791078,"hemiGround":791078,"hemiSky":2767454,"music":"aurora-isles","skyBottom":1715018,"skyTop":791078,"sunColor":12029183},"unlocks":null,"world":6};
+/* ==== END src/levels/world6-level3-the-long-night.json ==== */
+var LEVELS_W6=[LEVEL_WORLD6_1,LEVEL_WORLD6_2,LEVEL_WORLD6_3];
 
 /* ============ CHECKPOINTS & FLAG ============ */
 function makeFlagPole(x,top,z,flagColor,scale){
@@ -1439,6 +1727,24 @@ function makeCrab(cx,cz,top,range,axis,speed,opts){
   var e={mesh:g,cx:cx,cz:cz,top:top,range:range,axis:axis,speed:speed,t:Math.random()*6,legPhase:0};
   enemies.push(e); return e;
 }
+/* WS-W6: a wisp (Aurora Isles) — a slow-drifting glowing orb, not a
+   new enemy: it reuses the crab patrol loop (sin patrol on e.t, same
+   rotation code) and the enemy damage check (horizontal < 1.05,
+   |y − top| < 1.4, against the mesh position). A wisp's top is the
+   platform it floats over; the orb floats top+0.9 inside the group
+   with a gentle bob in the ambient section (the `e.wisp` branch
+   there). A wisp is never a "crab" in the design's counts — 6-1's
+   "0 enemies" means 0 crabs, 1 wisp. */
+function makeWisp(cx,cz,top,range,axis,speed){
+  var g=new THREE.Group();
+  var orb=new THREE.Mesh(new THREE.SphereGeometry(0.45,14,12),wispMat);
+  orb.position.y=0.9; orb.castShadow=true; g.add(orb);
+  var glow=new THREE.Sprite(new THREE.SpriteMaterial({map:snowTex,color:0x7dffb0,transparent:true,opacity:0.5,depthWrite:false}));
+  glow.scale.set(2.6,2.6,1); glow.position.y=0.9; g.add(glow);
+  g.position.set(cx,top,cz); scene.add(g);
+  var e={mesh:g,orb:orb,cx:cx,cz:cz,top:top,range:range||0,axis:axis||'x',speed:speed||0.6,t:Math.random()*6,wisp:true};
+  enemies.push(e); return e;
+}
 /* ============ BUILD WORLDS 1–3 FROM LEVEL DATA (M4 Step 4) ============
    One buildLevel call per world, in world order, through the existing
    builders. The goal is NOT built here: it is the single goal flag,
@@ -1455,7 +1761,8 @@ var LEVEL_BUILDERS={
   addSnowman:addSnowman,addCrystal:addCrystal,addArch:addArch,
   addLantern:addLantern,addWindmill:addWindmill,addShelter:addShelter,
   addWindsock:addWindsock,addFlag:addFlag,addWindZone:addWindZone,
-  makeCheckpoint:makeCheckpoint,
+  makeCheckpoint:makeCheckpoint,addRune:addRune,makeWisp:makeWisp,
+  addLanternArch:addLanternArch,addNightPine:addNightPine,
   markCollapsing:markCollapsing};
 var BUILT_LEVELS=LEVELS.map(function(lv){
   return buildLevel(normalizeLevel(lv),LEVEL_BUILDERS);
@@ -1470,6 +1777,12 @@ var BUILT_LEVELS_W4=LEVELS_W4.map(function(lv){
    course north from the World 4 goal island (entry pad == previous
    level's goal platform, per the validator's cross-file chain). */
 var BUILT_LEVELS_W5=LEVELS_W5.map(function(lv){
+  return buildLevel(normalizeLevel(lv),LEVEL_BUILDERS);
+});
+/* WS-W6: build World 6 from the same loader. Its platforms continue the
+   course north from the World 5 goal island (entry pad == previous
+   level's goal platform, per the validator's cross-file chain). */
+var BUILT_LEVELS_W6=LEVELS_W6.map(function(lv){
   return buildLevel(normalizeLevel(lv),LEVEL_BUILDERS);
 });
 
@@ -1584,7 +1897,10 @@ var G={
   /* WS-W5: same per-level state serves World 5 (levelFish etc. are
      shared); _w5ToastShown is the L1 teach, _gustToastFor the level id
      of the last first-gust reminder toast. */
-  _w5ToastShown:false, _gustToastFor:null
+  _w5ToastShown:false, _gustToastFor:null,
+  /* WS-W6: same per-level state serves World 6; _w6ToastShown is the
+     L1 rune teach. */
+  _w6ToastShown:false
 };
 var keys={forward:false,back:false,left:false,right:false};
 /* M4 Step 2: one InputState (src/input.js, inlined verbatim just above
@@ -1622,12 +1938,12 @@ function toast(msg,ms){ toastEl.textContent=msg; toastEl.style.opacity=1; clearT
 /* PP-11: how many fish count toward the CURRENT objective, and what the
    target is. Adventure counts the whole run against 20; a world
    challenge counts only that world's fish against 8. */
-function objectiveFish(){ if(G.mode==='world'&&(G.world===4||G.world===5))return G.levelFish[G.levelId]||0; return G.mode==='world'?G.zoneFish[G.world-1]:G.fish; }
-function objectiveTarget(){ if(G.mode==='world'&&G.world===4){ var lv=w4LevelById(G.levelId); return lv?lv.fishRequired:7; } if(G.mode==='world'&&G.world===5){ var lv5=w5LevelById(G.levelId); return lv5?lv5.fishRequired:7; } return G.mode==='world'?8:20; }
+function objectiveFish(){ if(G.mode==='world'&&(G.world===4||G.world===5||G.world===6))return G.levelFish[G.levelId]||0; return G.mode==='world'?G.zoneFish[G.world-1]:G.fish; }
+function objectiveTarget(){ if(G.mode==='world'&&G.world===4){ var lv=w4LevelById(G.levelId); return lv?lv.fishRequired:7; } if(G.mode==='world'&&G.world===5){ var lv5=w5LevelById(G.levelId); return lv5?lv5.fishRequired:7; } if(G.mode==='world'&&G.world===6){ var lv6=w6LevelById(G.levelId); return lv6?lv6.fishRequired:6; } return G.mode==='world'?8:20; }
 /* WS-W4: World 4 level helpers. LEVELS_W4 are the raw JSON objects; the
    normalized copies (theme defaults filled) live on BUILT_LEVELS_W4. */
 function levelById(id){
-  var all=LEVELS.concat(LEVELS_W4,LEVELS_W5);
+  var all=LEVELS.concat(LEVELS_W4,LEVELS_W5,LEVELS_W6);
   for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];
   return null;
 }
@@ -1716,27 +2032,69 @@ function completeW5Level(){
   if(next.id==='world5-level2-shelter-run')showTeach(TEACH_W5_L2_TITLE,TEACH_W5_L2_BODY,0);
   updateHUD();
 }
+/* WS-W6: World 6 level helpers — the same shape as World 4's/5's. */
+function w6LevelById(id){
+  for(var i=0;i<LEVELS_W6.length;i++)if(LEVELS_W6[i].id===id)return LEVELS_W6[i];
+  return null;
+}
+function w6Theme(level){
+  /* The aurora theme: the level palette + a dimmed violet sun, raised
+     ambient and a cool fill so the night isles read as night, not a
+     cave — the aurora bands (auroraGroup) carry the light. */
+  var t=Object.assign({},level.theme||{});
+  t.sunIntensity=0.9; t.hemiIntensity=1.0; t.fillIntensity=0.7;
+  t.sea=0x0c1226; t.seaGlow=0.10;
+  return t;
+}
+function w6Medal(level,fish,time){
+  /* GDD §6, same rule as w4Medal/w5Medal: gold needs all fish AND the gold par. */
+  if(fish>=level.fish.length&&time<=level.par.goldTime)return 'gold';
+  if(fish>=level.fish.length-1&&time<=level.par.silverTime)return 'silver';
+  return 'bronze';
+}
+/* WS-W6: complete the current World 6 level — the same shape as
+   completeW4Level/completeW5Level (record, then chain to the next
+   level's spawn or win the world on the final level). */
+function completeW6Level(){
+  var level=w6LevelById(G.levelId);
+  if(!level||G.levelsDone[level.id])return;
+  var fish=G.levelFish[level.id]||0;
+  var time=G.time-G.levelStartTime;
+  var secrets=(level.secrets||[]).filter(function(s){ return G.levelSecrets.indexOf(s.id)>=0; }).map(function(s){ return s.id; });
+  var medal=w6Medal(level,fish,time);
+  saveStore.recordLevelRun(saveData,level.id,{fish:fish,time:time,medal:medal,secretsFound:secrets,completed:true,valid:!G.runInvalid});
+  persist();
+  G.levelsDone[level.id]=true;
+  var idx=LEVELS_W6.indexOf(level);
+  if(idx<0||idx>=LEVELS_W6.length-1){ winWorld(); return; }
+  var next=LEVELS_W6[idx+1];
+  G.levelId=next.id; G.levelStartTime=G.time;
+  G.spawn.set(next.spawn.x,next.spawn.y,next.spawn.z);
+  toast('✅ '+level.name+' complete! '+medal.toUpperCase()+' medal — '+fish+'/'+level.fish.length+' fish in '+fmtTime1(time),3000);
+  if(next.id==='world6-level2-rune-garden')showTeach(TEACH_W6_L2_TITLE,TEACH_W6_L2_BODY,0);
+  updateHUD();
+}
 function updateHUD(){
   elFish.textContent=objectiveFish();
   elHearts.textContent='♥'.repeat(Math.max(0,G.hearts))+'♡'.repeat(Math.max(0,3-G.hearts));
   setTimerText(fmtTime(G.time));
-  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns','Blizzard Ridge'];
+  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns','Blizzard Ridge','Aurora Isles'];
   elLevel.innerHTML='LEVEL '+G.level+'<br><span style="font-size:11px;color:#d6f3ff">'+names[G.level]+'</span>';
   /* PP-24: clamp the objective bar — 24 fish against a 20 target is
      120% unclamped, a bar overflowing its track. The collection bar
      (winCollBar) is already capped by collPct()'s Math.min(24,…). */
   var bar=document.getElementById('fishBar'); if(bar)bar.style.width=Math.min(100,objectiveFish()/objectiveTarget()*100)+'%';
-  var ft=document.getElementById('fishTarget'); if(ft)ft.textContent=G.mode==='world'?(' / '+objectiveTarget()+' in this '+(G.world===4||G.world===5?'level':'world')):' / 20 required';
+  var ft=document.getElementById('fishTarget'); if(ft)ft.textContent=G.mode==='world'?(' / '+objectiveTarget()+' in this '+(G.world===4||G.world===5||G.world===6?'level':'world')):' / 20 required';
   /* M2: the objective line names the current world, its next goal and
      the fish count, so the player always knows what to do next. */
   var obj=document.getElementById('objective');
   if(obj){
     if(G.mode==='world'){
-      if(G.world===4||G.world===5){
-        /* WS-W4/WS-W5: the objective is the CURRENT level's fishRequired +
+      if(G.world===4||G.world===5||G.world===6){
+        /* WS-W4/WS-W5/WS-W6: the objective is the CURRENT level's fishRequired +
            its goal (the level name changes as the chain advances). */
-        var wLv=G.world===4?w4LevelById(G.levelId):w5LevelById(G.levelId);
-        var lvName=wLv?wLv.name:(G.world===4?'Crystal Caverns':'Blizzard Ridge');
+        var wLv=G.world===4?w4LevelById(G.levelId):G.world===5?w5LevelById(G.levelId):w6LevelById(G.levelId);
+        var lvName=wLv?wLv.name:(G.world===4?'Crystal Caverns':G.world===5?'Blizzard Ridge':'Aurora Isles');
         var req=objectiveTarget();
         if(objectiveFish()>=req)obj.textContent='World '+G.world+' — '+lvName+': all '+req+' fish! Now reach the goal! 🏁';
         else obj.textContent='World '+G.world+' — '+lvName+': collect '+req+' fish, then reach the goal · 🐟 '+objectiveFish()+'/'+req;
@@ -2215,7 +2573,9 @@ var ACHIEVEMENTS=[
  {id:'ACH_DOUBLE_JUMP',icon:'🦘',name:'Double Trouble',desc:'Perform your first double jump in World 2.'},
  {id:'ACH_DASH',icon:'💨',name:'Dash of Speed',desc:'Perform your first dash in World 3.'},
  {id:'ACH_BLIZZARD_RIDGE',icon:'🌬️',name:'Blizzard Rider',desc:'Complete World 5 — Blizzard Ridge.'},
- {id:'ACH_RIDGE_SECRETS',icon:'🔎',name:'Ridge Secret Hunter',desc:'Find all 4 secret fish in Blizzard Ridge.'}
+ {id:'ACH_RIDGE_SECRETS',icon:'🔎',name:'Ridge Secret Hunter',desc:'Find all 4 secret fish in Blizzard Ridge.'},
+ {id:'ACH_AURORA_ISLES',icon:'🌌',name:'Aurora Walker',desc:'Complete World 6 — Aurora Isles.'},
+ {id:'ACH_AURORA_SECRETS',icon:'🔎',name:'Aurora Secret Hunter',desc:'Find all 4 secret fish in Aurora Isles.'}
 ];
 /* M2: achievement toasts are QUEUED, not overwritten. A win can unlock
    four achievements at once (First Win + Full Hearts + No Damage +
@@ -2291,6 +2651,20 @@ function renderPanels(){
       (rec&&rec.bestTime?' · '+fmtTime1(rec.bestTime):'');
   }
   html+='<div class="worldRow"><div class="wrHead"><span>World 5 — Blizzard Ridge</span><span>'+w5Best+'/26</span></div><div class="barWrap"><div class="barFill" style="width:'+(w5Best/26*100)+'%"></div></div><div style="font-size:12px;color:#cfc4ee;margin-top:2px">'+w5Detail+'</div></div>';
+  /* WS-W6: World 6 row, same shape as World 4/5 (24 fish across three
+     levels; the adventure totalBest()/24 is untouched). */
+  var w6Ids=['world6-level1-first-light','world6-level2-rune-garden','world6-level3-the-long-night'];
+  var w6Names=['First Light','Rune Garden','The Long Night'];
+  var w6Best=0, w6Detail='';
+  for(var li=0;li<3;li++){
+    var rec=saveData.levels[w6Ids[li]];
+    var bf=rec?rec.bestFish||0:0; w6Best+=bf;
+    var lvlFish=[7,8,9][li];
+    w6Detail+=(li?', ':'')+w6Names[li]+' '+bf+'/'+lvlFish+
+      (rec&&rec.medal?' '+(w4MedalIcon[rec.medal]||rec.medal):'')+
+      (rec&&rec.bestTime?' · '+fmtTime1(rec.bestTime):'');
+  }
+  html+='<div class="worldRow"><div class="wrHead"><span>World 6 — Aurora Isles</span><span>'+w6Best+'/24</span></div><div class="barWrap"><div class="barFill" style="width:'+(w6Best/24*100)+'%"></div></div><div style="font-size:12px;color:#cfc4ee;margin-top:2px">'+w6Detail+'</div></div>';
   html+='<p style="font-size:16px;text-align:center;margin:12px 0 4px">Total: <b style="color:#ffd166">Fish '+totalBest()+'/24 — '+collPct()+'%</b></p>';
   html+='<p style="text-align:center;font-size:13px">Best per world is saved on this device. Lifetime fish caught: <b>'+saveData.lifetimeFish+'</b> · Wins: <b>'+saveData.wins+'</b>'+(saveData.bestTime?' · Best win time: <b>'+fmtTime1(saveData.bestTime)+'</b>':'')+'</p>';
   document.getElementById('collBody').innerHTML=html;
@@ -2338,8 +2712,16 @@ var TEACH_W4_L2_BODY='This cavern drops straight down! Drop from ledge to ledge 
    platform, at the moment the mechanic first appears. */
 var TEACH_W5_L1_TITLE='🌬️ NEW WORLD — Blizzard Ridge!';
 var TEACH_W5_L1_BODY='The wind gusts here — watch the windsocks and flags: they fly just before a gust hits, and droop in the lull. A gust pushes you along, so time your jumps for the lull. Shelter alcoves are wind-free — wait out a gust inside one! A secret fish hides behind the windmill on the goal island.';
+/* WS-W6: Aurora Isles teach copy — the rune puzzle has no fail state,
+   so the copy says so: a wrong step simply does not light anything. */
+var TEACH_W6_L1_TITLE='🌌 NEW WORLD — Aurora Isles!';
+var TEACH_W6_L1_BODY='Step on a glowing rune to light the path ahead — in order, when there is more than one. A wrong step lights nothing, so there is nothing to lose: try them all. Wisps drift slowly and are easy to wait out. A secret fish hides behind the arch on the goal island.';
 var TEACH_W5_L2_TITLE='🏠 Shelter Run';
 var TEACH_W5_L2_BODY='Gusts and shelters alternate here. The jump from the shelter alcove only works in a lull — wait for the flags to droop, then jump! An updraft ahead lifts you to a high ledge: ride it up for a secret fish.';
+/* WS-W6: Rune Garden teach copy — the three-rune sequence and the
+   moving platform's path. Shown on chaining into Level 2. */
+var TEACH_W6_L2_TITLE='🌌 Rune Garden';
+var TEACH_W6_L2_BODY='Three runes now, in order: 1, then 2, then 3. The second rune lights a moving platform\'s path — wait for it to drift close, then jump! The third rune lights the way ahead and a hidden ledge east of the goal island.';
 
 /* ============ TEACHING BANNER (new-move prompts) ============ */
 var teachTimer=null;
@@ -2993,14 +3375,14 @@ function startGame(){
 function renderLevelSelect(){
   var el=document.getElementById('levelSelect');
   if(!el)return;
-  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns','Blizzard Ridge'];
+  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns','Blizzard Ridge','Aurora Isles'];
   var html='<div style="font-size:12.5px;color:#cfc4ee;margin-bottom:2px">Or jump straight in:</div>';
-  for(var w=1;w<=5;w++){
+  for(var w=1;w<=6;w++){
     var locked=w>saveData.unlockedWorld;
     html+='<button class="ghostbtn" id="lvlBtn'+w+'" style="margin:6px 4px 0;'+(locked?'opacity:.45':'')+'"'+(locked?' disabled':'')+'>'+(locked?'🔒 ':'')+'World '+w+' — '+names[w]+'</button>';
   }
   el.innerHTML=html;
-  for(var w2=1;w2<=5;w2++){
+  for(var w2=1;w2<=6;w2++){
     (function(w){
       var b=document.getElementById('lvlBtn'+w);
       if(b)b.addEventListener('click',function(){ audio(); startGameAtWorld(w); });
@@ -3011,9 +3393,9 @@ function startGameAtWorld(n){
   /* WS-M4QUAL (PP-43): validate the world number — startGameAtWorld(0),
      a non-integer, or any out-of-range value used to start a broken
      world-0 run (mode 'world', no spawn/moves set, win condition
-     unreachable). The UI only ever passes 1-5, but a console or future
+     unreachable). The UI only ever passes 1-6, but a console or future
      caller must not reach a broken run. */
-  if(!Number.isInteger(n)||n<1||n>5||n>saveData.unlockedWorld)return;
+  if(!Number.isInteger(n)||n<1||n>6||n>saveData.unlockedWorld)return;
   resetGame(false);
   /* PP-11: this is a per-world challenge, not a full adventure — the
      victory condition is this world's 8 fish + its end, and the run
@@ -3059,12 +3441,25 @@ function startGameAtWorld(n){
     showTeach(TEACH_W5_L1_TITLE,TEACH_W5_L1_BODY,0);
     G._w5ToastShown=true;
   }
+  if(n===6){
+    /* WS-W6: Aurora Isles — a three-level chain, same shape as Worlds
+       4-5. The player starts at Level 1's spawn with both moves
+       already taught (double jump + dash), the aurora palette + music,
+       and the L1 teach toast on its safe entry pad. Worlds 1-5
+       checkpoints stay inactive: this run never goes back there. */
+    G.level=6; G.levelId='world6-level1-first-light';
+    G.spawn.set(LEVELS_W6[0].spawn.x,LEVELS_W6[0].spawn.y,LEVELS_W6[0].spawn.z);
+    G.hasDoubleJump=true; G.airJumps=1; G.hasDash=true; G.levelStartTime=0;
+    applyTheme(w6Theme(BUILT_LEVELS_W6[0].level));
+    showTeach(TEACH_W6_L1_TITLE,TEACH_W6_L1_BODY,0);
+    G._w6ToastShown=true;
+  }
   G.pos.copy(G.spawn);
   document.getElementById('startScreen').classList.add('hidden');
   document.getElementById('dashBtn').classList.toggle('show',G.hasDash);
   renderControlsHelp();
   G.state='playing';
-  toast('Go Pebbles! World '+n+' — '+['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns','Blizzard Ridge'][n]+'!',2600);
+  toast('Go Pebbles! World '+n+' — '+['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns','Blizzard Ridge','Aurora Isles'][n]+'!',2600);
   updateHUD();
 }
 function pauseGame(){
@@ -3106,21 +3501,24 @@ function fillEndScreen(){
 function winWorld(){
   G.state='won'; G.invuln=0; /* PP-41: end the blink — invuln never decays off the playing field */ sfxWin();
   var w=G.world;
-  /* WS-W4/WS-W5: World 4/5 fish are the sum of their three per-level
-     counts (25 / 26 total); Worlds 1-3 keep the zone count (8). */
+  /* WS-W4/WS-W5/WS-W6: World 4/5/6 fish are the sum of their three per-level
+     counts (25 / 26 / 24 total); Worlds 1-3 keep the zone count (8). */
   var wFish=w===4?((G.levelFish['world4-level1']||0)+(G.levelFish['world4-level2']||0)+(G.levelFish['world4-level3']||0))
     :w===5?((G.levelFish['world5-level1-first-gust']||0)+(G.levelFish['world5-level2-shelter-run']||0)+(G.levelFish['world5-level3-whiteout-pass']||0))
+    :w===6?((G.levelFish['world6-level1-first-light']||0)+(G.levelFish['world6-level2-rune-garden']||0)+(G.levelFish['world6-level3-the-long-night']||0))
     :G.zoneFish[w-1];
-  var wTotal=w===4?25:w===5?26:8;
+  var wTotal=w===4?25:w===5?26:w===6?24:8;
   var prev=saveData.worldBest[w];
   if(!prev||G.time<prev.time)saveData.worldBest[w]={time:G.time,fish:wFish};
   if(w===3&&saveData.unlockedWorld<4){ saveData.unlockedWorld=4; renderLevelSelect(); } /* WS-W4: clearing World 3 unlocks Crystal Caverns */
   if(w===4&&saveData.unlockedWorld<5){ saveData.unlockedWorld=5; renderLevelSelect(); } /* WS-W5: clearing World 4 unlocks Blizzard Ridge */
+  if(w===5&&saveData.unlockedWorld<6){ saveData.unlockedWorld=6; renderLevelSelect(); } /* WS-W6: clearing World 5 unlocks Aurora Isles */
   if(w===5)unlockAch('ACH_BLIZZARD_RIDGE');
+  if(w===6)unlockAch('ACH_AURORA_ISLES'); /* W6 win does NOT unlock 7 — World 7 is not built */
   persist();
-  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns','Blizzard Ridge'];
+  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns','Blizzard Ridge','Aurora Isles'];
   document.getElementById('winTitle').textContent='🏆 World '+w+' Complete!';
-  document.getElementById('winText').textContent=w===4?'Pebbles reached the Heart of the Crystal — all three cavern levels cleared! The full adventure still awaits!':w===5?'Pebbles braved the Whiteout Pass and reached the windmill hut — all three ridge levels cleared! The full adventure still awaits!':'Pebbles cleared '+names[w]+' — every fish in the world, and the end reached. The full adventure still awaits!';
+  document.getElementById('winText').textContent=w===4?'Pebbles reached the Heart of the Crystal — all three cavern levels cleared! The full adventure still awaits!':w===5?'Pebbles braved the Whiteout Pass and reached the windmill hut — all three ridge levels cleared! The full adventure still awaits!':w===6?'Pebbles lit every rune and reached the Aurora Arch — all three isles cleared! The full adventure still awaits!':'Pebbles cleared '+names[w]+' — every fish in the world, and the end reached. The full adventure still awaits!';
   var lines=[];
   lines.push('🐟 World '+w+' fish: '+wFish+'/'+wTotal+(wFish>=wTotal?' — all collected!':''));
   lines.push('⏱ Time: '+fmtTime1(G.time)+(prev?' · Best: '+fmtTime1(saveData.worldBest[w].time):''));
@@ -3193,7 +3591,10 @@ function resetGame(startPlaying){
      restart after a W4 run must not leave the cavern palette or a
      half-finished level behind). startGameAtWorld(4) re-applies the
      cavern theme after this. */
-  G.levelId='world1-level1'; G.levelFish={}; G.levelsDone={}; G.levelStartTime=0; G.levelSecrets=[]; G._w4ToastShown=false; G._w5ToastShown=false; G._gustToastFor=null;
+  G.levelId='world1-level1'; G.levelFish={}; G.levelsDone={}; G.levelStartTime=0; G.levelSecrets=[]; G._w4ToastShown=false; G._w5ToastShown=false; G._gustToastFor=null; G._w6ToastShown=false;
+  /* WS-W6: a restart resets every rune and lit-path segment (a fresh
+     run must never inherit a lit route from the previous attempt). */
+  resetRunes();
   applyTheme(SUNSET_THEME);
   document.getElementById('dashBtn').classList.remove('show');
   closeAllOverlays();
@@ -3227,6 +3628,11 @@ function hurtPlayer(fromX,fromZ,knock){
 function respawn(){
   clearTransientInput();
   G.pos.copy(G.spawn); G.vy=0; G.vel.set(0,0,0); G.invuln=1.2; G.groundPlat=null;
+  /* WS-W6: a respawn resets every rune and lit-path segment (the
+     spec: reset on respawn — relighting is part of the puzzle). The
+     checkpoint spawn sits past the lit segments on every W6 level,
+     so a death never strands the player behind an unlit gate. */
+  resetRunes();
 }
 
 /* ============ PHYSICS / UPDATE ============ */
@@ -3241,6 +3647,10 @@ function platformAt(x,z,footY){
   for(var i=0;i<platforms.length;i++){
     var p=platforms[i];
     if(p.collapse&&p.collapse.state==='fallen')continue; /* W4: a fallen collapsing platform is not solid — the player falls with it */
+    /* WS-W6: an unlit lit-path segment is not solid — the penguin
+       falls through it (and the mesh is hidden), so a rune-gated
+       route is genuinely gated until its rune is stepped on. */
+    if(p.litBy&&!p.lit)continue;
     var m=p.moveAxis?0.9:0.28; /* D2: moving platforms get a wider grounding margin so a large frame time cannot swing the platform out from under the penguin */
     if(Math.abs(x-p.x)<=p.w/2+m && Math.abs(z-p.z)<=p.d/2+m){
       if(p.top<=footY+0.55 && (!best||p.top>best.top))best=p;
@@ -3481,6 +3891,36 @@ function step(dt){
         if(fallSpeed>13&&!saveData.settings.reduceShake)shake=Math.max(shake,0.12);
       }
     } else { G.groundPlat=null; }
+    /* WS-W6: light runes (Aurora Isles) — a grounded penguin standing
+       on a rune tile lights it. Order gate: a rune with `order` N
+       lights only when every rune with a smaller defined order is
+       already lit; stepping on a rune out of order is a no-op (no
+       sound, no penalty — the puzzle has no fail state). Re-stepping
+       a lit rune is a no-op. The check runs after ground collision
+       so the penguin is standing on the rune's platform, and only
+       while playing (the rune block is inside the playing branch). */
+    if(G.grounded){
+      runes.forEach(function(r){
+        if(r.lit)return;
+        if(Math.abs(G.pos.x-r.x)<1.0&&Math.abs(G.pos.z-r.z)<1.0&&Math.abs(G.pos.y-r.top)<1.5){
+          if(r.order!==undefined){
+            for(var ri=0;ri<runes.length;ri++){
+              var other=runes[ri];
+              /* PP-62: the order gate is scoped to the rune's own level
+                 (levelId) — all six worlds' levels are built at load,
+                 so an unscoped gate would make a World 6 Level 2 rune
+                 wait on Level 1's and Level 3's rune-1s, which are
+                 never stepped on during a Level 2 run, and the rune
+                 would never light. Runes with no levelId (the
+                 test-arena runes) group together. */
+              if(other!==r&&other.order!==undefined&&other.order<r.order&&!other.lit&&
+                 (other.levelId||null)===(r.levelId||null))return;
+            }
+          }
+          lightRune(r);
+        }
+      });
+    }
     /* side push-out for tall steps: if embedded below a top, lift check handled by fall */
 
     if(G.invuln>0)G.invuln-=dt;
@@ -3553,6 +3993,17 @@ function step(dt){
                 });
                 if(w5SecretIds.every(function(id){ return w5Found[id]; }))unlockAch('ACH_RIDGE_SECRETS');
               }
+              /* WS-W6: all 4 Aurora Isles secret fish — same shape as
+                 the W5 block (this run's finds plus the saved
+                 per-level records). */
+              if(fLv.world===6){
+                var w6SecretIds=['w6l1-behind-the-arch','w6l2-third-rune-ledge','w6l3-high-route','w6l3-behind-the-chain'];
+                var w6Found={}; G.levelSecrets.forEach(function(id){ w6Found[id]=true; });
+                ['world6-level1-first-light','world6-level2-rune-garden','world6-level3-the-long-night'].forEach(function(lid){
+                  var r=saveData.levels[lid]; (r&&r.secretsFound||[]).forEach(function(id){ w6Found[id]=true; });
+                });
+                if(w6SecretIds.every(function(id){ return w6Found[id]; }))unlockAch('ACH_AURORA_SECRETS');
+              }
             }
           }
           G.zoneFish[f.zone-1]++; saveData.lifetimeFish++;
@@ -3591,9 +4042,9 @@ function step(dt){
              World 4 checkpoints (ids 3+) never move G.level — the level
              advances only via completeW4Level() at the level goal. */
           sfxCheckpoint(); if(c.id<=2)G.level=c.id+1; updateHUD();
-          if(c.levelId&&(c.levelId.indexOf('world4-')===0||c.levelId.indexOf('world5-')===0)){
-            var cpLv=c.levelId.indexOf('world4-')===0?w4LevelById(c.levelId):w5LevelById(c.levelId);
-            toast('✅ Checkpoint saved! '+(cpLv?cpLv.name:(c.levelId.indexOf('world4-')===0?'Crystal Caverns':'Blizzard Ridge')),2200);
+          if(c.levelId&&(c.levelId.indexOf('world4-')===0||c.levelId.indexOf('world5-')===0||c.levelId.indexOf('world6-')===0)){
+            var cpLv=c.levelId.indexOf('world4-')===0?w4LevelById(c.levelId):c.levelId.indexOf('world5-')===0?w5LevelById(c.levelId):w6LevelById(c.levelId);
+            toast('✅ Checkpoint saved! '+(cpLv?cpLv.name:(c.levelId.indexOf('world4-')===0?'Crystal Caverns':c.levelId.indexOf('world5-')===0?'Blizzard Ridge':'Aurora Isles')),2200);
           }else{
             toast('✅ Checkpoint '+c.id+' saved! Level '+G.level+' begins',2200);
           }
@@ -3674,16 +4125,27 @@ function step(dt){
           completeW5Level();
         }
       }
+      /* WS-W6: World 6 level-goal chaining — same shape as World 4's/5's. */
+      if(G.mode==='world'&&G.world===6){
+        var w6lv=w6LevelById(G.levelId);
+        if(w6lv&&!G.levelsDone[w6lv.id]&&(G.levelFish[w6lv.id]||0)>=w6lv.fishRequired&&
+           Math.hypot(G.pos.x-w6lv.goal.x,G.pos.z-w6lv.goal.z)<3.4&&Math.abs(G.pos.y-w6lv.goal.top)<1.5){
+          completeW6Level();
+        }
+      }
       /* WS-W4: wandering into the caverns in adventure mode switches the
          palette + music (hysteresis so the boundary never flickers); the
          L1 teach toast fires once on first entry, in either mode.
          WS-W5: World 5 continues north — three bands with hysteresis:
-         blizzard below z -278, cavern -274..-120, sunset above -116. */
+         blizzard below z -278, cavern -274..-120, sunset above -116.
+         WS-W6: World 6 continues north — aurora below z -465,
+         blizzard -460..-278, cavern -274..-120, sunset above -116. */
       if(G.mode==='adventure'){
         /* The W4 entry pad spans z -125.5..-118.5 and the flag sits at
            -117: switch on stepping onto the pad (z < -120), restore on
            stepping back south (z > -116) — hysteresis, no flicker. */
-        if(G.pos.z<-278&&G.musicTrack!=='blizzard-ridge')applyTheme(w5Theme(BUILT_LEVELS_W5[0].level));
+        if(G.pos.z<-465&&G.musicTrack!=='aurora-isles')applyTheme(w6Theme(BUILT_LEVELS_W6[0].level));
+        else if(G.pos.z<-278&&G.pos.z>-460&&G.musicTrack!=='blizzard-ridge')applyTheme(w5Theme(BUILT_LEVELS_W5[0].level));
         else if(G.pos.z<-120&&G.pos.z>-274&&G.musicTrack!=='crystal-caverns')applyTheme(w4Theme(BUILT_LEVELS_W4[0].level));
         else if(G.pos.z>-116&&G.musicTrack!=='sunset')applyTheme(SUNSET_THEME);
       }
@@ -3694,6 +4156,10 @@ function step(dt){
       if(!G._w5ToastShown&&G.pos.z<-279){
         G._w5ToastShown=true;
         showTeach(TEACH_W5_L1_TITLE,TEACH_W5_L1_BODY,0);
+      }
+      if(!G._w6ToastShown&&G.pos.z<-465){
+        G._w6ToastShown=true;
+        showTeach(TEACH_W6_L1_TITLE,TEACH_W6_L1_BODY,0);
       }
     }
     /* walk anim phase */
@@ -3706,6 +4172,17 @@ function step(dt){
   var t=G.cosmeticT; /* PP-02: look-only clock; gameplay never reads wall time */
   /* W4: crystal spikes + the Crystal Heart pulse their emissive glow. */
   crystalPulseMats.forEach(function(p){ p.mat.emissiveIntensity=0.45+0.3*Math.sin(t*p.speed+p.phase); });
+  /* WS-W6: the aurora bands are visible only while the aurora-isles
+     track is playing (the World 6 course); they drift sideways and
+     breathe in opacity, in sync but out of phase so the sky never
+     looks static. Unlit rune tiles pulse their dim green glow; lit
+     runes stay steady bright. */
+  auroraGroup.visible=(G.musicTrack==='aurora-isles');
+  auroraBands.forEach(function(b){
+    b.position.x=b.userData.baseX+Math.sin(t*0.07+b.userData.phase)*8;
+    b.material.opacity=b.userData.baseOpacity*(0.85+0.15*Math.sin(t*0.11+b.userData.phase));
+  });
+  runeDimMat.emissiveIntensity=0.3+0.18*Math.sin(t*2.1);
   /* WS-W5: windsocks and flags lean with the gust signal — they droop
      in a lull and fly in a gust, so the telegraph is visible 0.5 s
      before the push; windmill blades spin faster in a gust. The signal
@@ -3725,8 +4202,11 @@ function step(dt){
   goalBeam.material.opacity=0.2+Math.sin(t*2.2)*0.07;
   enemies.forEach(function(e){
     /* PP-06: patrol position is gameplay (updated in the playing block
-       above); only the cosmetic bob runs here, in every state. */
-    e.mesh.position.y=e.top+Math.abs(Math.sin(t*7+e.cx))*0.05;
+       above); only the cosmetic bob runs here, in every state.
+       WS-W6: a wisp floats — its orb bobs gently inside the group
+       instead of the crab's ground bob (the group stays at e.top). */
+    if(e.wisp&&e.orb){ e.orb.position.y=0.9+Math.sin(t*1.4+e.cx)*0.15; e.mesh.position.y=e.top; }
+    else e.mesh.position.y=e.top+Math.abs(Math.sin(t*7+e.cx))*0.05;
   });
   checkpoints.forEach(function(c){ waveFlag(c.visual.flag,t); });
   waveFlag(goalFlag.flag,t);
@@ -3786,16 +4266,16 @@ function step(dt){
   for(var ci=0;ci<checkpoints.length;ci++){
     var cp=checkpoints[ci];
     if(cp.active)continue;
-    /* WS-W4/WS-W5: the marker only points at checkpoints of the current
-       mode — adventure never points into World 4/5, and a World 4/5 run
+    /* WS-W4/WS-W5/WS-W6: the marker only points at checkpoints of the current
+       mode — adventure never points into World 4/5/6, and a World 4/5/6 run
        never points back at Worlds 1-3. */
-    if(G.mode==='world'&&(G.world===4||G.world===5)){ var wPrefix=G.world===4?'world4-':'world5-'; if(!cp.levelId||cp.levelId.indexOf(wPrefix)!==0)continue; }
-    else if(cp.levelId&&(cp.levelId.indexOf('world4-')===0||cp.levelId.indexOf('world5-')===0))continue;
+    if(G.mode==='world'&&(G.world===4||G.world===5||G.world===6)){ var wPrefix=G.world===4?'world4-':G.world===5?'world5-':'world6-'; if(!cp.levelId||cp.levelId.indexOf(wPrefix)!==0)continue; }
+    else if(cp.levelId&&(cp.levelId.indexOf('world4-')===0||cp.levelId.indexOf('world5-')===0||cp.levelId.indexOf('world6-')===0))continue;
     nextObj={x:cp.x,y:cp.top+4.6,z:cp.z}; break;
   }
   if(!nextObj){
-    if(G.mode==='world'&&(G.world===4||G.world===5)){
-      var gl=G.world===4?w4LevelById(G.levelId):w5LevelById(G.levelId);
+    if(G.mode==='world'&&(G.world===4||G.world===5||G.world===6)){
+      var gl=G.world===4?w4LevelById(G.levelId):G.world===5?w5LevelById(G.levelId):w6LevelById(G.levelId);
       nextObj=gl?{x:gl.goal.x,y:gl.goal.top+5.2,z:gl.goal.z}:{x:flagPos.x,y:flagPos.y+5.2,z:flagPos.z};
     }else nextObj={x:flagPos.x,y:flagPos.y+5.2,z:flagPos.z};
   }
@@ -3913,7 +4393,7 @@ function slideHeldNoPad(){
    G/save) — is simply absent there. The harness sets the flag by
    default; loadGame({testBuild:false}) proves the negative. */
 if(window.__PP_TEST_BUILD__===true){
-window.__game={G:G,keys:keys,fmtTime1:fmtTime1,_input:{activeCodes:input.keyboardCodes,touchHeld:input.touch,gamepadHeld:input.gamepad,recomputeKeys:recomputeKeys,input:input},loadSave:loadSave,clearAllInput:clearAllInput,handleFocusLoss:handleFocusLoss,clearQueuedActions:clearQueuedActions,clearTransientInput:clearTransientInput,startGame:startGame,resetGame:resetGame,checkpoints:checkpoints,fishes:fishes,penguin:penguin,spawnBurst:spawnBurst,save:saveData,ACHIEVEMENTS:ACHIEVEMENTS,unlockAch:unlockAch,openPanel:openPanel,closePanels:closePanels,showTeach:showTeach,medalLines:medalLines,totalBest:totalBest,collPct:collPct,persist:persist,platforms:platforms,enemies:enemies,hazards:hazards,flagPos:flagPos,builtLevels:BUILT_LEVELS,hurtPlayer:hurtPlayer,winGame:winGame,winWorld:winWorld,gameOver:gameOver,landingShadow:landingShadow,objectiveMarker:objectiveMarker,camera:camera,platformAt:platformAt,COYOTE_TIME:COYOTE_TIME,JUMP_BUFFER:JUMP_BUFFER,AIR_ACCEL:AIR_ACCEL,get slideHeld(){ return slideHeldNoPad(); },settings:saveData.settings,setBinding:setBinding,restoreDefaultBindings:restoreDefaultBindings,applySettings:applySettings,startRebind:startRebind,get toneCalls(){ return toneCalls; },get shake(){ return shake; },renderer:renderer,get rebinding(){ return rebindingAction; },pollGamepad:pollGamepad,get gamepadActive(){ return gamepadActive; },get padSlideHeld(){ return input.gamepad.slide; },musicTick:musicTick,MUSIC_NOTES:MUSIC_NOTES,get windGainValue(){ return windGain?windGain.gain.value:null; },startGameAtWorld:startGameAtWorld,renderLevelSelect:renderLevelSelect,get achQueueLen(){ return achToastQueue.length; },get achShowing(){ return achToastShowing; },markCollapsing:markCollapsing,CRACK_TIME:CRACK_TIME,COLLAPSE_RESPAWN:COLLAPSE_RESPAWN,builtLevelsW4:BUILT_LEVELS_W4,builtLevelsW5:BUILT_LEVELS_W5,applyTheme:applyTheme,levelById:levelById,w4LevelById:w4LevelById,w5LevelById:w5LevelById,windZones:windZones,windStateAt:windStateAt,windSignal:windSignal,windVisuals:windVisuals,windmillBlades:windmillBlades,addWindZone:addWindZone};
+window.__game={G:G,keys:keys,fmtTime1:fmtTime1,_input:{activeCodes:input.keyboardCodes,touchHeld:input.touch,gamepadHeld:input.gamepad,recomputeKeys:recomputeKeys,input:input},loadSave:loadSave,clearAllInput:clearAllInput,handleFocusLoss:handleFocusLoss,clearQueuedActions:clearQueuedActions,clearTransientInput:clearTransientInput,startGame:startGame,resetGame:resetGame,checkpoints:checkpoints,fishes:fishes,penguin:penguin,spawnBurst:spawnBurst,save:saveData,ACHIEVEMENTS:ACHIEVEMENTS,unlockAch:unlockAch,openPanel:openPanel,closePanels:closePanels,showTeach:showTeach,medalLines:medalLines,totalBest:totalBest,collPct:collPct,persist:persist,platforms:platforms,enemies:enemies,hazards:hazards,flagPos:flagPos,builtLevels:BUILT_LEVELS,hurtPlayer:hurtPlayer,winGame:winGame,winWorld:winWorld,gameOver:gameOver,landingShadow:landingShadow,objectiveMarker:objectiveMarker,camera:camera,platformAt:platformAt,COYOTE_TIME:COYOTE_TIME,JUMP_BUFFER:JUMP_BUFFER,AIR_ACCEL:AIR_ACCEL,get slideHeld(){ return slideHeldNoPad(); },settings:saveData.settings,setBinding:setBinding,restoreDefaultBindings:restoreDefaultBindings,applySettings:applySettings,startRebind:startRebind,get toneCalls(){ return toneCalls; },get shake(){ return shake; },renderer:renderer,get rebinding(){ return rebindingAction; },pollGamepad:pollGamepad,get gamepadActive(){ return gamepadActive; },get padSlideHeld(){ return input.gamepad.slide; },musicTick:musicTick,MUSIC_NOTES:MUSIC_NOTES,get windGainValue(){ return windGain?windGain.gain.value:null; },startGameAtWorld:startGameAtWorld,renderLevelSelect:renderLevelSelect,get achQueueLen(){ return achToastQueue.length; },get achShowing(){ return achToastShowing; },markCollapsing:markCollapsing,CRACK_TIME:CRACK_TIME,COLLAPSE_RESPAWN:COLLAPSE_RESPAWN,builtLevelsW4:BUILT_LEVELS_W4,builtLevelsW5:BUILT_LEVELS_W5,builtLevelsW6:BUILT_LEVELS_W6,applyTheme:applyTheme,levelById:levelById,w4LevelById:w4LevelById,w5LevelById:w5LevelById,w6LevelById:w6LevelById,windZones:windZones,windStateAt:windStateAt,windSignal:windSignal,windVisuals:windVisuals,windmillBlades:windmillBlades,addWindZone:addWindZone,runes:runes,addRune:addRune,makeWisp:makeWisp,addPlatform:addPlatform,makeCheckpoint:makeCheckpoint,auroraBands:auroraBands,auroraGroup:auroraGroup,lightRune:lightRune};
 }
 })();
 </script>
