@@ -1,0 +1,31 @@
+# Penguin Peaks — CI (ARCHITECTURE.md §4, migration Step 0).
+#
+# PP-38 NOTE: the GitHub Actions allowance for this account is currently
+# exhausted (billing block — do NOT touch billing). Until the allowance
+# returns, CI is a DOCUMENTED VERIFIED-LOCAL step: every migration step
+# is landed only with `node tests/run-all.js` AND `node tests/run-arch.js`
+# green on the author's machine, and the run logs are kept under
+# tests/logs/. This workflow is landed now so it runs automatically on
+# every push as soon as the allowance returns — no workflow change is
+# needed then.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Level JSON validation (fail on errors AND warnings)
+        run: node scripts/validate-levels.js
+      - name: Regression suite (PP + M2 + World 4 + arch prototypes)
+        run: node tests/run-all.js
+      - name: Architecture prototype suite
+        run: node tests/run-arch.js
