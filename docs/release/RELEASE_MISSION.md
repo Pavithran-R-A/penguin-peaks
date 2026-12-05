@@ -50,14 +50,28 @@ TECHNICALLY RELEASE-READY / ENGINEERING QUALIFIED — OWNER ACTIONS REMAIN / PAR
 | ID | Scope | Worktree | Status |
 |----|-------|----------|--------|
 | WS-A | Phase A forensic audit → defect register | pp-audit | DONE 2026-12-04 — commit `7e5a600`, merged `4dc2caa`: 16 new findings PP-27..PP-42 (5 medium, 11 low) each with file:line evidence + failing repro script (tests/test-pp27..42.js, NOT wired into run-all.js — wire on fix). PP-11..PP-26 all confirmed present at listed severity, no reclassifications. Suite 17/17 re-verified green; PP-27/PP-28 repros spot-checked failing as designed. |
-| WS-B | Phase B PP-11..PP-26 fixes (+ PP-27..42 mediums/lows) | pp-fixes | DONE 2026-12-04 — commit `f0d6d20`, merged by coordinator: **29/32 fixed** (PP-11..PP-26 all 16 + PP-27..PP-36, PP-40..PP-42). Suite 46/46 on branch (17 base + 29 PP tests); 47/47 expected on merged tree incl. world4 (coordinator verifying). OPEN: PP-37 (Electron 45.5.0→45.6.1, registry blocked), PP-38 (no CI — coordinator follow-up), PP-39 (§25 ledger docs — coordinator-owned). SEC-01/PP-25 closed (allowlist + escHtml); PP-26 gated on __PP_TEST_BUILD__; main.js nav/permission guards added. Live confirmations still needed: PP-26 live-electron re-run, PP-42 real drag, PP-33 CSP live check, PP-35 live launch, PP-40 screen reader. |
+| WS-B | Phase B PP-11..PP-26 fixes (+ PP-27..42 mediums/lows) | pp-fixes | DONE 2026-12-04 — commit `f0d6d20`, merged by coordinator: **29/32 fixed** (PP-11..PP-26 all 16 + PP-27..PP-36, PP-40..PP-42). Suite 46/46 on branch (17 base + 29 PP tests); 47/47 expected on merged tree incl. world4 (coordinator verifying). OPEN items from this row are now closed in M4: PP-37 (Electron 45.6.1, WS-P37 `f9b4e31`), PP-38 (CI workflow landed, WS-MIG Step 0 `0736fcd`; Actions allowance still exhausted — verified-local step), PP-39 (§25 ledger complete, WS-P39 `267e59e`). SEC-01/PP-25 closed (allowlist + escHtml); PP-26 gated on __PP_TEST_BUILD__; main.js nav/permission guards added. Live confirmations still needed: PP-26 live-electron re-run, PP-42 real drag, PP-33 CSP live check, PP-35 live launch, PP-40 screen reader. |
 | WS-D | Phase D completability proof | pp-proof | DONE (partial proof) 2026-12-04 — commit `c87a7bc`, merged `54a5e0a`: System 1 DETERMINISTIC SIM COMPLETE — 24/24 route WON 3/3 seeds (51.98–55.52 s), double-jump/dash/MP1/MP2/slide/death+checkpoint all pass. System 2 LIVE CHAIN NOT PROVEN — best 5/20 fish live; measured blocker is VM frame latency (~0.4 s/frame, 2.4 fps SwiftShader): jump keydown lands 2.5–3.6 units past the takeoff point, past 0.16 s coyote — game NOT at fault. PP-11 blocked (needs game change). Live re-proof is now an owner-hardware item unless WS-D2's stopped-position driver unblocks it. November 20/20 live win stands as prior evidence on the M2 tree only. |
 | WS-D2 | Stopped-position live driver (bounded ~2h) | pp-proof2 | DONE 2026-12-05 — commit `2562a18`, merged `a11b067`: (−3.5,−17) jump PROVEN from stopped positions 4/5 (target ≥3/5; jump itself 6/6 when a valid stop is reached; 2/2 re-check after steering fix). Chain reached CP1 (best 8/8 fish, 2 hearts — crab hit on the (2.5,−34) walk). Full 20-fish route NOT run. 0 console errors in every run. Live chain PARTIALLY unblocked; full re-proof still an owner-hardware item unless the §5 driver fixes land (faster fastState polling, tap-free collect walks, spike-distance constraint). Caveat: the 4/5 per-attempt record lives in LIVE_DRIVER_D2.md §3 (evidence JSON overwritten per run — holds the final 2/2 re-check). Coordinator did NOT independently re-run the live driver (artifact trail verified: JSON legs + PNGs + doc table). |
 | WS-C | Phase C architecture + Phase E GDD | pp-arch | DONE 2026-12-04 — commit `dbb9c8f`: GDD + ARCHITECTURE.md (13-step migration, level-format schema v1) + M4_WORK_BREAKDOWN.md; prototype src/levelFormat.js, src/input.js, src/saveStore.js + world4 fixture; arch tests 40/40 green, suite 17/17 re-verified. Zero game edits. (see §WS-C completion record below) |
 | WS-N | Phase N security + dependencies | pp-security | DONE 2026-12-04 — commit `909acb5`, report `docs/release/SECURITY_REPORT.md`: 0 critical, 1 high (SEC-01/PP-25 stored XSS via saved bindings, proven in Node, local-vector only), 5 medium, 4 low. §24 security gate NOT met until WS-B fixes PP-25/PP-26. `npm audit` blocked (registry 403 policy_denied) — transitive advisories unchecked, re-run outside sandbox before release. |
 | WS-F | Phase F campaign expansion (worlds 4–8) | pp-campaign | DONE (data + design) 2026-12-04 — World 4 levels 1–3 as schema-v1 data + Worlds 4–8 designs against M4/GDD + per-level validation plan. No game edits. Checks B–J per level still open (need the WS-C loader + live game). (see §WS-F completion record below) |
+| WS-P39 | M4 PP-39: §25 ledger docs + World 6 format v1.1 decision | pp-p39 | DONE 2026-12-05 — commit `267e59e`, merged `004bce2`: all 7 missing §25 docs created (REQUIREMENTS_TRACEABILITY, TEST_MATRIX, PERFORMANCE_REPORT, ASSET_LICENSES, RELEASE_CHECKLIST, RELEASE_VERIFICATION, CHANGELOG), grounded in repo evidence only; ledger count corrected (7 missing of 12, not 9); format v1.1 `puzzles` decision recorded in LEVEL_FORMAT.md §6. Suite 47/47 + arch 40/40 re-run by the agent at base; coordinator re-ran 55/55 green on the merged tip `24dd07a`. |
+| WS-P37 | M4 PP-37: Electron 45.5.0 → 45.6.1 | pp-p37 | DONE 2026-12-05 — commit `f9b4e31`, merged `28ee961`: registry reachable again (no 403); `package.json` + `package-lock.json` only. Suite 47/47 green in the worktree; coordinator re-ran 55/55 green on the merged tip. App launches/renders under 45.6.1 on the Linux VM (no Windows proof). Follow-ups: `proof-live-smoke.cjs` needs the `__PP_TEST_BUILD__` flag injection (pre-existing harness gap, not a bump regression); `pack:win32` needs Wine for stamping (owner approval). |
+| WS-MIG | M4 Steps 0–4: harness/CI, Worlds 1–3 JSON, input abstraction, save v3, level loader | pp-mig | DONE 2026-12-05 — commits `0736fcd`, `81bd7b3`, `0db3eaf`, `1e3cddf`, `7c76239`, merged `24dd07a`: suite green at every step (50→51→53→54→55/55); coordinator independently re-ran 55/55 + arch green in the worktree and on the merged tip. Worlds 1–3 now load from JSON; `app/index.html` and root `index.html` kept byte-identical; physics constants untouched. Known change: `fishes[]` now world-grouped (nothing indexes by position). Step 3 fixed five saveStore prototype defects via guard tests. |
+| WS-W4 | M4 World 4 wire-in (Crystal Caverns): game support (slippery + collapsing ice), world select, goal chaining, records, visual checklist, per-level evidence | pp-w4 | DONE 2026-12-05 — commits `36d81c1`, `b50ac26`, `122a96c`, `488ec3c`, `51fd206`, `5582297`, `b87864c` (base `c13324a`): slippery friction + collapsing-ice state machine in the live game; 3 levels wired with goal chaining; per-level evidence (input-driven prover, par times, gate findings); 1080p screenshot set + §F visual checks; Collection panel shows World 4 (J2 fix). |
+| WS-W4FIX | M4 World 4 gate redesign: fix jump model (double+dash), redesign the 3 collapsing gates (rise 5.0), re-derive par times, update stale test expectations, retake screenshots on the redesigned geometry | pp-w4fix | DONE 2026-12-05 — commits `3f69548`, `0d75a69`, `b4cf0e2`, `d15f6da` (coordinator test-expectation update), `edb8e9a` (screenshot retake): suite 57/57 + arch green on the merged tip; live prover 9/9 sections PASS, 5/5 chained completionist runs 25/25 fish; all three collapsing gates hold live; 12/12 screenshots retaken on post-redesign geometry and viewed. Merged into the mission branch by fast-forward to `edb8e9a` (recovery coordinator, 2026-12-05). |
 
 Coordinator integrates workstreams in order A → B/D → C/F → N → M5. Each workstream commits locally on its own worktree branch; the coordinator merges and verifies.
+
+## M4 recovery (2026-12-05, recovery coordinator)
+
+- Previous coordinator 68fb6065 went inactive ~04:21 IST 2026-12-05 with the WS-W4FIX integration unmerged; confirmed inactive (zero occurrences in the subagent lists) before redispatch.
+- Recovered: M4 migration merge `24dd07a` (Steps 0–4); remote `release/penguin-peaks-commercial-v1` `2b1cff6` is M3-only but tree-identical to local M3 tip `07b7662` (empty diff) — no data loss, content-sync push model.
+- Coordinator reproduced 55/55 on `c13324a` (297 PASS / 0 FAIL, log `tests/logs/run-all-2026-12-05T10-40-22-850Z.log`).
+- WS-W4MERGE verified `ws-w4fix` tip `d15f6da` (57/57 suite, arch green, live W4 prover 9/9, screenshots retaken as `edb8e9a`); mission branch fast-forwarded to `edb8e9a`. Coordinator re-running the suite on `edb8e9a` before the push manifest is issued.
+- Pre-existing: `tests/logs/*.log` files are committed in the tree (inherited since M3) — separate cleanup commit to follow, not part of the M4 sync.
+- Durable coordinator checkpoint: `~/workspace/penguin-peaks-audit/COORDINATOR_CHECKPOINT.md`.
 
 ## WS-C completion record (2026-12-04, branch `ws-arch`, base `98ddc0e`)
 
@@ -93,3 +107,38 @@ Coordinator integrates workstreams in order A → B/D → C/F → N → M5. Each
 - **Game-code support still needed for World 4 (exact list in WORLD4_MECHANICS.md §10):** slippery friction (~¼ rate) + visual read; collapsing state machine (0.8 s crack / 3 s respawn + crack warning); crystal hazard visual (`spikes` + theme); crystal-crab visual (`crab` + theme); crystal/arch/lantern decor meshes; per-level palette/lighting/music track; teach toasts (§7 copy); WS-C loader (Step 4) to load the three JSON files and chain the goals.
 - **Still open (not WS-F's to close):** checks B–J per World 4 level (Phase D prover, input-driven completion, par times from real runs, visual/audio/save/accessibility) need the loader + live game; Worlds 5–8 have designs only (execution order per M4: 5 while 4 is in playtest, 6 blocked on the v1.1 `puzzles` decision, 7, then 8); World 6 `puzzles` format decision is a coordinator/v1.1 item; the M4 summary line "120 new fish / 144 total" disagrees with the per-level tables (129/153) — tables govern, coordinator reconciles.
 - **Zero game edits:** no changes to `app/index.html`, `index.html` or `main.js`.
+
+## WS-P39 record (M4, 2026-12-05, branch `ws-p39`, base `07b7662`)
+
+- **Ledger-count correction (verified by listing `docs/release/`):**
+  the true count at tip `07b7662` was **7 missing of 12, not 9**.
+  WS-A's "9 missing" (`DEFECT_REGISTER.md` PP-39 row, `tests/test-pp39.js`
+  header comment) was true at its base `98ddc0e`, but
+  `GAME_DESIGN_DOCUMENT.md` (WS-C, merged `6d5e457`) and
+  `SECURITY_REPORT.md` (WS-N, `909acb5`) landed after that audit — so
+  at `07b7662` the 5 existing §25 docs were `RELEASE_MISSION.md`,
+  `DEFECT_REGISTER.md`, `GAME_DESIGN_DOCUMENT.md`, `SECURITY_REPORT.md`,
+  `OWNER_ACTIONS.md`. WS-P39 created the 7 missing ones:
+  `REQUIREMENTS_TRACEABILITY.md`, `TEST_MATRIX.md`,
+  `PERFORMANCE_REPORT.md`, `ASSET_LICENSES.md`,
+  `RELEASE_CHECKLIST.md`, `RELEASE_VERIFICATION.md`, `CHANGELOG.md`.
+  All 12 §25 docs now exist (verified: `ls docs/release/` = 20 files
+  total, the 12 §25 docs among them; `node tests/test-pp39.js` re-run —
+  see `TEST_MATRIX.md` §5 for the observed result).
+- **Suite re-run by WS-P39 at `07b7662`:** `node tests/run-all.js`
+  **47/47 green** (log
+  `tests/logs/run-all-2026-12-04T19-16-04-837Z.log`, 247 PASS lines,
+  0 FAIL) — independent confirmation of the M3 coordinator's 47/47
+  claim. `node tests/run-arch.js` 40/40 green. Standalone:
+  `test-pp37.js` FAIL (Electron 45.5.0 vs 45.6.1), `test-pp38.js` FAIL
+  (no `.github/workflows`) — both still open, both unwired in
+  `run-all.js` by design.
+- **World 6 format v1.1 decision (M4 coordinator, 2026-12-05):**
+  ADD a `puzzles` array to the level format (formatVersion 1.1,
+  backward-compatible); recorded in `docs/release/LEVEL_FORMAT.md` §6.
+  Do NOT hack runes into `decor`. Implementation lands with World 6
+  (schema test + rune logic test).
+- **Docs only:** no changes to code, tests, `package.json`, or any file
+  outside `docs/release/`. `build-info.json` was regenerated by the
+  suite run (m2g test side effect) and restored to HEAD state before
+  committing — the committed tree carries no test-run artefacts.

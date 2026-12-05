@@ -129,3 +129,64 @@ level numbers (World 4 = levels 10–12) are **not** stored in the files
   A breaking change (renamed field, new required field, changed
   physics constant in §3) is a v1.1/v2 decision, not a WS-F edit.
 - This doc records WS-F conventions; it does not version the schema.
+
+## 6. Format v1.1 decision (M4 coordinator, 2026-12-05)
+
+**Decision (WS-P39, M4 coordinator): ADD a `puzzles` array to the
+level format.** This unblocks World 6 (Aurora Isles), whose signature
+mechanic is light runes — stepping on a rune lights the next path
+segment (`M4_WORK_BREAKDOWN.md` World 6; GDD §5 "Light runes /
+glowing paths"). The decision was flagged as required before World 6
+Level 1 is built, in three places: `LEVEL_FORMAT.md` §1 ("World 6
+runes … format v1.1 decision needed"), `M4_WORK_BREAKDOWN.md` ("format
+v1.1 decision needed before L1 is built; do not hack runes into
+`decor`"), and `LEVEL_VALIDATION_PLAN.md` §1 ("blocked on the format
+v1.1 `puzzles` decision — do not validate (or build) 6-1 until it is
+made").
+
+**Schema (formatVersion 1.1, backward-compatible):**
+
+```json
+{
+  "formatVersion": 1.1,
+  "puzzles": [
+    { "type": "rune", "id": "rune-1", "x": 0, "z": -40, "top": 1.0,
+      "lights": ["seg-a"], "order": 1 }
+  ]
+}
+```
+
+- `puzzles` is **optional**: v1 files (no `puzzles` field) still parse
+  unchanged — a v1.1 parser must accept `formatVersion: 1` files with
+  no `puzzles` key. No existing World 4 level needs to change.
+- Each puzzle entry: `type: "rune"` (the only type for World 6;
+  other types need a new coordinator decision, not a silent
+  extension), `id` (unique within the level), `x`/`z`/`top`
+  (position, same conventions as fish/checkpoints), `lights`
+  (optional list of lit-path segment ids this rune lights),
+  `order` (optional int: the sequence position for ordered chains;
+  absent = any order).
+- Lit-path segments are **platform visibility state**: a segment is
+  hidden / non-solid until its rune is stepped on, then visible and
+  solid. The rune itself never blocks movement and has no fail state
+  (a wrong step just doesn't light anything — GDD §5).
+- **Do NOT hack runes into `decor`.** `decor` is visual-only by
+  definition (LEVEL_FORMAT.md §1, WS-F conventions); a rune changes
+  gameplay state and must be a first-class field so the validator,
+  the reachability prover, and the loader can all reason about it.
+
+**Rationale:** M4_WORK_BREAKDOWN.md World 6 requires a first-class
+puzzle field; the alternatives were (a) hacking runes into `decor`
+(rejected — `decor` is visual-only, and the validator/prover could not
+see the puzzle), and (b) encoding runes as hazards (rejected — runes
+are not hazards; they have no fail state and no damage). A new
+optional array is the smallest change that expresses the mechanic.
+
+**Implementation (lands with World 6, not here):** schema test for
+the new `puzzles` field (v1 files still parse; v1.1 files validate;
+bad puzzle entries fail validation) + rune logic test (step order,
+relighting, reset on respawn) + wisp drift test (never enters a
+checkpoint island) — the test list already specified in
+`M4_WORK_BREAKDOWN.md` World 6. Until then, no level file may use
+`puzzles`, and `LEVEL_VALIDATION_PLAN.md` checks for World 6 levels
+16–18 stay NOT STARTED.

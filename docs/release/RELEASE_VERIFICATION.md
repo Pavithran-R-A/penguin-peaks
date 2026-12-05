@@ -1,0 +1,100 @@
+# Penguin Peaks — Release Verification
+
+**Branch:** `release/penguin-peaks-commercial-v1` · **Base commit:** `07b7662`
+· **Date:** 2026-12-05 · **Author:** WS-P39 (M4, PP-39)
+
+**Purpose:** for each release claim, the exact command to run, the
+expected output, and where the evidence lives. A claim is VERIFIED
+only when the command was actually run and its output matches.
+Anything else is marked **NOT VERIFIED** — never "passed" on the
+strength of a design doc or an old run on a different tree.
+
+**Environment note:** all commands below run in the repo worktree on
+this Linux VM unless stated otherwise. `node_modules` is symlinked
+into worktrees (never copied). Linux Electron runs are **not** Windows
+evidence; where a check needs Windows, it says so.
+
+## 1. Regression suite
+
+| Claim | Command | Expected output | Evidence location | Status at `07b7662` |
+|---|---|---|---|---|
+| Full regression suite green | `node tests/run-all.js` | Exit 0; `47/47 test files passed`, `ALL GREEN` | `tests/logs/run-all-<timestamp>.log` | **VERIFIED** — WS-P39 run 2026-12-05: exit 0, 47/47, 247 PASS lines, 0 FAIL; log `tests/logs/run-all-2026-12-04T19-16-04-837Z.log` |
+| Arch prototype tests green | `node tests/run-arch.js` | Exit 0; `ALL ARCH PROTOTYPE TESTS GREEN (3 files)` | stdout (no log file is written) | **VERIFIED** — WS-P39 run 2026-12-05: exit 0, 15+12+13 = 40 checks |
+| `npm test` runs the suite | `npm test` | Same as `node tests/run-all.js` (`package.json` script `test`) | `tests/logs/` | **VERIFIED** — `npm test` is defined as `node tests/run-all.js`; WS-P39 ran the underlying command directly |
+| PP-37 Electron currency | `node tests/test-pp37.js` | Exit 0; `ALL CHECKS PASSED` | stdout | **NOT VERIFIED — FAILS**: pinned 45.5.0 vs 45.6.1 (observed by WS-P39) |
+| PP-38 CI exists | `node tests/test-pp38.js` | Exit 0; `ALL CHECKS PASSED` | stdout | **NOT VERIFIED — FAILS**: no `.github/workflows` (observed by WS-P39) |
+| PP-39 ledger complete | `node tests/test-pp39.js` | Exit 0; `ALL CHECKS PASSED` | stdout | **VERIFIED after this workstream** — see `TEST_MATRIX.md` §5 for the observed output |
+
+## 2. Completability (Phase D)
+
+| Claim | Command / procedure | Expected output | Evidence location | Status |
+|---|---|---|---|---|
+| Deterministic 24-fish win, 3 seeds | `node tests/proof-system1.cjs` | Exit 0; 24/24 WON on seeds 12345, 7, 999 (51.98–55.52 s) | `tests/evidence/proof-system1.json` | **VERIFIED (2026-12-04, WS-D)** — WS-P39 did not re-run the prover; the evidence file and `COMPLETABILITY_PROOF.md` §1 record the WS-D run |
+| Live 20-fish win on the mission branch | `node tests/proof-live.cjs` (mode a) / `tests/proof-live-stopped.cjs` (chain) | `state:'won'`, 20 fish, via real input events only | `tests/evidence/proof-live-*.json` + PNGs | **NOT VERIFIED** — best 5/20 live (WS-D); chain reached CP1, 8/8 fish, 2 hearts (WS-D2). Full live win still outstanding |
+| Stopped-position (−3.5,−17) jump | `node tests/proof-live-stopped.cjs` (jump17 mode) | ≥3/5 attempts land the jump | `tests/evidence/proof-live-stopped-jump17.json` + PNGs | **VERIFIED (2026-12-05, WS-D2)** — 4/5 (jump itself 6/6 from a valid stop); 2/2 re-check after the steering fix |
+| Live smoke (title, Start click, walk, 0 errors) | `node tests/proof-live-smoke.cjs` | `state:'playing'`, walk north at 7.2 u/s, 0 console errors | `tests/evidence/proof-live-smoke.json` | **VERIFIED (2026-12-04, WS-D)** |
+
+## 3. World 4 level data
+
+| Claim | Command | Expected output | Evidence location | Status |
+|---|---|---|---|---|
+| World 4 levels validate under schema v1 | `node tests/test-world4-levels.js` (or via `run-all.js` as `world4`) | `ALL CHECKS PASSED (3 levels, 25 fish, 6 checkpoints, 3 goals)` | stdout / run-all log | **VERIFIED** — WS-P39 run-all run: 17/17 checks green |
+| Arch level-format checks | `node tests/test-arch-level-format.js` | `PASS: 15 level-format checks` | stdout | **VERIFIED** — WS-P39 run-arch run |
+
+## 4. Security
+
+| Claim | Command / procedure | Expected output | Evidence location | Status |
+|---|---|---|---|---|
+| Stored-XSS vector closed (SEC-01/PP-25) | `node tests/test-pp25.js` | `PP-25: ALL PASS` | stdout / run-all log | **VERIFIED** — WS-P39 run-all run |
+| `window.__game` test-build gated (SEC-06/PP-26) | `node tests/test-pp26.js` | `PP-26: ALL PASS` | stdout / run-all log | **VERIFIED in harness** — live Electron re-run of the updated check still **NOT VERIFIED** |
+| CSP present, game loads (SEC-02/PP-33) | `node tests/test-pp33.js` | `PP-33: ALL PASS` | stdout / run-all log | **VERIFIED in harness** — live Electron confirmation that the CSP does not block `three.min.js` still **NOT VERIFIED** |
+| No network at runtime | `grep -c http app/index.html main.js` (expect 0 in game source) + CDP network capture on a live run | 0 `http` strings; exactly 2 `file://` requests, 0 external hosts | `SECURITY_REPORT.md` "Runtime network behaviour" | **VERIFIED from source** (WS-N, 2026-12-04); CDP observation corroborated but **not independently re-measured** by WS-N (driver scripts not in repo) |
+| `npm audit` clean | `npm audit` (outside this sandbox — registry 403 here) | 0 vulnerabilities (or a triaged list) | — | **NOT VERIFIED** — never ran (PP-37) |
+| No secrets in repo | `grep -riE 'api[_-]?key|secret|password|token|ghp_|AKIA' --exclude-dir=node_modules --exclude=package-lock.json .` | 0 hits | `SECURITY_REPORT.md` | **VERIFIED (2026-12-04, WS-N)** — WS-P39 did not re-run the grep |
+
+## 5. Packaging (Phase Q — not yet run)
+
+| Claim | Command / procedure | Expected output | Evidence location | Status |
+|---|---|---|---|---|
+| `pack:win32` runs `build:info` first | `node tests/test-pp34.js` | `PP-34: ALL PASS` | stdout / run-all log | **VERIFIED in harness** — WS-P39 run-all run |
+| Packaged `dist/` contents correct (asar on; tests/docs/scripts excluded; fuses flipped) | `npm run pack:win32`, then list `dist/` and run `npx @electron/fuses read` | asar present; no `tests/`/`docs/`/`scripts/` in `resources/app`; fuses `RunAsNode`/`nodeOptions`/`nodeCliInspect`/`GrantFileProtocolExtraPrivileges` off | `dist/` listing (to be recorded) | **NOT VERIFIED** — no pack run evidenced at this tip |
+| Windows `.exe` runs on real Windows | Owner hardware run | Install, launch, gameplay, save, uninstall | Owner evidence (to be recorded) | **NOT VERIFIED — OWNER-GATED** |
+
+## 6. Performance (Phase K)
+
+| Claim | Command / procedure | Expected output | Evidence location | Status |
+|---|---|---|---|---|
+| 60 FPS on hardware-accelerated Windows | Owner hardware run: fps + frame-time p50/p95 per world at 1080p, default + Low quality | ≥60 fps sustained (target) | `PERFORMANCE_REPORT.md` §1 (to be appended) | **NOT VERIFIED** — VM SwiftShader ~2.4 fps is not hardware evidence |
+| Cold-start time | Measure on the Windows candidate | Time to title / to playing, recorded | `PERFORMANCE_REPORT.md` | **NOT VERIFIED** |
+| Memory footprint | Measure working set after 10 min play on Windows | Recorded number | `PERFORMANCE_REPORT.md` | **NOT VERIFIED** |
+
+## 7. Human / owner-only verification
+
+| Claim | Procedure | Evidence location | Status |
+|---|---|---|---|
+| Human playtest (fun/feel) | Owner plays Worlds 1–8 | Owner's notes (to be recorded) | **NOT VERIFIED — OWNER-GATED** |
+| Sound by ear | Owner listens on real hardware | Owner's notes | **NOT VERIFIED — OWNER-GATED** |
+| Real gamepad | Owner: physical Xbox-compatible controller, gameplay + full menu nav | Owner's notes | **NOT VERIFIED — OWNER-GATED** |
+| Phone touch tap | Owner: tap forward control on a real phone; multitouch + jump + dash/slide | Owner's notes | **NOT VERIFIED — OWNER-GATED** |
+| Settings slider live drag | One drag of a volume slider in a real browser | Note in `DEFECT_REGISTER.md` PP-42 row | **NOT VERIFIED** (harness cannot model detachment) |
+| Real screen-reader pass | Screen reader announces fish pickups / achievements / toasts | Note in `DEFECT_REGISTER.md` PP-40 row | **NOT VERIFIED** (test asserts regions exist only) |
+| `PP_WIDTH` garbage-value launch | One live Electron launch with `PP_WIDTH=abc` | Note in `DEFECT_REGISTER.md` PP-35 row | **NOT VERIFIED** (code-path proof only) |
+
+## 8. Ledger & docs (§25)
+
+| Claim | Command / procedure | Expected output | Evidence location | Status |
+|---|---|---|---|---|
+| All 12 §25 docs exist | `ls docs/release/` + `node tests/test-pp39.js` | 12 files; `ALL CHECKS PASSED` | `TEST_MATRIX.md` §5 | **VERIFIED after this workstream** |
+| Ledger count correct (7 missing of 12, not 9) | `ls docs/release/` before writing: 5 of the 12 exist (RELEASE_MISSION, DEFECT_REGISTER, GAME_DESIGN_DOCUMENT, SECURITY_REPORT, OWNER_ACTIONS) | 5 present, 7 missing | `RELEASE_MISSION.md` (M4 coordinator record) | **VERIFIED** — WS-P39 listed the directory before writing |
+
+## 9. Rules for future verifiers
+
+1. Re-run the commands in §1 on every commit that touches game code,
+   tests, or packaging. A stale green is not evidence.
+2. Never merge different test types into one statistic (suite files ≠
+   arch checks ≠ live driver results ≠ human playtests).
+3. Never describe a Linux Electron run as Windows proof.
+4. A check that needs hardware, a human, or an account is OWNER-GATED,
+   not "passed by analogy".
+5. When a row flips to VERIFIED, record the date, the command, and the
+   log/evidence path in the Status column.

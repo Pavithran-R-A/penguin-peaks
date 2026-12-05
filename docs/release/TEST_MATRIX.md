@@ -1,0 +1,234 @@
+# Penguin Peaks — Test Matrix
+
+**Branch:** `release/penguin-peaks-commercial-v1` · **Base commit:** `24dd07a`
+(M4 merged tip; §1 records the `07b7662` observation, §1A the merged tip)
+· **Date:** 2026-12-05 · **Author:** WS-P39 (M4, PP-39), updated by the M4
+coordinator after the WS-P37/WS-MIG merges
+**Runners:** `tests/run-all.js` (regression suite), `tests/run-arch.js`
+(Phase C prototype, standalone; its 3 test files are ALSO wired into
+`run-all.js` since WS-MIG Step 0).
+
+## 1. Results observed by WS-P39 at tip `07b7662` (re-run, not copied)
+
+WS-P39 ran both runners itself on the `ws-p39` worktree off `07b7662`:
+
+- `node tests/run-all.js` — **exit 0, 47/47 test files passed, ALL GREEN.**
+  Combined log: `tests/logs/run-all-2026-12-04T19-16-04-837Z.log`
+  (timestamp is UTC; 2026-12-05 00:46 IST). **247 individual `PASS`
+  lines, 0 `FAIL` lines** in the combined log. Wall time ~276 s
+  (4.6 min) for the whole run — that is test-runner time on this VM,
+  not game performance.
+- `node tests/run-arch.js` — **exit 0, ALL ARCH PROTOTYPE TESTS GREEN
+  (3 files):** 15 level-format + 12 input + 13 save = **40/40 checks**.
+- Separately run (NOT in `run-all.js`): `tests/test-pp37.js` **FAIL**
+  (Electron pinned 45.5.0, behind 45.6.1), `tests/test-pp38.js`
+  **FAIL** (no `.github/workflows`), `tests/test-pp39.js` **FAIL**
+  (ledger docs missing — the failure this workstream closes; see §4).
+
+This confirms the M3 coordinator's 47/47 claim by an independent
+re-run on the same tip. The 47/47 counts **test files**, not individual
+assertions; the individual-assertion count is 247 PASS lines in the
+run-all log plus 40 arch checks. Do not merge these with the live
+driver results (System 1/System 2 in `COMPLETABILITY_PROOF.md`) into
+one statistic — they are different test types.
+
+## 1A. Results observed by the M4 coordinator at merged tip `24dd07a` (re-run, not copied)
+
+After merging WS-P39 (`004bce2`), WS-P37 (`28ee961`) and WS-MIG
+(`24dd07a`), the coordinator re-ran both runners on the merged tree:
+
+- `node tests/run-all.js` — **exit 0, 55/55 test files passed, ALL GREEN.**
+  Combined log: `tests/logs/run-all-2026-12-04T19-59-09-926Z.log`
+  (timestamp is UTC; 2026-12-05 01:29 IST). The 8 new files since §1 are
+  the WS-MIG Step 0–4 additions: `test-arch-input.js`,
+  `test-arch-level-format.js`, `test-arch-save.js` (Step 0 wiring),
+  `test-arch-levels-w123.js` (Step 1), `test-arch-input-live.js`,
+  `test-arch-inline-sync.js` (Step 2), `test-arch-save-live.js`
+  (Step 3), `test-arch-level-loader.js` (Step 4).
+- `node tests/run-arch.js` — **exit 0, ALL ARCH PROTOTYPE TESTS GREEN
+  (3 files).**
+- Separately run (NOT in `run-all.js`): `tests/test-pp37.js` **PASS**,
+  `tests/test-pp38.js` **PASS**, `tests/test-pp39.js` **PASS** — all
+  three previously-open items now pass standalone at this tip. PP-37
+  (Electron 45.6.1) and PP-38 (`.github/workflows/ci.yml` landed; see
+  the PP-38 note in `RELEASE_CHECKLIST.md` — Actions allowance is still
+  exhausted, so CI is a documented verified-local step) are closed by
+  the merges recorded here.
+
+**Per-file check counts below are the `  PASS` lines per file section
+in the WS-P39 run-all log.** A file that prints a single summary line
+(e.g. `PP-27: ALL PASS`) has 1 counted line but may run several
+assertions inside; the count is what the log shows, nothing more.
+
+## 2. Files wired into `tests/run-all.js` (47 files at `07b7662`; 55 at `24dd07a` — the 8 additions are listed in §1A)
+
+### 2a. PP-01..PP-10 — M1 audit defects (base suite)
+
+| File | Covers | Checks (PASS lines) | Status at `07b7662` |
+|---|---|---|---|
+| `tests/test-pp01.js` | Forced SwiftShader default removed; hardware GL by default (`main.js:13-22`) | 5 | PASS |
+| `tests/test-pp02.js` | Accumulator fixed timestep + one gameplay clock | 13 | PASS |
+| `tests/test-pp03.js` | Physical input sources tracked independently | 11 | PASS |
+| `tests/test-pp04.js` | Rising-edge action events (ignore key auto-repeat) | 5 | PASS |
+| `tests/test-pp05.js` | Centralized transient input/physics reset | 5 | PASS |
+| `tests/test-pp06.js` | Pause freezes hazards + platform attachment survives | 5 | PASS |
+| `tests/test-pp07.js` | Clear all input + auto-pause on focus loss | 6 | PASS |
+| `tests/test-pp08.js` | Single-instance lock + validated saves with visible errors | 7 | PASS |
+| `tests/test-pp09.js` | One canonical game source + deterministic web-demo sync (`app/index.html` ≡ `index.html`) | 9 | PASS |
+| `tests/test-pp10.js` | Consistent tenths precision for medal times | 9 | PASS |
+
+### 2b. PP-11..PP-26 — M3 Phase B fixes
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-pp11.js` | Per-world challenge mode (8-fish objective, own win condition/records, no adventure contamination) | 5 | PASS |
+| `tests/test-pp12.js` | Atomic terminal transitions (fatal damage stops later event groups in the same step) | 5 | PASS |
+| `tests/test-pp13.js` | Stall accounting: over-cap + over-step excess recorded; invalid runs earn no records | 7 | PASS |
+| `tests/test-pp14.js` | Centralized `closeAllOverlays()` used by `resetGame()` | 5 | PASS |
+| `tests/test-pp15.js` | `clearAllInput()` clears `slideHeld` + `G.sliding` on keyboard/touch/gamepad/blur/visibility loss | 5 | PASS |
+| `tests/test-pp16.js` | Binding conflicts rejected/resolved; reserved keys rejected; restore defaults | 7 | PASS |
+| `tests/test-pp17.js` | Rebinding capture state cleared before re-render; settings re-rendered on open | 5 | PASS |
+| `tests/test-pp18.js` | Unified wind gain — mute-all silences the ambient loop | 5 | PASS |
+| `tests/test-pp19.js` | Dash and slide mutually exclusive | 4 | PASS |
+| `tests/test-pp20.js` | Jump release never mutates frozen (paused) sim state | 4 | PASS |
+| `tests/test-pp21.js` | Touch + gamepad jump releases cut the jump like keyboard | 6 | PASS |
+| `tests/test-pp22.js` | Controller navigation for all menus with focus states | 9 | PASS |
+| `tests/test-pp23.js` | Save backup/recovery/quarantine; future-schema saves refused, never overwritten | 5 | PASS |
+| `tests/test-pp24.js` | HUD fish bar clamped to 100%; per-mode targets named correctly everywhere | 4 | PASS |
+| `tests/test-pp25.js` | Binding allowlist + escaped labels close stored XSS (SEC-01) | 5 | PASS |
+| `tests/test-pp26.js` | `window.__game` gated on `__PP_TEST_BUILD__`; production loads have no hook; `main.js` nav/permission guards | 5 | PASS |
+
+### 2c. PP-27..PP-42 — WS-A findings fixed by WS-B (PP-37/38/39 excluded — see §4)
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-pp27.js` | Dash suspends gravity (jump fired mid-dash is a real dash-jump) | 1 | PASS |
+| `tests/test-pp28.js` | Checkpoint trigger covers the whole island; level-from-z fallback | 3 | PASS |
+| `tests/test-pp29.js` | Checkpoint crabs patrol the island west edge, not through the spawn | 2 | PASS |
+| `tests/test-pp30.js` | HUD timer writes only when the displayed second changes | 1 | PASS |
+| `tests/test-pp31.js` | Step-failure circuit breaker; failed backlog drained; R restarts | 2 | PASS |
+| `tests/test-pp32.js` | WebGL failure guidance + retry; `onerror` explains renderer errors | 1 | PASS |
+| `tests/test-pp33.js` | CSP meta tag present in both HTML files; game still loads | 2 | PASS |
+| `tests/test-pp34.js` | `pack:win32` runs `build:info`; `build-info.json` tracked | 2 | PASS |
+| `tests/test-pp35.js` | `PP_WIDTH`/`PP_HEIGHT` validated with fallback + clamp (320–7680) | 2 | PASS |
+| `tests/test-pp36.js` | `stallSeconds` kept to microsecond precision (5 s stall records ≥4.5 s) | 2 | PASS |
+| `tests/test-pp40.js` | `aria-live` regions on toast / achievement toast / teach | 1 | PASS |
+| `tests/test-pp41.js` | Invulnerability blink cleared on win/game-over screens | 1 | PASS |
+| `tests/test-pp42.js` | Slider drags apply settings live without rebuilding the panel | 2 | PASS |
+
+### 2d. M2 vertical-slice tests
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-m2a-movement.js` | Movement + camera tuning (variable jump, coyote/buffer 0.16, air control, landing shadow, objective marker, camera look-ahead/occlusion) | 7 | PASS |
+| `tests/test-m2b-slide.js` | Belly-slide prototype (hold X while moving) | 7 | PASS |
+| `tests/test-m2c-settings.js` | Settings + accessibility (quality, render scale, volumes, mute, reduced shake/flash, remappable controls) | 9 | PASS |
+| `tests/test-m2d-gamepad.js` | Controller support (Gamepad API, edge-triggered actions) | 7 | PASS |
+| `tests/test-m2e-audio.js` | Audio + feedback (synthesized soundtrack, wind, independent volumes) | 6 | PASS |
+| `tests/test-m2f-ui.js` | Progression + UI (toast queue, level select, objective line, small screens) | 5 | PASS |
+| `tests/test-m2g-save.js` | Save + packaging (schema v2 migration, build identity, notices) | 6 | PASS |
+
+### 2e. World 4 level data
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-world4-levels.js` | World 4 levels 1–3 validate under schema v1 (zero errors/warnings); geometric/reachability BFS with 0.92 safety factor; collapsing-gate proofs; 8 sabotage tests; 25 fish / 6 checkpoints / 3 goals | 17 | PASS |
+
+## 3. Arch prototype tests (`tests/run-arch.js` — NOT wired into `run-all.js` at this tip)
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-arch-level-format.js` | Schema v1: `parseLevel` validation, normalization, worked-example fixture | 15 | PASS |
+| `tests/test-arch-input.js` | `src/input.js` InputState (PP-03/15/16/21 abstractions) | 12 | PASS |
+| `tests/test-arch-save.js` | `src/saveStore.js` save v3: migration, backup/corruption/future-schema, valid-run rule | 13 | PASS |
+
+**Wiring gap:** `ARCHITECTURE.md` Step 0 requires these three files to
+be wired into `run-all.js` at integration time. A wiring commit exists
+on unmerged branch `ws-mig` (`0736fcd`, "Step 0 (M4): wire arch
+prototype tests into run-all.js; add CI workflow") — it is **not** an
+ancestor of `07b7662` and was not merged by WS-P39 (docs-only scope).
+Until it lands, `npm test` (= `node tests/run-all.js`) does **not**
+run the arch tests; run both runners.
+
+## 4. Test files that exist but are NOT wired into `run-all.js`
+
+| File | Covers | Status when run standalone at `07b7662` | Why unwired |
+|---|---|---|---|
+| `tests/test-pp37.js` | Lockfile Electron ≥ 45.6.1 | **FAIL** (pinned 45.5.0, behind 45.6.1 released 2026-12-03) — observed by WS-P39 | Open defect PP-37; fails by design until the bump lands |
+| `tests/test-pp38.js` | A CI workflow exists that runs the regression suite | **FAIL** (no `.github/workflows` directory) — observed by WS-P39 | Open defect PP-38; fails by design until CI lands |
+| `tests/test-pp39.js` | All 12 §25 ledger documents exist under `docs/release/` | **FAIL before WS-P39** (7 of 12 missing — the count in the test's own header comment, "9 missing", is stale: GDD + SECURITY_REPORT landed with WS-C/WS-N). **Re-run after this workstream — see §5** | Open defect PP-39; this workstream closes it |
+
+## 5. PP-39 re-check (after this workstream)
+
+WS-P39 re-ran `node tests/test-pp39.js` after writing the seven
+missing ledger documents (2026-12-05, worktree `pp-p39`, base
+`07b7662`). Actual output:
+
+```text
+PP-39 — missing §25 ledger documents
+  PASS all 12 §25 ledger documents exist under docs/release/
+
+ALL CHECKS PASSED
+```
+
+Exit code 0. **PP-39's test now PASSES.** Note: the test is still
+**not wired into `run-all.js`** (it asserts a state that is now true,
+so wiring it in is a coordinator integration step — the same Step 0
+class of work as the arch tests, §3 above; a wiring commit exists on
+unmerged branch `ws-mig` `0736fcd` for the arch tests only, not for
+pp39). Until it is wired, `npm test` does not check the ledger; run
+`node tests/test-pp39.js` directly. The test file's own header comment
+still says "9 missing" — that comment describes the state at WS-A's
+base `98ddc0e` and is now stale; the count correction is recorded in
+`RELEASE_MISSION.md` (WS-P39 record).
+
+## 6. Evidence-only / driver files (not regression tests)
+
+These files are not counted in any suite total. They are proof drivers
+and repro scripts; do not merge their results into the suite counts.
+
+| File | Purpose | Evidence |
+|---|---|---|
+| `tests/test-pp11-evidence.js` … `test-pp26-evidence.js` (16 files) | WS-A failing repro scripts proving PP-11..PP-26 were present on base `98ddc0e` (each failed as designed pre-fix) | `DEFECT_REGISTER.md` per-defect rows |
+| `tests/test-pp27.js` … (repro role) | WS-A repro scripts for PP-27..PP-42; wired into `run-all.js` on fix (see §2c) | `DEFECT_REGISTER.md` |
+| `tests/proof-system1.cjs` | Deterministic sim: 24/24 route on 3 seeds, death/checkpoint, slide, micro-measurements | `tests/evidence/proof-system1.json`; `COMPLETABILITY_PROOF.md` §1 |
+| `tests/proof-live.cjs` | Live CDP driver, modes (a/b/c/h/i) — best 5/20 fish live | `tests/evidence/proof-live-*.json` + PNGs; `COMPLETABILITY_PROOF.md` §3 |
+| `tests/proof-live-smoke.cjs` | Live smoke: title, Start click, walk, 0 console errors, 2.4 fps SwiftShader | `tests/evidence/proof-live-smoke.json` |
+| `tests/proof-live-stopped.cjs` | Stopped-calibrated live driver: jump17 4/5, chain to CP1 | `tests/evidence/proof-live-stopped-*.json` + PNGs; `LIVE_DRIVER_D2.md` |
+| `tests/live-electron-check.cjs` | Live Electron check (PP-26 test-build flag injection) | `DEFECT_REGISTER.md` PP-26 row |
+| `tests/harness.js` | Node `vm` harness loading the real inline game JS (stubs THREE) | Used by every `test-*.js` file |
+
+## 7. What is NOT covered by any automated test
+
+- **Real Windows execution** of the packaged `.exe` (owner-gated).
+- **60 FPS on hardware** (unmeasured; see `PERFORMANCE_REPORT.md`).
+- **Sound by ear, real gamepad, human playtest, phone touch tap**
+  (owner-gated; `OWNER_ACTIONS.md`).
+- **Live drag of the Settings sliders** (PP-42: harness DOM cannot
+  model `innerHTML` detachment; needs one real-browser drag).
+- **Live CSP check** (PP-33: needs one live Electron run to confirm
+  the CSP does not block the bundled `three.min.js`).
+- **Live `PP_WIDTH` garbage-value launch** (PP-35: code-path proof only).
+- **Real screen-reader pass** (PP-40: test asserts the regions exist,
+  not that a reader announces them well).
+- **Worlds 5–8 levels** (no level files exist; designs only).
+- **`npm audit`** (registry 403 in this sandbox; PP-37).
+- **Soak testing** (no soak test recorded).
+- Rendering itself: the harness stubs THREE, so no test exercises real
+  WebGL rendering (`ARCHITECTURE.md` §8 risk).
+
+## 8. How to run
+
+```sh
+node tests/run-all.js     # 55 files; exit 0 only when all pass; log in tests/logs/
+node tests/run-arch.js    # 3 prototype files, 40 checks; exit 0 only when all pass
+node tests/test-pp37.js   # PASS at 24dd07a (Electron 45.6.1); do not wire until PP-37 is fixed — now fixed, still unwired
+node tests/test-pp38.js   # PASS at 24dd07a (workflow landed); see PP-38 note — Actions allowance exhausted
+node tests/test-pp39.js   # PASS once all 12 §25 docs exist
+npm test                  # == node tests/run-all.js (package.json)
+```
+
+Note: running the suite regenerates `build-info.json` (via the m2g
+test) with a fresh timestamp, so the tree shows it dirty after suite
+runs. That is by design (`DEFECT_REGISTER.md` PP-34 row); the pack
+script regenerates it fresh at packaging time.
