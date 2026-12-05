@@ -256,13 +256,19 @@ var MUSIC_BASS=[110,110,130.81,110,98,98,146.83,110,110,110,130.81,110,98,98,146
    the sunset loop, no sampled audio, no new audio engine work. */
 var MUSIC_NOTES_CRYSTAL=[880,0,0,659.25,0,0,1046.5,0,783.99,0,0,659.25,0,0,523.25,0];
 var MUSIC_BASS_CRYSTAL=[55,55,55,55,49,49,49,49,55,55,55,55,65.41,65.41,49,49];
+/* W5 blizzard-ridge track (WORLD5_MECHANICS §6): driving but sparse —
+   low strings pulse with the wind cycle, a single flute line on top.
+   Same tone-based architecture as the sunset loop, no sampled audio. */
+var MUSIC_NOTES_BLIZZARD=[330,0,392,0,440,0,392,0,330,0,294,0,262,0,294,0];
+var MUSIC_BASS_BLIZZARD=[82.41,82.41,98,82.41,73.42,73.42,98,82.41,82.41,82.41,98,82.41,73.42,73.42,98,82.41];
 function musicTick(){
   if(G.state!=='playing')return;
   var crystal=G.musicTrack==='crystal-caverns';
-  var notes=crystal?MUSIC_NOTES_CRYSTAL:MUSIC_NOTES;
-  var bass=crystal?MUSIC_BASS_CRYSTAL:MUSIC_BASS;
+  var blizzard=G.musicTrack==='blizzard-ridge';
+  var notes=crystal?MUSIC_NOTES_CRYSTAL:(blizzard?MUSIC_NOTES_BLIZZARD:MUSIC_NOTES);
+  var bass=crystal?MUSIC_BASS_CRYSTAL:(blizzard?MUSIC_BASS_BLIZZARD:MUSIC_BASS);
   var n=notes[G.musicStep%notes.length];
-  if(n)tone(n,crystal?0.55:0.4,'triangle',0.11,0,0,'music');
+  if(n)tone(n,crystal?0.55:(blizzard?0.5:0.4),'triangle',0.11,0,0,'music');
   if(G.musicStep%4===0)tone(bass[G.musicStep%bass.length],0.55,'sine',0.07,0,0,'music');
   G.musicStep++;
 }
@@ -499,7 +505,7 @@ function addPlatform(x,z,w,d,top,opts){
   tip.rotation.x=Math.PI; tip.position.set(x,top-h-1.2,z); scene.add(tip);
   var p={mesh:mesh,tip:tip,x:x,z:z,w:w,d:d,top:top,baseX:x,baseZ:z,baseTop:top,
          moveAxis:opts.moveAxis||null,moveRange:opts.moveRange||0,moveSpeed:opts.moveSpeed||1,phase:Math.random()*6.28,dx:0,dz:0,dtop:0,
-         slippery:!!opts.slippery,collapse:null,crackGroup:null};
+         slippery:!!opts.slippery,shelter:!!opts.shelter,collapse:null,crackGroup:null};
   platforms.push(p); return p;
 }
 /* W4 collapsing ice (WORLD4_MECHANICS §2, GDD §5): fixed state machine
@@ -607,6 +613,83 @@ function addLantern(x,top,z,s){
   cap.position.y=1.4*s; g.add(cap);
   g.position.set(x,top,z); scene.add(g); return g;
 }
+/* W5 decor (WORLD5_MECHANICS §5): windmill shelter hut, shelter
+   alcoves, windsocks and flags — all non-solid, all original
+   procedural geometry. A windmill with scale >= 2.0 is the windmill
+   shelter hut landmark: bigger, warm-lit windows, a lantern by the
+   door. Windsocks and flags are live telegraphs: their droop/tilt
+   follows the current gust signal (see windSignal() in the ambient
+   section), so the player can read the wind before it hits. The
+   windmill blades spin faster in a gust. */
+var hutWoodMat=new THREE.MeshStandardMaterial({color:0x7a5230,roughness:0.85});
+var hutRoofMat=new THREE.MeshStandardMaterial({color:0x5a6a7a,roughness:0.9});
+var hutWindowMat=new THREE.MeshStandardMaterial({color:0xffc46b,roughness:0.4,emissive:0xff9a1f,emissiveIntensity:1.0});
+var bladeMat=new THREE.MeshStandardMaterial({color:0xe8ddc8,roughness:0.8});
+var sockMat=new THREE.MeshStandardMaterial({color:0xff8c1a,roughness:0.7});
+var windVisuals=[]; /* {group, kind:'windsock'|'flag'} — tilted by the gust signal */
+var windmillBlades=[]; /* blade groups — spun by the gust signal */
+function addWindmill(x,top,z,s){
+  var g=new THREE.Group(); s=s||1;
+  var isHut=s>=2.0;
+  var body=new THREE.Mesh(new THREE.BoxGeometry(1.7*s,1.3*s,1.4*s),hutWoodMat);
+  body.position.y=0.65*s; body.castShadow=true; g.add(body);
+  var roof=new THREE.Mesh(new THREE.ConeGeometry(1.35*s,0.9*s,4),hutRoofMat);
+  roof.position.y=1.75*s; roof.rotation.y=Math.PI/4; roof.castShadow=true; g.add(roof);
+  [-0.45,0.45].forEach(function(ox){
+    var win=new THREE.Mesh(new THREE.BoxGeometry(0.34*s,0.4*s,0.06*s),hutWindowMat);
+    win.position.set(ox*s,0.75*s,0.72*s); g.add(win);
+  });
+  var door=new THREE.Mesh(new THREE.BoxGeometry(0.5*s,0.85*s,0.06*s),new THREE.MeshStandardMaterial({color:0x3a2415,roughness:0.9}));
+  door.position.set(0,0.43*s,0.72*s); g.add(door);
+  if(isHut){
+    var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.2*s,10,8),lanternMat);
+    lamp.position.set(0.95*s,1.0*s,0.75*s); g.add(lamp);
+  }
+  /* blades on the front face (+z, toward the approaching player) */
+  var hub=new THREE.Group(); hub.position.set(0,1.9*s,0.85*s);
+  var hubCap=new THREE.Mesh(new THREE.SphereGeometry(0.14*s,8,8),woodMat); hub.add(hubCap);
+  for(var i=0;i<4;i++){
+    var blade=new THREE.Mesh(new THREE.BoxGeometry(0.22*s,1.15*s,0.04*s),bladeMat);
+    blade.position.y=0.72*s; blade.castShadow=true;
+    var arm=new THREE.Group(); arm.rotation.z=i*Math.PI/2; arm.add(blade); hub.add(arm);
+  }
+  g.add(hub); windmillBlades.push(hub);
+  g.position.set(x,top,z); scene.add(g); return g;
+}
+function addShelter(x,top,z,s){
+  var g=new THREE.Group(); s=s||1;
+  var back=new THREE.Mesh(new THREE.BoxGeometry(2.4*s,1.7*s,0.35*s),rockMat);
+  back.position.set(0,0.85*s,-0.7*s); back.castShadow=true; g.add(back);
+  [-1.05,1.05].forEach(function(ox){
+    var side=new THREE.Mesh(new THREE.BoxGeometry(0.35*s,1.7*s,1.5*s),rockMat);
+    side.position.set(ox*s,0.85*s,0); side.castShadow=true; g.add(side);
+  });
+  var roofSlab=new THREE.Mesh(new THREE.BoxGeometry(2.6*s,0.3*s,1.8*s),rockMat);
+  roofSlab.position.set(0,1.8*s,0); roofSlab.castShadow=true; g.add(roofSlab);
+  var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.18*s,10,8),lanternMat);
+  lamp.position.set(0,1.0*s,-0.45*s); g.add(lamp);
+  g.position.set(x,top,z); scene.add(g); return g;
+}
+function addWindsock(x,top,z,s){
+  var g=new THREE.Group(); s=s||1;
+  var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.06*s,0.06*s,1.7*s,6),woodMat);
+  pole.position.y=0.85*s; g.add(pole);
+  var sock=new THREE.Group(); sock.position.set(0,1.65*s,0);
+  var cone=new THREE.Mesh(new THREE.ConeGeometry(0.22*s,0.9*s,8),sockMat);
+  cone.rotation.z=-Math.PI/2; cone.position.x=0.45*s; sock.add(cone);
+  g.add(sock); windVisuals.push({group:sock,kind:'windsock'});
+  g.position.set(x,top,z); scene.add(g); return g;
+}
+function addFlag(x,top,z,s){
+  var g=new THREE.Group(); s=s||1;
+  var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.05*s,0.05*s,1.5*s,6),woodMat);
+  pole.position.y=0.75*s; g.add(pole);
+  var pennant=new THREE.Group(); pennant.position.set(0,1.35*s,0);
+  var cloth=new THREE.Mesh(new THREE.BoxGeometry(0.85*s,0.34*s,0.03*s),sockMat);
+  cloth.position.x=0.45*s; pennant.add(cloth);
+  g.add(pennant); windVisuals.push({group:pennant,kind:'flag'});
+  g.position.set(x,top,z); scene.add(g); return g;
+}
 /* M4 Step 4: decor now comes from the level data (LEVELS, below) via
    buildLevel — the addPine/addMound/addSnowman calls used to live here. */
 
@@ -636,6 +719,65 @@ function addSpikes(x,z,top,opts){
   var hz={x:x,z:z,top:top,r:1.0};
   hazards.push(hz); return hz; /* WS-W4: the loader tags the returned object with its levelId */
 }
+/* ============ WIND ZONES (World 5, Blizzard Ridge) ============
+   WORLD5_MECHANICS §1-2: a wind zone is a rect (x, z, w, d) with a
+   vertical band [top - 1.5, top + 6]. The gust cycle runs on SIM time
+   (G.gameClock — frozen on pause, so a gust can never kill the player
+   while paused): `period` seconds per cycle, the gust on for
+   `duration`, the rest a lull (>= 2.5 s by design). The force is an
+   ACCELERATION applied to the velocity in step(), never a teleport:
+   horizontal wind adds strength * dt along its direction (0 = +x east,
+   90 = -z north, 180 = -x, 270 = +z south); an updraft adds strength *
+   dt to vy (lift), capped at vy 12 so it can never rocket the player.
+   The input accel pulls velocity back toward its target every step, so
+   a gust's steady effect is a drift of strength/14 u/s in the air and
+   strength/36 u/s grounded (input accel + ground friction compound) —
+   a strength-28 gust drifts a standing penguin ~0.8 u/s, enough to
+   matter, never enough to overpower a player bracing against it (run
+   speed 7.2). The jump-range effect is the real threat: +/-25%.
+   Zones are NOT damage hazards: they never enter hazards[]. Shelter
+   platforms (platform.shelter) are wind-free. */
+var windZones=[];
+function addWindZone(hz,world){
+  var zone={type:hz.type,x:hz.x,z:hz.z,w:hz.w,d:hz.d,top:hz.top,
+    direction:hz.direction,strength:hz.strength,period:hz.period,
+    duration:hz.duration,phase:hz.phase||0,world:world,_wasActive:false};
+  windZones.push(zone); return zone;
+}
+/* Gust state of one zone at sim time t: {active, telegraph, timeToGust}.
+   telegraph is true in the 0.5 s before a gust starts — the flags, the
+   snow and the audio swell all read this window. */
+function windStateAt(zone,t){
+  var cycle=(((t+(zone.phase||0))%zone.period)+zone.period)%zone.period;
+  var active=cycle<zone.duration;
+  var timeToGust=active?0:(zone.period-cycle);
+  return {active:active,telegraph:!active&&timeToGust<=0.5,timeToGust:timeToGust,cycle:cycle};
+}
+function windDirVec(zone){
+  var r=(zone.direction||0)*Math.PI/180;
+  return {x:Math.cos(r),z:-Math.sin(r)};
+}
+/* The telegraph signal for the player's neighbourhood: the strongest
+   active or about-to-start wind vector among zones near the player
+   (inside the zone rect, or within 6 units of it), or null in a lull.
+   Proximity — not level id — so it also works in adventure mode, where
+   the player can walk into Blizzard Ridge without a level switch.
+   Drives the windsock/flag tilt and the windmill spin (ambient
+   section) — a pure function of sim time, so it freezes on pause. */
+function windSignal(){
+  var best=null;
+  for(var i=0;i<windZones.length;i++){
+    var z=windZones[i];
+    if(Math.abs(G.pos.x-z.x)>z.w/2+6||Math.abs(G.pos.z-z.z)>z.d/2+6)continue;
+    var st=windStateAt(z,G.gameClock);
+    if(!st.active&&!st.telegraph)continue;
+    if(z.type==='updraft')continue; /* updrafts lift; they do not tilt flags */
+    var v=windDirVec(z);
+    if(!best||z.strength>best.strength)best={dx:v.x,dz:v.z,strength:z.strength,active:st.active};
+  }
+  return best;
+}
+function sfxGust(){ tone(140,0.6,'sine',0.10,0,420); }
 /* M4 Step 4: spikes now come from the level data (LEVELS, below) via
    buildLevel — the addSpikes calls used to live here. (D4: the (1.2,-24)
    strip sits 1 unit west of the straight line, clearing the route.) */
@@ -728,8 +870,9 @@ var FORMAT_VERSION = 1;
 var MAX_WORLD = 8;
 var ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var ENEMY_TYPES = ['crab'];
-var HAZARD_TYPES = ['spikes', 'wind', 'collapsing-ice'];
-var DECOR_TYPES = ['pine', 'mound', 'snowman', 'crystal', 'lantern', 'arch', 'pillar'];
+var HAZARD_TYPES = ['spikes', 'wind', 'updraft', 'collapsing-ice'];
+var DECOR_TYPES = ['pine', 'mound', 'snowman', 'crystal', 'lantern', 'arch', 'pillar',
+  'windmill', 'shelter', 'windsock', 'flag'];
 var MECHANICS = ['walk', 'jump', 'doubleJump', 'dash', 'slide', 'movingPlatform',
   'wind', 'collapsingIce', 'slippery', 'vertical', 'puzzle'];
 
@@ -817,6 +960,13 @@ function validateLevel(data) {
     if (p.slippery !== undefined && typeof p.slippery !== 'boolean') {
       err(at + '.slippery must be a boolean');
     }
+    /* WS-W5: a shelter platform is wind-free (Blizzard Ridge shelter
+       alcoves) — the sim skips wind force while the player is grounded
+       on one; the W5 validator requires every checkpoint platform to
+       be shelter or outside every wind zone. */
+    if (p.shelter !== undefined && typeof p.shelter !== 'boolean') {
+      err(at + '.shelter must be a boolean');
+    }
   });
 
   function checkOnPlatform(list, label, yField) {
@@ -872,8 +1022,36 @@ function validateLevel(data) {
       var at = 'hazards[' + i + ']';
       if (HAZARD_TYPES.indexOf(h.type) < 0) err(at + ': unknown hazard type ' + JSON.stringify(h.type));
       if (!isNum(h.x) || !isNum(h.z)) err(at + ': x, z must be finite numbers');
-      if (h.type === 'wind' && (h.direction === undefined || !isNum(h.strength))) {
-        err(at + ': wind hazards need direction (degrees) and strength');
+      /* WS-W5: wind / updraft zones (Blizzard Ridge). A zone is a rect
+         (x, z, w, d) with a vertical band [top - 1.5, top + 6]; the gust
+         cycle is period seconds long with the gust on for duration
+         (lull = period - duration, >= 2.5 s by the W5 validator).
+         direction is degrees in the horizontal plane (0 = +x east,
+         90 = -z north, 180 = -x, 270 = +z south); an updraft has no
+         direction — its strength is vertical lift. strength is an
+         acceleration in u/s^2 (horizontal push or vertical lift). */
+      if (h.type === 'wind' || h.type === 'updraft') {
+        if (!isNum(h.w) || h.w <= 0 || !isNum(h.d) || h.d <= 0) {
+          err(at + ': wind/updraft hazards need w and d (zone size, > 0)');
+        }
+        if (!isNum(h.top)) err(at + ': wind/updraft hazards need top (finite number)');
+        if (!isNum(h.strength) || h.strength <= 0 || h.strength > 40) {
+          err(at + ': strength must be in (0, 40]');
+        }
+        if (!isNum(h.period) || h.period <= 0 || h.period > 30) {
+          err(at + ': period must be in (0, 30]');
+        }
+        if (!isNum(h.duration) || h.duration <= 0 ||
+            (isNum(h.period) && h.duration >= h.period)) {
+          err(at + ': duration must be in (0, period)');
+        }
+        if (h.phase !== undefined &&
+            (!isNum(h.phase) || h.phase < 0 || (isNum(h.period) && h.phase >= h.period))) {
+          err(at + ': phase must be in [0, period)');
+        }
+        if (h.type === 'wind' && !isNum(h.direction)) {
+          err(at + ': wind hazards need direction (degrees, 0=+x, 90=-z)');
+        }
       }
     });
   }
@@ -1002,6 +1180,19 @@ if (typeof module !== 'undefined' && module.exports) {
  *  - every built entity is tagged with levelId (and fish with their
  *    fishIndex) so the game can count per-level fish, chain goals and
  *    tell worlds apart without z-thresholds.
+ *
+ * WS-W5 additions (World 5, Blizzard Ridge):
+ *  - decor types windmill / shelter / windsock / flag (addWindmill /
+ *    addShelter / addWindsock / addFlag builders); the windmill hut
+ *    (scale >= 2.0) is the world landmark, distinguished by the game
+ *    builder, not the loader;
+ *  - hazard types wind / updraft: the loader does NOT resolve a host
+ *    platform (a zone is a rect, not a platform) — it calls
+ *    builders.addWindZone(hz, level.world), which registers the zone
+ *    in the game's windZones array (never in the damage-hazard array);
+ *    the summary records a {type:'wind'|'updraft', ...} descriptor;
+ *  - platforms carry a shelter flag (platforms[].shelter) through to
+ *    the platform opts, so the sim can make shelter alcoves wind-free.
  */
 function buildLevel(level, builders) {
   if (!level || typeof level !== 'object' || Array.isArray(level)) {
@@ -1023,6 +1214,7 @@ function buildLevel(level, builders) {
   }
   var need = ['addPlatform', 'makeFish', 'makeCrab', 'addSpikes',
     'addPine', 'addMound', 'addSnowman', 'addCrystal', 'addArch', 'addLantern',
+    'addWindmill', 'addShelter', 'addWindsock', 'addFlag', 'addWindZone',
     'makeCheckpoint', 'markCollapsing'];
   need.forEach(function (name) {
     if (!builders || typeof builders[name] !== 'function') {
@@ -1043,6 +1235,8 @@ function buildLevel(level, builders) {
     // so a future slippery level is not silently flattened (the game
     // has no slippery physics yet — that is World 4 work).
     if (p.slippery) opts.slippery = true;
+    // WS-W5: shelter alcoves are wind-free (Blizzard Ridge).
+    if (p.shelter) opts.shelter = true;
     var plat = builders.addPlatform(p.x, p.z, p.w, p.d, p.top, opts);
     plat.levelId = level.id;
     out.platforms.push(plat);
@@ -1055,6 +1249,10 @@ function buildLevel(level, builders) {
     else if (d.type === 'crystal') built = builders.addCrystal(d.x, d.top, d.z, d.scale);
     else if (d.type === 'arch') built = builders.addArch(d.x, d.top, d.z, d.scale);
     else if (d.type === 'lantern') built = builders.addLantern(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'windmill') built = builders.addWindmill(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'shelter') built = builders.addShelter(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'windsock') built = builders.addWindsock(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'flag') built = builders.addFlag(d.x, d.top, d.z, d.scale);
     else throw new Error('buildLevel: unknown decor type "' + d.type + '" in level "' + id + '"');
     built.levelId = level.id;
     out.decor.push(built);
@@ -1079,6 +1277,14 @@ function buildLevel(level, builders) {
       builders.markCollapsing(host);
       out.hazards.push({ type: 'collapsing-ice', x: hz.x, z: hz.z, top: hz.top,
         levelId: level.id, platform: host });
+    } else if (hz.type === 'wind' || hz.type === 'updraft') {
+      // WS-W5: a wind/updraft zone is a rect, not a platform and not a
+      // damage hazard — the game registers it in windZones (step()
+      // applies it as an acceleration on sim time) and it never enters
+      // the damage-hazard array.
+      var zone = builders.addWindZone(hz, level.world);
+      zone.levelId = level.id;
+      out.hazards.push(zone);
     } else {
       throw new Error('buildLevel: unsupported hazard type "' + hz.type + '" in level "' + id + '"');
     }
@@ -1136,6 +1342,16 @@ var LEVELS=[LEVEL_WORLD1,LEVEL_WORLD2,LEVEL_WORLD3];
    4 is a world-select challenge (startGameAtWorld(4)) that chains its
    three level goals; the adventure victory is unchanged. */
 var LEVELS_W4=[LEVEL_WORLD4_1,LEVEL_WORLD4_2,LEVEL_WORLD4_3];
+/* ==== BEGIN src/levels/world5-level1-first-gust.json ==== */
+var LEVEL_WORLD5_1 = {"checkpoints":[{"top":11.6,"x":-2,"z":-305},{"top":12.4,"x":3.8,"z":-318}],"decor":[{"top":10.4,"type":"windsock","x":3.5,"z":-283},{"top":10.4,"type":"shelter","x":4.5,"z":-284},{"top":10.4,"type":"lantern","x":8.5,"z":-284},{"top":10.8,"type":"flag","x":-2.5,"z":-291.5},{"top":10.8,"type":"pine","x":2.5,"z":-288.5},{"top":11.6,"type":"lantern","x":-2.5,"z":-307},{"top":11.6,"type":"shelter","x":2.5,"z":-307},{"top":12,"type":"mound","x":2,"z":-310},{"scale":1.2,"top":12.4,"type":"windmill","x":-4.5,"z":-322},{"top":12.4,"type":"windsock","x":5,"z":-324}],"enemies":[{"axis":"x","range":1,"speed":1.2,"top":10.4,"type":"crab","x":5.8,"z":-282}],"fish":[{"x":0,"y":11.4,"z":-282},{"x":8,"y":11.4,"z":-282},{"x":0,"y":11.8,"z":-290},{"x":-4,"y":12.2,"z":-297},{"x":2,"y":12.6,"z":-305},{"x":4,"y":13,"z":-312},{"x":2,"y":13.4,"z":-321},{"x":-9,"y":15.9,"z":-322}],"fishRequired":7,"formatVersion":1,"goal":{"top":12.4,"x":-1,"z":-323},"hazards":[{"d":7,"direction":90,"duration":2,"period":5.5,"phase":0,"strength":18,"top":10.4,"type":"wind","w":8,"x":0,"z":-282},{"d":5,"direction":0,"duration":2,"period":5.5,"phase":2.75,"strength":18,"top":11.2,"type":"wind","w":7,"x":-4,"z":-297}],"id":"world5-level1-first-gust","level":1,"mechanics":["walk","jump","doubleJump","wind"],"name":"First Gust","next":"world5-level2-shelter-run","notes":"World 5 opener: wind is taught on a wide safe bridge (platform index 1) with a 3.5 s lull and a tailwind that helps, never hurts. The alcove (index 2) teaches shelter: the crab guards a fish there but the platform is wind-free. The goal island's windmill (decor, scale 1.2) hides the secret ledge west of it (index 8, rise 2.5). Gusts never push the player off a checkpoint island: both checkpoints sit on sheltered or wind-free platforms. Pars from the 5-seed prover (2026-12-05): best 18.10 s, slowest 19.03 s — gold 19, silver 20.","par":{"goldTime":19,"silverTime":20},"platforms":[{"d":10,"material":"ice","top":10.2,"w":12,"x":0,"z":-272},{"d":7,"material":"ice","top":10.4,"w":8,"x":0,"z":-282},{"d":4,"material":"ice","shelter":true,"top":10.4,"w":5,"x":6.5,"z":-282},{"d":5,"material":"ice","top":10.8,"w":6,"x":0,"z":-290},{"d":5,"material":"ice","top":11.2,"w":7,"x":-4,"z":-297},{"d":5,"material":"ice","shelter":true,"top":11.6,"w":6,"x":0,"z":-305},{"d":5,"material":"ice","top":12,"w":5,"x":4,"z":-312},{"d":9,"material":"ice","top":12.4,"w":11,"x":0,"z":-320},{"d":4,"material":"ice","top":14.9,"w":4,"x":-9,"z":-322}],"prev":null,"secrets":[{"fishIndex":7,"hint":"Behind the windmill on the goal island — jump west from the island's edge onto the hidden ledge.","id":"w5l1-behind-the-windmill"}],"spawn":{"x":0,"y":10.2,"z":-270},"theme":{"ambience":"howling-wind","fog":14674418,"hemiGround":5925498,"hemiSky":14478069,"music":"blizzard-ridge","skyBottom":9414848,"skyTop":15266554,"sunColor":16769184},"unlocks":2,"world":5};
+/* ==== END src/levels/world5-level1-first-gust.json ==== */
+/* ==== BEGIN src/levels/world5-level2-shelter-run.json ==== */
+var LEVEL_WORLD5_2 = {"checkpoints":[{"top":13.4,"x":-2,"z":-360},{"top":13.8,"x":3.8,"z":-388}],"decor":[{"top":12.6,"type":"windsock","x":3,"z":-330},{"top":12.8,"type":"lantern","x":-7,"z":-337},{"top":12.8,"type":"shelter","x":-7.5,"z":-334},{"top":13,"type":"flag","x":-2.5,"z":-346},{"top":13.2,"type":"lantern","x":7,"z":-353},{"top":13.4,"type":"pine","x":-4,"z":-361},{"top":13.6,"type":"windsock","x":2.5,"z":-369},{"top":16.6,"type":"flag","x":-6.5,"z":-375},{"top":13.8,"type":"pine","x":2.5,"z":-378},{"top":13.8,"type":"windsock","x":5,"z":-388},{"top":13.8,"type":"shelter","x":-4.5,"z":-388}],"enemies":[{"axis":"x","range":1,"speed":1.3,"top":12.8,"type":"crab","x":-6.4,"z":-336},{"axis":"z","range":1,"speed":1.3,"top":13.2,"type":"crab","x":6,"z":-352}],"fish":[{"x":0,"y":13.6,"z":-329},{"x":-3.5,"y":13.8,"z":-336},{"x":0,"y":14,"z":-345.7},{"x":3.5,"y":14.2,"z":-352},{"x":0,"y":14.4,"z":-360},{"x":-5,"y":14.6,"z":-367},{"x":-5,"y":17.6,"z":-374},{"x":0,"y":14.8,"z":-377},{"x":-2,"y":14.8,"z":-386}],"fishRequired":8,"formatVersion":1,"goal":{"top":13.8,"x":0,"z":-391},"hazards":[{"d":8,"direction":90,"duration":2,"period":5,"phase":0,"strength":22,"top":12.6,"type":"wind","w":7,"x":0,"z":-329},{"d":12,"direction":270,"duration":2,"period":5,"phase":2.5,"strength":24,"top":13,"type":"wind","w":6,"x":0,"z":-344.2},{"d":6,"duration":2.5,"period":5,"phase":1,"strength":34,"top":13.6,"type":"updraft","w":4,"x":-5,"z":-371},{"top":13.2,"type":"spikes","x":6.5,"z":-350}],"id":"world5-level2-shelter-run","level":2,"mechanics":["walk","jump","doubleJump","wind"],"name":"Shelter Run","next":"world5-level3-whiteout-pass","notes":"Shelter Run: alternating gust/shelter rhythm. The jump from the shelter alcove (index 2) to platform index 3 is 4.7u into a headwind — a single jump clears it in a lull (max ~5.2) but not against the gust (headwind range ~4.5); a double jump bypasses it, by design (mastery). The updraft lifts the player to the high ledge (index 7, rise 3.0) for the secret fish. Spikes + crab share the sheltered platform index 4 — the only double hazard in the world, and the spikes sit in the corner, off the path. Pars from the 5-seed prover (2026-12-05): best 17.15 s, slowest 18.08 s — gold 18, silver 19.","par":{"goldTime":18,"silverTime":19},"platforms":[{"d":9,"material":"ice","top":12.4,"w":11,"x":0,"z":-320},{"d":8,"material":"ice","top":12.6,"w":7,"x":0,"z":-329},{"d":5,"material":"ice","shelter":true,"top":12.8,"w":6,"x":-5,"z":-336},{"d":5,"material":"ice","top":13,"w":6,"x":0,"z":-345.7},{"d":5,"material":"ice","shelter":true,"top":13.2,"w":5,"x":5,"z":-352},{"d":5,"material":"ice","top":13.4,"w":6,"x":0,"z":-360},{"d":5,"material":"ice","top":13.6,"w":5,"x":-5,"z":-368},{"d":4,"material":"ice","top":16.6,"w":4,"x":-5,"z":-374},{"d":5,"material":"ice","top":13.8,"w":6,"x":0,"z":-377},{"d":9,"material":"ice","shelter":true,"top":13.8,"w":11,"x":0,"z":-388}],"prev":"world5-level1-first-gust","secrets":[{"fishIndex":6,"hint":"A high ledge north of the sixth platform — ride the updraft, or double-jump from the platform's edge.","id":"w5l2-updraft-ledge"}],"spawn":{"x":0,"y":12.4,"z":-318},"theme":{"ambience":"howling-wind","fog":14674418,"hemiGround":5925498,"hemiSky":14478069,"music":"blizzard-ridge","skyBottom":9414848,"skyTop":15266554,"sunColor":16769184},"unlocks":3,"world":5};
+/* ==== END src/levels/world5-level2-shelter-run.json ==== */
+/* ==== BEGIN src/levels/world5-level3-whiteout-pass.json ==== */
+var LEVEL_WORLD5_3 = {"checkpoints":[{"top":14.8,"x":2.5,"z":-427},{"top":16,"x":3.8,"z":-459}],"decor":[{"top":14,"type":"windsock","x":3,"z":-398},{"top":14.2,"type":"lantern","x":-7,"z":-405},{"top":14.2,"type":"shelter","x":-7.5,"z":-402},{"top":14.4,"type":"flag","x":-3,"z":-413},{"top":14.6,"type":"pine","x":3.5,"z":-417},{"top":14.8,"type":"lantern","x":-3.5,"z":-429},{"top":14.8,"type":"shelter","x":3,"z":-429},{"top":15.2,"type":"windsock","x":2.5,"z":-444},{"top":15.4,"type":"flag","x":-2.5,"z":-452},{"scale":2,"top":16,"type":"windmill","x":-4,"z":-461},{"top":16,"type":"pine","x":-5.5,"z":-456},{"top":16,"type":"shelter","x":5,"z":-462}],"enemies":[{"axis":"x","range":1,"speed":1.4,"top":14.2,"type":"crab","x":-6.4,"z":-404},{"axis":"z","range":1,"speed":1.4,"top":14.8,"type":"crab","x":-2.8,"z":-427},{"axis":"x","range":1,"speed":1.5,"top":16,"type":"crab","x":4.4,"z":-457}],"fish":[{"x":0,"y":15,"z":-397},{"x":-3.5,"y":15.2,"z":-404},{"x":0,"y":15.4,"z":-412},{"x":4,"y":15.6,"z":-419},{"x":2,"y":15.8,"z":-425},{"x":-2.5,"y":16,"z":-435},{"x":0,"y":16.2,"z":-443},{"x":-10,"y":16.4,"z":-450},{"x":9,"y":19.5,"z":-461}],"fishRequired":7,"formatVersion":1,"goal":{"top":16,"x":0,"z":-462},"hazards":[{"d":6,"direction":90,"duration":2,"period":4.5,"phase":0,"strength":28,"top":14,"type":"wind","w":7,"x":0,"z":-397},{"d":5,"direction":0,"duration":2,"period":4.5,"phase":2.25,"strength":28,"top":14.4,"type":"wind","w":8,"x":0,"z":-412},{"d":6,"direction":270,"duration":2,"period":4.5,"phase":0,"strength":28,"top":14.6,"type":"wind","w":6,"x":4,"z":-419},{"d":5,"direction":180,"duration":2,"period":4.5,"phase":2.25,"strength":28,"top":15,"type":"wind","w":8,"x":-4,"z":-435},{"d":8,"direction":90,"duration":2,"period":4.5,"phase":0,"strength":28,"top":15.2,"type":"wind","w":6,"x":0,"z":-443},{"d":9,"direction":0,"duration":2,"period":4.5,"phase":0,"strength":28,"top":15.4,"type":"wind","w":11,"x":-7.5,"z":-448.5},{"d":6,"direction":270,"duration":2,"period":4.5,"phase":2.25,"strength":28,"top":15.4,"type":"wind","w":6,"x":0,"z":-451}],"id":"world5-level3-whiteout-pass","level":3,"mechanics":["walk","jump","doubleJump","wind"],"name":"Whiteout Pass","next":null,"notes":"Whiteout Pass: sustained wind, 2.5 s lulls, the hardest timing level. Every platform carries wind except the three sheltered guard posts (indices 2, 5, 10). The wind corridor (index 8) is a lull-only single jump west from platform index 7 (4.6u diagonal against an east wind; a double jump bypasses it, by design). The hut island (index 10, sheltered) is the final checkpoint; the windmill hut (decor, scale 2.0) is the world landmark, visible from the entry. The secret ledge east of the hut (index 11, rise 2.5) holds the last fish. Pars from the 5-seed prover (2026-12-05): best 18.28 s, slowest 18.32 s — gold 19, silver 20 (the route is near-deterministic, so the 1 s silver grace is the validator minimum; gold needs all 9 fish in 19 s, silver 8 fish in 20 s).","par":{"goldTime":19,"silverTime":20},"platforms":[{"d":9,"material":"ice","top":13.8,"w":11,"x":0,"z":-388},{"d":6,"material":"ice","top":14,"w":7,"x":0,"z":-397},{"d":5,"material":"ice","shelter":true,"top":14.2,"w":6,"x":-5,"z":-404},{"d":5,"material":"ice","top":14.4,"w":8,"x":0,"z":-412},{"d":6,"material":"ice","top":14.6,"w":6,"x":4,"z":-419},{"d":6,"material":"ice","shelter":true,"top":14.8,"w":7,"x":0,"z":-427},{"d":5,"material":"ice","top":15,"w":8,"x":-4,"z":-435},{"d":8,"material":"ice","top":15.2,"w":6,"x":0,"z":-443},{"d":4,"material":"ice","top":15.4,"w":5,"x":-10,"z":-450},{"d":6,"material":"ice","top":15.4,"w":6,"x":0,"z":-451},{"d":10,"material":"ice","shelter":true,"top":16,"w":12,"x":0,"z":-459},{"d":4,"material":"ice","top":18.5,"w":4,"x":9,"z":-461}],"prev":"world5-level2-shelter-run","secrets":[{"fishIndex":7,"hint":"A windy corridor west of the seventh platform — wait for the lull, then jump west across the gap.","id":"w5l3-wind-corridor"},{"fishIndex":8,"hint":"Behind the windmill hut on the final island — jump east from the island's edge onto the hidden ledge.","id":"w5l3-behind-the-hut"}],"spawn":{"x":0,"y":13.8,"z":-386},"theme":{"ambience":"howling-wind","fog":14674418,"hemiGround":5925498,"hemiSky":14478069,"music":"blizzard-ridge","skyBottom":9414848,"skyTop":15266554,"sunColor":16769184},"unlocks":null,"world":5};
+/* ==== END src/levels/world5-level3-whiteout-pass.json ==== */
+var LEVELS_W5=[LEVEL_WORLD5_1,LEVEL_WORLD5_2,LEVEL_WORLD5_3];
 
 /* ============ CHECKPOINTS & FLAG ============ */
 function makeFlagPole(x,top,z,flagColor,scale){
@@ -1237,7 +1453,9 @@ var LEVEL_BUILDERS={
   addPlatform:addPlatform,makeFish:makeFish,makeCrab:makeCrab,
   addSpikes:addSpikes,addPine:addPine,addMound:addMound,
   addSnowman:addSnowman,addCrystal:addCrystal,addArch:addArch,
-  addLantern:addLantern,makeCheckpoint:makeCheckpoint,
+  addLantern:addLantern,addWindmill:addWindmill,addShelter:addShelter,
+  addWindsock:addWindsock,addFlag:addFlag,addWindZone:addWindZone,
+  makeCheckpoint:makeCheckpoint,
   markCollapsing:markCollapsing};
 var BUILT_LEVELS=LEVELS.map(function(lv){
   return buildLevel(normalizeLevel(lv),LEVEL_BUILDERS);
@@ -1246,6 +1464,12 @@ var BUILT_LEVELS=LEVELS.map(function(lv){
    course north from the World 3 flag island (entry pad == previous
    level's goal platform, per the validator's cross-file chain). */
 var BUILT_LEVELS_W4=LEVELS_W4.map(function(lv){
+  return buildLevel(normalizeLevel(lv),LEVEL_BUILDERS);
+});
+/* WS-W5: build World 5 from the same loader. Its platforms continue the
+   course north from the World 4 goal island (entry pad == previous
+   level's goal platform, per the validator's cross-file chain). */
+var BUILT_LEVELS_W5=LEVELS_W5.map(function(lv){
   return buildLevel(normalizeLevel(lv),LEVEL_BUILDERS);
 });
 
@@ -1356,7 +1580,11 @@ var G={
   /* WS-W4: per-level World 4 state. levelFish counts fish per level id
      (zoneFish cannot tell W4 levels apart — all W4 fish are zone 3). */
   levelId:'world1-level1', levelFish:{}, levelsDone:{}, levelStartTime:0,
-  levelSecrets:[], _w4ToastShown:false
+  levelSecrets:[], _w4ToastShown:false,
+  /* WS-W5: same per-level state serves World 5 (levelFish etc. are
+     shared); _w5ToastShown is the L1 teach, _gustToastFor the level id
+     of the last first-gust reminder toast. */
+  _w5ToastShown:false, _gustToastFor:null
 };
 var keys={forward:false,back:false,left:false,right:false};
 /* M4 Step 2: one InputState (src/input.js, inlined verbatim just above
@@ -1394,18 +1622,37 @@ function toast(msg,ms){ toastEl.textContent=msg; toastEl.style.opacity=1; clearT
 /* PP-11: how many fish count toward the CURRENT objective, and what the
    target is. Adventure counts the whole run against 20; a world
    challenge counts only that world's fish against 8. */
-function objectiveFish(){ if(G.mode==='world'&&G.world===4)return G.levelFish[G.levelId]||0; return G.mode==='world'?G.zoneFish[G.world-1]:G.fish; }
-function objectiveTarget(){ if(G.mode==='world'&&G.world===4){ var lv=w4LevelById(G.levelId); return lv?lv.fishRequired:7; } return G.mode==='world'?8:20; }
+function objectiveFish(){ if(G.mode==='world'&&(G.world===4||G.world===5))return G.levelFish[G.levelId]||0; return G.mode==='world'?G.zoneFish[G.world-1]:G.fish; }
+function objectiveTarget(){ if(G.mode==='world'&&G.world===4){ var lv=w4LevelById(G.levelId); return lv?lv.fishRequired:7; } if(G.mode==='world'&&G.world===5){ var lv5=w5LevelById(G.levelId); return lv5?lv5.fishRequired:7; } return G.mode==='world'?8:20; }
 /* WS-W4: World 4 level helpers. LEVELS_W4 are the raw JSON objects; the
    normalized copies (theme defaults filled) live on BUILT_LEVELS_W4. */
 function levelById(id){
-  var all=LEVELS.concat(LEVELS_W4);
+  var all=LEVELS.concat(LEVELS_W4,LEVELS_W5);
   for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];
   return null;
 }
 function w4LevelById(id){
   for(var i=0;i<LEVELS_W4.length;i++)if(LEVELS_W4[i].id===id)return LEVELS_W4[i];
   return null;
+}
+/* WS-W5: World 5 level helpers — the same shape as World 4's. */
+function w5LevelById(id){
+  for(var i=0;i<LEVELS_W5.length;i++)if(LEVELS_W5[i].id===id)return LEVELS_W5[i];
+  return null;
+}
+function w5Theme(level){
+  /* The blizzard theme: the level palette + a bright sun, raised ambient
+     and a cool fill so the white-out reads as open sky, not a cave. */
+  var t=Object.assign({},level.theme||{});
+  t.sunIntensity=1.6; t.hemiIntensity=1.0; t.fillIntensity=0.6;
+  t.sea=0x5a7086; t.seaGlow=0.08;
+  return t;
+}
+function w5Medal(level,fish,time){
+  /* GDD §6, same rule as w4Medal: gold needs all fish AND the gold par. */
+  if(fish>=level.fish.length&&time<=level.par.goldTime)return 'gold';
+  if(fish>=level.fish.length-1&&time<=level.par.silverTime)return 'silver';
+  return 'bronze';
 }
 function w4Theme(level){
   /* The cavern theme: the level palette + a dimmed sun, raised ambient
@@ -1447,30 +1694,52 @@ function completeW4Level(){
   if(next.id==='world4-level2')showTeach(TEACH_W4_L2_TITLE,TEACH_W4_L2_BODY,0);
   updateHUD();
 }
+/* WS-W5: complete the current World 5 level — the same shape as
+   completeW4Level (record, then chain to the next level's spawn or win
+   the world on the final level). */
+function completeW5Level(){
+  var level=w5LevelById(G.levelId);
+  if(!level||G.levelsDone[level.id])return;
+  var fish=G.levelFish[level.id]||0;
+  var time=G.time-G.levelStartTime;
+  var secrets=(level.secrets||[]).filter(function(s){ return G.levelSecrets.indexOf(s.id)>=0; }).map(function(s){ return s.id; });
+  var medal=w5Medal(level,fish,time);
+  saveStore.recordLevelRun(saveData,level.id,{fish:fish,time:time,medal:medal,secretsFound:secrets,completed:true,valid:!G.runInvalid});
+  persist();
+  G.levelsDone[level.id]=true;
+  var idx=LEVELS_W5.indexOf(level);
+  if(idx<0||idx>=LEVELS_W5.length-1){ winWorld(); return; }
+  var next=LEVELS_W5[idx+1];
+  G.levelId=next.id; G.levelStartTime=G.time;
+  G.spawn.set(next.spawn.x,next.spawn.y,next.spawn.z);
+  toast('✅ '+level.name+' complete! '+medal.toUpperCase()+' medal — '+fish+'/'+level.fish.length+' fish in '+fmtTime1(time),3000);
+  if(next.id==='world5-level2-shelter-run')showTeach(TEACH_W5_L2_TITLE,TEACH_W5_L2_BODY,0);
+  updateHUD();
+}
 function updateHUD(){
   elFish.textContent=objectiveFish();
   elHearts.textContent='♥'.repeat(Math.max(0,G.hearts))+'♡'.repeat(Math.max(0,3-G.hearts));
   setTimerText(fmtTime(G.time));
-  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns'];
+  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns','Blizzard Ridge'];
   elLevel.innerHTML='LEVEL '+G.level+'<br><span style="font-size:11px;color:#d6f3ff">'+names[G.level]+'</span>';
   /* PP-24: clamp the objective bar — 24 fish against a 20 target is
      120% unclamped, a bar overflowing its track. The collection bar
      (winCollBar) is already capped by collPct()'s Math.min(24,…). */
   var bar=document.getElementById('fishBar'); if(bar)bar.style.width=Math.min(100,objectiveFish()/objectiveTarget()*100)+'%';
-  var ft=document.getElementById('fishTarget'); if(ft)ft.textContent=G.mode==='world'?(' / '+objectiveTarget()+' in this '+(G.world===4?'level':'world')):' / 20 required';
+  var ft=document.getElementById('fishTarget'); if(ft)ft.textContent=G.mode==='world'?(' / '+objectiveTarget()+' in this '+(G.world===4||G.world===5?'level':'world')):' / 20 required';
   /* M2: the objective line names the current world, its next goal and
      the fish count, so the player always knows what to do next. */
   var obj=document.getElementById('objective');
   if(obj){
     if(G.mode==='world'){
-      if(G.world===4){
-        /* WS-W4: the objective is the CURRENT level's fishRequired +
+      if(G.world===4||G.world===5){
+        /* WS-W4/WS-W5: the objective is the CURRENT level's fishRequired +
            its goal (the level name changes as the chain advances). */
-        var w4lv=w4LevelById(G.levelId);
-        var lvName=w4lv?w4lv.name:'Crystal Caverns';
+        var wLv=G.world===4?w4LevelById(G.levelId):w5LevelById(G.levelId);
+        var lvName=wLv?wLv.name:(G.world===4?'Crystal Caverns':'Blizzard Ridge');
         var req=objectiveTarget();
-        if(objectiveFish()>=req)obj.textContent='World 4 — '+lvName+': all '+req+' fish! Now reach the goal! 🏁';
-        else obj.textContent='World 4 — '+lvName+': collect '+req+' fish, then reach the goal · 🐟 '+objectiveFish()+'/'+req;
+        if(objectiveFish()>=req)obj.textContent='World '+G.world+' — '+lvName+': all '+req+' fish! Now reach the goal! 🏁';
+        else obj.textContent='World '+G.world+' — '+lvName+': collect '+req+' fish, then reach the goal · 🐟 '+objectiveFish()+'/'+req;
       }else{
         var endName=G.world<3?('Checkpoint '+G.world):'the flag';
         if(objectiveFish()>=8)obj.textContent='World '+G.world+' challenge — all 8 fish! Now reach '+endName+'! 🏁';
@@ -1944,7 +2213,9 @@ var ACHIEVEMENTS=[
  {id:'ACH_FISH_50',icon:'🎣',name:'Fishmonger',desc:'Collect 50 fish in total across all runs.',progress:function(){ return Math.min(50,saveData.lifetimeFish)+'/50 fish'; }},
  {id:'ACH_SPEEDY',icon:'⏱️',name:'Speedy Penguin',desc:'Win in 2:00 or less.'},
  {id:'ACH_DOUBLE_JUMP',icon:'🦘',name:'Double Trouble',desc:'Perform your first double jump in World 2.'},
- {id:'ACH_DASH',icon:'💨',name:'Dash of Speed',desc:'Perform your first dash in World 3.'}
+ {id:'ACH_DASH',icon:'💨',name:'Dash of Speed',desc:'Perform your first dash in World 3.'},
+ {id:'ACH_BLIZZARD_RIDGE',icon:'🌬️',name:'Blizzard Rider',desc:'Complete World 5 — Blizzard Ridge.'},
+ {id:'ACH_RIDGE_SECRETS',icon:'🔎',name:'Ridge Secret Hunter',desc:'Find all 4 secret fish in Blizzard Ridge.'}
 ];
 /* M2: achievement toasts are QUEUED, not overwritten. A win can unlock
    four achievements at once (First Win + Full Hearts + No Damage +
@@ -2006,6 +2277,20 @@ function renderPanels(){
       (rec&&rec.bestTime?' · '+fmtTime1(rec.bestTime):'');
   }
   html+='<div class="worldRow"><div class="wrHead"><span>World 4 — Crystal Caverns</span><span>'+w4Best+'/25</span></div><div class="barWrap"><div class="barFill" style="width:'+(w4Best/25*100)+'%"></div></div><div style="font-size:12px;color:#cfc4ee;margin-top:2px">'+w4Detail+'</div></div>';
+  /* WS-W5: World 5 row, same shape as World 4 (26 fish across three
+     levels; the adventure totalBest()/24 is untouched). */
+  var w5Ids=['world5-level1-first-gust','world5-level2-shelter-run','world5-level3-whiteout-pass'];
+  var w5Names=['First Gust','Shelter Run','Whiteout Pass'];
+  var w5Best=0, w5Detail='';
+  for(var li=0;li<3;li++){
+    var rec=saveData.levels[w5Ids[li]];
+    var bf=rec?rec.bestFish||0:0; w5Best+=bf;
+    var lvlFish=[8,9,9][li];
+    w5Detail+=(li?', ':'')+w5Names[li]+' '+bf+'/'+lvlFish+
+      (rec&&rec.medal?' '+(w4MedalIcon[rec.medal]||rec.medal):'')+
+      (rec&&rec.bestTime?' · '+fmtTime1(rec.bestTime):'');
+  }
+  html+='<div class="worldRow"><div class="wrHead"><span>World 5 — Blizzard Ridge</span><span>'+w5Best+'/26</span></div><div class="barWrap"><div class="barFill" style="width:'+(w5Best/26*100)+'%"></div></div><div style="font-size:12px;color:#cfc4ee;margin-top:2px">'+w5Detail+'</div></div>';
   html+='<p style="font-size:16px;text-align:center;margin:12px 0 4px">Total: <b style="color:#ffd166">Fish '+totalBest()+'/24 — '+collPct()+'%</b></p>';
   html+='<p style="text-align:center;font-size:13px">Best per world is saved on this device. Lifetime fish caught: <b>'+saveData.lifetimeFish+'</b> · Wins: <b>'+saveData.wins+'</b>'+(saveData.bestTime?' · Best win time: <b>'+fmtTime1(saveData.bestTime)+'</b>':'')+'</p>';
   document.getElementById('collBody').innerHTML=html;
@@ -2047,6 +2332,14 @@ var TEACH_W4_L1_TITLE='❄️ NEW WORLD — Crystal Caverns!';
 var TEACH_W4_L1_BODY='The ice here is slippery — you will slide further before you stop, so brake early. Watch for glowing crystal spikes, and do not linger on cracked, collapsing ice — it falls away under your feet! A high ledge nearby hides a bonus fish: only a double jump reaches it.';
 var TEACH_W4_L2_TITLE='⬇️ The Shard Descent';
 var TEACH_W4_L2_BODY='This cavern drops straight down! Drop from ledge to ledge — you cannot climb back up the way you came. The collapsing bridge is the only way down: cross it without stopping, and mind the ledge underneath it.';
+
+/* W5 teach toasts (WORLD5_MECHANICS §7) — the copy lives here, not in
+   the JSON (schema v1 has no teach field). Shown once, on a safe
+   platform, at the moment the mechanic first appears. */
+var TEACH_W5_L1_TITLE='🌬️ NEW WORLD — Blizzard Ridge!';
+var TEACH_W5_L1_BODY='The wind gusts here — watch the windsocks and flags: they fly just before a gust hits, and droop in the lull. A gust pushes you along, so time your jumps for the lull. Shelter alcoves are wind-free — wait out a gust inside one! A secret fish hides behind the windmill on the goal island.';
+var TEACH_W5_L2_TITLE='🏠 Shelter Run';
+var TEACH_W5_L2_BODY='Gusts and shelters alternate here. The jump from the shelter alcove only works in a lull — wait for the flags to droop, then jump! An updraft ahead lifts you to a high ledge: ride it up for a secret fish.';
 
 /* ============ TEACHING BANNER (new-move prompts) ============ */
 var teachTimer=null;
@@ -2700,14 +2993,14 @@ function startGame(){
 function renderLevelSelect(){
   var el=document.getElementById('levelSelect');
   if(!el)return;
-  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns'];
+  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns','Blizzard Ridge'];
   var html='<div style="font-size:12.5px;color:#cfc4ee;margin-bottom:2px">Or jump straight in:</div>';
-  for(var w=1;w<=4;w++){
+  for(var w=1;w<=5;w++){
     var locked=w>saveData.unlockedWorld;
     html+='<button class="ghostbtn" id="lvlBtn'+w+'" style="margin:6px 4px 0;'+(locked?'opacity:.45':'')+'"'+(locked?' disabled':'')+'>'+(locked?'🔒 ':'')+'World '+w+' — '+names[w]+'</button>';
   }
   el.innerHTML=html;
-  for(var w2=1;w2<=4;w2++){
+  for(var w2=1;w2<=5;w2++){
     (function(w){
       var b=document.getElementById('lvlBtn'+w);
       if(b)b.addEventListener('click',function(){ audio(); startGameAtWorld(w); });
@@ -2718,9 +3011,9 @@ function startGameAtWorld(n){
   /* WS-M4QUAL (PP-43): validate the world number — startGameAtWorld(0),
      a non-integer, or any out-of-range value used to start a broken
      world-0 run (mode 'world', no spawn/moves set, win condition
-     unreachable). The UI only ever passes 1-4, but a console or future
+     unreachable). The UI only ever passes 1-5, but a console or future
      caller must not reach a broken run. */
-  if(!Number.isInteger(n)||n<1||n>4||n>saveData.unlockedWorld)return;
+  if(!Number.isInteger(n)||n<1||n>5||n>saveData.unlockedWorld)return;
   resetGame(false);
   /* PP-11: this is a per-world challenge, not a full adventure — the
      victory condition is this world's 8 fish + its end, and the run
@@ -2753,12 +3046,25 @@ function startGameAtWorld(n){
     showTeach(TEACH_W4_L1_TITLE,TEACH_W4_L1_BODY,0);
     G._w4ToastShown=true;
   }
+  if(n===5){
+    /* WS-W5: Blizzard Ridge — a three-level chain, same shape as World 4.
+       The player starts at Level 1's spawn with both moves already
+       taught (double jump + dash), the blizzard palette + music, and the
+       L1 teach toast on its safe entry pad. Worlds 1-4 checkpoints
+       stay inactive: this run never goes back there. */
+    G.level=5; G.levelId='world5-level1-first-gust';
+    G.spawn.set(LEVELS_W5[0].spawn.x,LEVELS_W5[0].spawn.y,LEVELS_W5[0].spawn.z);
+    G.hasDoubleJump=true; G.airJumps=1; G.hasDash=true; G.levelStartTime=0;
+    applyTheme(w5Theme(BUILT_LEVELS_W5[0].level));
+    showTeach(TEACH_W5_L1_TITLE,TEACH_W5_L1_BODY,0);
+    G._w5ToastShown=true;
+  }
   G.pos.copy(G.spawn);
   document.getElementById('startScreen').classList.add('hidden');
   document.getElementById('dashBtn').classList.toggle('show',G.hasDash);
   renderControlsHelp();
   G.state='playing';
-  toast('Go Pebbles! World '+n+' — '+['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns'][n]+'!',2600);
+  toast('Go Pebbles! World '+n+' — '+['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns','Blizzard Ridge'][n]+'!',2600);
   updateHUD();
 }
 function pauseGame(){
@@ -2800,17 +3106,21 @@ function fillEndScreen(){
 function winWorld(){
   G.state='won'; G.invuln=0; /* PP-41: end the blink — invuln never decays off the playing field */ sfxWin();
   var w=G.world;
-  /* WS-W4: World 4 fish are the sum of its three per-level counts (25
-     total); Worlds 1-3 keep the zone count (8). */
-  var wFish=w===4?((G.levelFish['world4-level1']||0)+(G.levelFish['world4-level2']||0)+(G.levelFish['world4-level3']||0)):G.zoneFish[w-1];
-  var wTotal=w===4?25:8;
+  /* WS-W4/WS-W5: World 4/5 fish are the sum of their three per-level
+     counts (25 / 26 total); Worlds 1-3 keep the zone count (8). */
+  var wFish=w===4?((G.levelFish['world4-level1']||0)+(G.levelFish['world4-level2']||0)+(G.levelFish['world4-level3']||0))
+    :w===5?((G.levelFish['world5-level1-first-gust']||0)+(G.levelFish['world5-level2-shelter-run']||0)+(G.levelFish['world5-level3-whiteout-pass']||0))
+    :G.zoneFish[w-1];
+  var wTotal=w===4?25:w===5?26:8;
   var prev=saveData.worldBest[w];
   if(!prev||G.time<prev.time)saveData.worldBest[w]={time:G.time,fish:wFish};
   if(w===3&&saveData.unlockedWorld<4){ saveData.unlockedWorld=4; renderLevelSelect(); } /* WS-W4: clearing World 3 unlocks Crystal Caverns */
+  if(w===4&&saveData.unlockedWorld<5){ saveData.unlockedWorld=5; renderLevelSelect(); } /* WS-W5: clearing World 4 unlocks Blizzard Ridge */
+  if(w===5)unlockAch('ACH_BLIZZARD_RIDGE');
   persist();
-  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns'];
+  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns','Blizzard Ridge'];
   document.getElementById('winTitle').textContent='🏆 World '+w+' Complete!';
-  document.getElementById('winText').textContent=w===4?'Pebbles reached the Heart of the Crystal — all three cavern levels cleared! The full adventure still awaits!':'Pebbles cleared '+names[w]+' — every fish in the world, and the end reached. The full adventure still awaits!';
+  document.getElementById('winText').textContent=w===4?'Pebbles reached the Heart of the Crystal — all three cavern levels cleared! The full adventure still awaits!':w===5?'Pebbles braved the Whiteout Pass and reached the windmill hut — all three ridge levels cleared! The full adventure still awaits!':'Pebbles cleared '+names[w]+' — every fish in the world, and the end reached. The full adventure still awaits!';
   var lines=[];
   lines.push('🐟 World '+w+' fish: '+wFish+'/'+wTotal+(wFish>=wTotal?' — all collected!':''));
   lines.push('⏱ Time: '+fmtTime1(G.time)+(prev?' · Best: '+fmtTime1(saveData.worldBest[w].time):''));
@@ -2850,8 +3160,8 @@ function gameOver(){
   var lines=[];
   if(G.fish<20)lines.push('You needed 20 fish to make the flag count — you collected '+G.fish+'. '+(20-G.fish)+' fish short!');
   else lines.push('You had all 20 fish — only the flag at the far peak was left!');
-  /* WS-W4: a World 4 run ends at World 4 of 4, not "of 3". */
-  var totalWorlds=(G.mode==='world'&&G.world===4)?4:3;
+  /* WS-W4/WS-W5: a World 4/5 run ends at World 4/5 of 5, not "of 3". */
+  var totalWorlds=G.mode==='world'?Math.max(3,G.world):3;
   lines.push('You reached World '+G.level+' of '+totalWorlds+(G.level<totalWorlds?' — World '+(G.level+1)+' was next.':' — the final world. So close!'));
   document.getElementById('winMedals').innerHTML=lines.map(function(l){ return '<div class="medalLine">'+l+'</div>'; }).join('');
   fillEndScreen();
@@ -2883,7 +3193,7 @@ function resetGame(startPlaying){
      restart after a W4 run must not leave the cavern palette or a
      half-finished level behind). startGameAtWorld(4) re-applies the
      cavern theme after this. */
-  G.levelId='world1-level1'; G.levelFish={}; G.levelsDone={}; G.levelStartTime=0; G.levelSecrets=[]; G._w4ToastShown=false;
+  G.levelId='world1-level1'; G.levelFish={}; G.levelsDone={}; G.levelStartTime=0; G.levelSecrets=[]; G._w4ToastShown=false; G._w5ToastShown=false; G._gustToastFor=null;
   applyTheme(SUNSET_THEME);
   document.getElementById('dashBtn').classList.remove('show');
   closeAllOverlays();
@@ -3017,6 +3327,42 @@ function step(dt){
         if(!moving&&G.grounded){ G.vel.x*=Math.max(0,1-14*dt); G.vel.z*=Math.max(0,1-14*dt); }
       }
     }
+
+    /* WS-W5: wind gusts (Blizzard Ridge). Applied as an acceleration
+       to the velocity, after the input accel and before jump/dash (a
+       dash overrides the wind for its 0.18 s). The gust cycle runs on
+       sim time (G.gameClock) so it freezes on pause; shelter platforms
+       are wind-free; a gust onset plays a swell when the player is in
+       or near the zone (the flags + swell are the telegraph). The
+       input accel pulls velocity back toward its target every step, so
+       a gust's steady effect is a drift of strength/14 u/s. */
+    (function(){
+      var sheltered=G.grounded&&G.groundPlat&&G.groundPlat.shelter;
+      if(sheltered)return;
+      for(var wi=0;wi<windZones.length;wi++){
+        var wz=windZones[wi];
+        if(Math.abs(G.pos.x-wz.x)>wz.w/2||Math.abs(G.pos.z-wz.z)>wz.d/2)continue;
+        if(G.pos.y<wz.top-1.5||G.pos.y>wz.top+6)continue;
+        var wst=windStateAt(wz,G.gameClock);
+        if(!wst.active){ wz._wasActive=false; continue; }
+        if(!wz._wasActive){
+          wz._wasActive=true;
+          if(Math.abs(G.pos.x-wz.x)<=wz.w/2+4&&Math.abs(G.pos.z-wz.z)<=wz.d/2+4){
+            sfxGust();
+            if(G.levelId&&G.levelId.indexOf('world5-')===0&&G._gustToastFor!==G.levelId){
+              G._gustToastFor=G.levelId;
+              toast('💨 Gust! The flags show the wind — brace against it, or ride it. Shelters are calm.',3000);
+            }
+          }
+        }
+        if(wz.type==='updraft'){
+          G.vy+=wz.strength*dt; if(G.vy>12)G.vy=12;
+        }else{
+          var wv=windDirVec(wz);
+          G.vel.x+=wv.x*wz.strength*dt; G.vel.z+=wv.z*wz.strength*dt;
+        }
+      }
+    })();
 
     /* jumping: buffer + coyote time */
     if(input.consumeJump()){ G.jumpBuffer=JUMP_BUFFER; } else if(G.jumpBuffer>0)G.jumpBuffer-=dt;
@@ -3195,6 +3541,18 @@ function step(dt){
               fLv.secrets.forEach(function(s){
                 if(s.fishIndex===f.fishIndex&&G.levelSecrets.indexOf(s.id)<0)G.levelSecrets.push(s.id);
               });
+              /* WS-W5: all 4 Blizzard Ridge secret fish — this run's
+                 finds plus the saved per-level records (secrets
+                 accumulate across runs; the current run's find is not
+                 recorded to the save until its level completes). */
+              if(fLv.world===5){
+                var w5SecretIds=['w5l1-behind-the-windmill','w5l2-updraft-ledge','w5l3-wind-corridor','w5l3-behind-the-hut'];
+                var w5Found={}; G.levelSecrets.forEach(function(id){ w5Found[id]=true; });
+                ['world5-level1-first-gust','world5-level2-shelter-run','world5-level3-whiteout-pass'].forEach(function(lid){
+                  var r=saveData.levels[lid]; (r&&r.secretsFound||[]).forEach(function(id){ w5Found[id]=true; });
+                });
+                if(w5SecretIds.every(function(id){ return w5Found[id]; }))unlockAch('ACH_RIDGE_SECRETS');
+              }
             }
           }
           G.zoneFish[f.zone-1]++; saveData.lifetimeFish++;
@@ -3233,9 +3591,9 @@ function step(dt){
              World 4 checkpoints (ids 3+) never move G.level — the level
              advances only via completeW4Level() at the level goal. */
           sfxCheckpoint(); if(c.id<=2)G.level=c.id+1; updateHUD();
-          if(c.levelId&&c.levelId.indexOf('world4-')===0){
-            var cpLv=w4LevelById(c.levelId);
-            toast('✅ Checkpoint saved! '+(cpLv?cpLv.name:'Crystal Caverns'),2200);
+          if(c.levelId&&(c.levelId.indexOf('world4-')===0||c.levelId.indexOf('world5-')===0)){
+            var cpLv=c.levelId.indexOf('world4-')===0?w4LevelById(c.levelId):w5LevelById(c.levelId);
+            toast('✅ Checkpoint saved! '+(cpLv?cpLv.name:(c.levelId.indexOf('world4-')===0?'Crystal Caverns':'Blizzard Ridge')),2200);
           }else{
             toast('✅ Checkpoint '+c.id+' saved! Level '+G.level+' begins',2200);
           }
@@ -3281,7 +3639,7 @@ function step(dt){
          and finishing the set and coming back still wins.
          WS-W4: World 4 is excluded — it ends via per-level goal chaining
          (completeW4Level, below), not a single end checkpoint. */
-      if(G.mode==='world'&&G.world!==4){
+      if(G.mode==='world'&&G.world!==4&&G.world!==5){
         var wEnd=G.world<3?checkpoints[G.world-1]:null;
         var wEndReached=false;
         if(wEnd)wEndReached=Math.hypot(G.pos.x-wEnd.pos.x,G.pos.z-wEnd.pos.z)<3.4&&Math.abs(G.pos.y-wEnd.top)<1.5;
@@ -3308,19 +3666,34 @@ function step(dt){
           completeW4Level();
         }
       }
+      /* WS-W5: World 5 level-goal chaining — same shape as World 4's. */
+      if(G.mode==='world'&&G.world===5){
+        var w5lv=w5LevelById(G.levelId);
+        if(w5lv&&!G.levelsDone[w5lv.id]&&(G.levelFish[w5lv.id]||0)>=w5lv.fishRequired&&
+           Math.hypot(G.pos.x-w5lv.goal.x,G.pos.z-w5lv.goal.z)<3.4&&Math.abs(G.pos.y-w5lv.goal.top)<1.5){
+          completeW5Level();
+        }
+      }
       /* WS-W4: wandering into the caverns in adventure mode switches the
          palette + music (hysteresis so the boundary never flickers); the
-         L1 teach toast fires once on first entry, in either mode. */
+         L1 teach toast fires once on first entry, in either mode.
+         WS-W5: World 5 continues north — three bands with hysteresis:
+         blizzard below z -278, cavern -274..-120, sunset above -116. */
       if(G.mode==='adventure'){
         /* The W4 entry pad spans z -125.5..-118.5 and the flag sits at
            -117: switch on stepping onto the pad (z < -120), restore on
            stepping back south (z > -116) — hysteresis, no flicker. */
-        if(G.pos.z<-120&&G.musicTrack!=='crystal-caverns')applyTheme(w4Theme(BUILT_LEVELS_W4[0].level));
-        else if(G.pos.z>-116&&G.musicTrack==='crystal-caverns')applyTheme(SUNSET_THEME);
+        if(G.pos.z<-278&&G.musicTrack!=='blizzard-ridge')applyTheme(w5Theme(BUILT_LEVELS_W5[0].level));
+        else if(G.pos.z<-120&&G.pos.z>-274&&G.musicTrack!=='crystal-caverns')applyTheme(w4Theme(BUILT_LEVELS_W4[0].level));
+        else if(G.pos.z>-116&&G.musicTrack!=='sunset')applyTheme(SUNSET_THEME);
       }
       if(!G._w4ToastShown&&G.pos.z<-119){
         G._w4ToastShown=true;
         showTeach(TEACH_W4_L1_TITLE,TEACH_W4_L1_BODY,0);
+      }
+      if(!G._w5ToastShown&&G.pos.z<-279){
+        G._w5ToastShown=true;
+        showTeach(TEACH_W5_L1_TITLE,TEACH_W5_L1_BODY,0);
       }
     }
     /* walk anim phase */
@@ -3333,6 +3706,20 @@ function step(dt){
   var t=G.cosmeticT; /* PP-02: look-only clock; gameplay never reads wall time */
   /* W4: crystal spikes + the Crystal Heart pulse their emissive glow. */
   crystalPulseMats.forEach(function(p){ p.mat.emissiveIntensity=0.45+0.3*Math.sin(t*p.speed+p.phase); });
+  /* WS-W5: windsocks and flags lean with the gust signal — they droop
+     in a lull and fly in a gust, so the telegraph is visible 0.5 s
+     before the push; windmill blades spin faster in a gust. The signal
+     is sim-time, so the telegraphs freeze on pause. */
+  (function(){
+    var sig=windSignal();
+    var factor=sig?Math.min(1,sig.strength/28):0;
+    windVisuals.forEach(function(wv){
+      var droop=0.6*(1-factor);
+      wv.group.rotation.z=wv.kind==='windsock'?-droop:-droop*0.5;
+      if(sig)wv.group.rotation.y=-Math.atan2(sig.dz,sig.dx);
+    });
+    windmillBlades.forEach(function(b){ b.rotation.z+=dt*(0.6+factor*3.5); });
+  })();
   fishes.forEach(function(f){ if(!f.taken){ f.mesh.rotation.y=t*2.4+f.phase; f.mesh.position.y=f.baseY+Math.sin(t*2.5+f.phase)*0.14; if(f.glow){ var gs=1.5+Math.sin(t*3.2+f.phase)*0.3; f.glow.scale.set(gs,gs,1); } } });
   updateParticles(dt);
   goalBeam.material.opacity=0.2+Math.sin(t*2.2)*0.07;
@@ -3399,16 +3786,16 @@ function step(dt){
   for(var ci=0;ci<checkpoints.length;ci++){
     var cp=checkpoints[ci];
     if(cp.active)continue;
-    /* WS-W4: the marker only points at checkpoints of the current mode
-       — adventure never points into World 4, and a World 4 run never
-       points back at Worlds 1-3. */
-    if(G.mode==='world'&&G.world===4){ if(!cp.levelId||cp.levelId.indexOf('world4-')!==0)continue; }
-    else if(cp.levelId&&cp.levelId.indexOf('world4-')===0)continue;
+    /* WS-W4/WS-W5: the marker only points at checkpoints of the current
+       mode — adventure never points into World 4/5, and a World 4/5 run
+       never points back at Worlds 1-3. */
+    if(G.mode==='world'&&(G.world===4||G.world===5)){ var wPrefix=G.world===4?'world4-':'world5-'; if(!cp.levelId||cp.levelId.indexOf(wPrefix)!==0)continue; }
+    else if(cp.levelId&&(cp.levelId.indexOf('world4-')===0||cp.levelId.indexOf('world5-')===0))continue;
     nextObj={x:cp.x,y:cp.top+4.6,z:cp.z}; break;
   }
   if(!nextObj){
-    if(G.mode==='world'&&G.world===4){
-      var gl=w4LevelById(G.levelId);
+    if(G.mode==='world'&&(G.world===4||G.world===5)){
+      var gl=G.world===4?w4LevelById(G.levelId):w5LevelById(G.levelId);
       nextObj=gl?{x:gl.goal.x,y:gl.goal.top+5.2,z:gl.goal.z}:{x:flagPos.x,y:flagPos.y+5.2,z:flagPos.z};
     }else nextObj={x:flagPos.x,y:flagPos.y+5.2,z:flagPos.z};
   }
@@ -3526,7 +3913,7 @@ function slideHeldNoPad(){
    G/save) — is simply absent there. The harness sets the flag by
    default; loadGame({testBuild:false}) proves the negative. */
 if(window.__PP_TEST_BUILD__===true){
-window.__game={G:G,keys:keys,fmtTime1:fmtTime1,_input:{activeCodes:input.keyboardCodes,touchHeld:input.touch,gamepadHeld:input.gamepad,recomputeKeys:recomputeKeys,input:input},loadSave:loadSave,clearAllInput:clearAllInput,handleFocusLoss:handleFocusLoss,clearQueuedActions:clearQueuedActions,clearTransientInput:clearTransientInput,startGame:startGame,resetGame:resetGame,checkpoints:checkpoints,fishes:fishes,penguin:penguin,spawnBurst:spawnBurst,save:saveData,ACHIEVEMENTS:ACHIEVEMENTS,unlockAch:unlockAch,openPanel:openPanel,closePanels:closePanels,showTeach:showTeach,medalLines:medalLines,totalBest:totalBest,collPct:collPct,persist:persist,platforms:platforms,enemies:enemies,hazards:hazards,flagPos:flagPos,builtLevels:BUILT_LEVELS,hurtPlayer:hurtPlayer,winGame:winGame,winWorld:winWorld,gameOver:gameOver,landingShadow:landingShadow,objectiveMarker:objectiveMarker,camera:camera,platformAt:platformAt,COYOTE_TIME:COYOTE_TIME,JUMP_BUFFER:JUMP_BUFFER,AIR_ACCEL:AIR_ACCEL,get slideHeld(){ return slideHeldNoPad(); },settings:saveData.settings,setBinding:setBinding,restoreDefaultBindings:restoreDefaultBindings,applySettings:applySettings,startRebind:startRebind,get toneCalls(){ return toneCalls; },get shake(){ return shake; },renderer:renderer,get rebinding(){ return rebindingAction; },pollGamepad:pollGamepad,get gamepadActive(){ return gamepadActive; },get padSlideHeld(){ return input.gamepad.slide; },musicTick:musicTick,MUSIC_NOTES:MUSIC_NOTES,get windGainValue(){ return windGain?windGain.gain.value:null; },startGameAtWorld:startGameAtWorld,renderLevelSelect:renderLevelSelect,get achQueueLen(){ return achToastQueue.length; },get achShowing(){ return achToastShowing; },markCollapsing:markCollapsing,CRACK_TIME:CRACK_TIME,COLLAPSE_RESPAWN:COLLAPSE_RESPAWN,builtLevelsW4:BUILT_LEVELS_W4,applyTheme:applyTheme,levelById:levelById,w4LevelById:w4LevelById};
+window.__game={G:G,keys:keys,fmtTime1:fmtTime1,_input:{activeCodes:input.keyboardCodes,touchHeld:input.touch,gamepadHeld:input.gamepad,recomputeKeys:recomputeKeys,input:input},loadSave:loadSave,clearAllInput:clearAllInput,handleFocusLoss:handleFocusLoss,clearQueuedActions:clearQueuedActions,clearTransientInput:clearTransientInput,startGame:startGame,resetGame:resetGame,checkpoints:checkpoints,fishes:fishes,penguin:penguin,spawnBurst:spawnBurst,save:saveData,ACHIEVEMENTS:ACHIEVEMENTS,unlockAch:unlockAch,openPanel:openPanel,closePanels:closePanels,showTeach:showTeach,medalLines:medalLines,totalBest:totalBest,collPct:collPct,persist:persist,platforms:platforms,enemies:enemies,hazards:hazards,flagPos:flagPos,builtLevels:BUILT_LEVELS,hurtPlayer:hurtPlayer,winGame:winGame,winWorld:winWorld,gameOver:gameOver,landingShadow:landingShadow,objectiveMarker:objectiveMarker,camera:camera,platformAt:platformAt,COYOTE_TIME:COYOTE_TIME,JUMP_BUFFER:JUMP_BUFFER,AIR_ACCEL:AIR_ACCEL,get slideHeld(){ return slideHeldNoPad(); },settings:saveData.settings,setBinding:setBinding,restoreDefaultBindings:restoreDefaultBindings,applySettings:applySettings,startRebind:startRebind,get toneCalls(){ return toneCalls; },get shake(){ return shake; },renderer:renderer,get rebinding(){ return rebindingAction; },pollGamepad:pollGamepad,get gamepadActive(){ return gamepadActive; },get padSlideHeld(){ return input.gamepad.slide; },musicTick:musicTick,MUSIC_NOTES:MUSIC_NOTES,get windGainValue(){ return windGain?windGain.gain.value:null; },startGameAtWorld:startGameAtWorld,renderLevelSelect:renderLevelSelect,get achQueueLen(){ return achToastQueue.length; },get achShowing(){ return achToastShowing; },markCollapsing:markCollapsing,CRACK_TIME:CRACK_TIME,COLLAPSE_RESPAWN:COLLAPSE_RESPAWN,builtLevelsW4:BUILT_LEVELS_W4,builtLevelsW5:BUILT_LEVELS_W5,applyTheme:applyTheme,levelById:levelById,w4LevelById:w4LevelById,w5LevelById:w5LevelById,windZones:windZones,windStateAt:windStateAt,windSignal:windSignal,windVisuals:windVisuals,windmillBlades:windmillBlades,addWindZone:addWindZone};
 }
 })();
 </script>
