@@ -1,0 +1,129 @@
+{
+  "generatedAt": "2026-12-05T11:09:04.444Z",
+  "width": 1920,
+  "height": 1080,
+  "shots": [
+    {
+      "levelId": "world4-level1",
+      "view": "entry",
+      "x": 0,
+      "y": 5.2,
+      "z": -120,
+      "note": "spawn pad, slippery platforms ahead",
+      "file": "shot-w4-world4-level1-entry.png",
+      "bytes": 462813
+    },
+    {
+      "levelId": "world4-level1",
+      "view": "mid",
+      "x": 0,
+      "y": 6.4,
+      "z": -146,
+      "note": "crab platform + rest ledge + collapsing bridge",
+      "file": "shot-w4-world4-level1-mid.png",
+      "bytes": 292619
+    },
+    {
+      "levelId": "world4-level1",
+      "view": "goal",
+      "x": 0,
+      "y": 7,
+      "z": -161,
+      "note": "goal platform, Heart ledge west",
+      "file": "shot-w4-world4-level1-goal.png",
+      "bytes": 349820
+    },
+    {
+      "levelId": "world4-level1",
+      "view": "secret",
+      "x": -12,
+      "y": 8.5,
+      "z": -163,
+      "note": "hidden ledge, goal island behind",
+      "file": "shot-w4-world4-level1-secret.png",
+      "bytes": 305987
+    },
+    {
+      "levelId": "world4-level2",
+      "view": "entry",
+      "x": 0,
+      "y": 7,
+      "z": -159,
+      "note": "descent start, checkpoint ledge",
+      "file": "shot-w4-world4-level2-entry.png",
+      "bytes": 339482
+    },
+    {
+      "levelId": "world4-level2",
+      "view": "mid",
+      "x": 3,
+      "y": 4.2,
+      "z": -183,
+      "note": "collapsing bridge + secret ledge below",
+      "file": "shot-w4-world4-level2-mid.png",
+      "bytes": 294001
+    },
+    {
+      "levelId": "world4-level2",
+      "view": "goal",
+      "x": 0,
+      "y": 0.5,
+      "z": -211,
+      "note": "goal platform, lower half",
+      "file": "shot-w4-world4-level2-goal.png",
+      "bytes": 332176
+    },
+    {
+      "levelId": "world4-level2",
+      "view": "secret",
+      "x": -8,
+      "y": 2.5,
+      "z": -201,
+      "note": "under-bridge ledge",
+      "file": "shot-w4-world4-level2-secret.png",
+      "bytes": 311979
+    },
+    {
+      "levelId": "world4-level3",
+      "view": "entry",
+      "x": 0,
+      "y": 0.5,
+      "z": -209,
+      "note": "entry pad, slippery #1 + collapsing #2",
+      "file": "shot-w4-world4-level3-entry.png",
+      "bytes": 347407
+    },
+    {
+      "levelId": "world4-level3",
+      "view": "mid",
+      "x": 3,
+      "y": 6.2,
+      "z": -232,
+      "note": "moving platform + gauntlet island",
+      "file": "shot-w4-world4-level3-mid.png",
+      "bytes": 268594
+    },
+    {
+      "levelId": "world4-level3",
+      "view": "goal",
+      "x": 0,
+      "y": 10.2,
+      "z": -272,
+      "note": "goal island + Crystal Heart",
+      "file": "shot-w4-world4-level3-goal.png",
+      "bytes": 302940
+    },
+    {
+      "levelId": "world4-level3",
+      "view": "secret",
+      "x": 9,
+      "y": 9.8,
+      "z": -273,
+      "note": "Heart ledge, Heart behind",
+      "file": "shot-w4-world4-level3-secret.png",
+      "bytes": 248198
+    }
+  ],
+  "errors": [],
+  "pass": true
+}
