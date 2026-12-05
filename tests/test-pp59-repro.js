@@ -88,7 +88,14 @@ check('CONTROL (brief premise): the docs honestly state NO Actions run ever exec
   assert.ok(/No Actions run has ever executed/i.test(m3r),
     'M3_REVALIDATION.md no longer states that no Actions run has executed');
   const docs = fs.readdirSync(path.join(REPO, 'docs', 'release')).filter((f) => f.endsWith('.md'));
-  const offenders = docs.filter((f) => /\bCI is green\b|\bCI has passed\b|\bActions run (passed|succeeded)\b/i.test(read('docs/release/' + f)));
+  // A line that QUOTES the brief's premise only to refute it ("is false",
+  // "premise is wrong", "no doc may repeat it") is not a claim that CI is
+  // green. PP47_61_REPRODUCTION.md quotes the premise 3x in order to refute
+  // it — those lines must not count as offenders (coordinator fix 2026-12-05).
+  const claimRe = /\bCI is green\b|\bCI has passed\b|\bActions run (passed|succeeded)\b/i;
+  const refuteRe = /false|wrong|premise|must not|no doc may|refut|no present-tense/i;
+  const offenders = docs.filter((f) => read('docs/release/' + f).split('\n')
+    .some((line) => claimRe.test(line) && !refuteRe.test(line)));
   assert.deepStrictEqual(offenders, [],
     'docs claiming CI is/has passed green (false — no Actions run ever executed): ' + JSON.stringify(offenders));
 });
