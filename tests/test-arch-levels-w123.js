@@ -35,9 +35,9 @@ function check(name, fn) { fn(); n++; console.log('ok ' + n + ' - ' + name); }
  * internally; this test does not rely on them.) */
 
 const FILES = {
-  1: 'world1-level1-sunset-shallows.json',
-  2: 'world2-level1-crab-crossing.json',
-  3: 'world3-level1-flag-peak.json',
+  1: 'world1-level1.json',
+  2: 'world2-level1.json',
+  3: 'world3-level1.json',
 };
 const levels = {};
 for (const w of [1, 2, 3]) {

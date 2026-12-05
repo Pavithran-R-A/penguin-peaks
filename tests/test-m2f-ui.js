@@ -74,7 +74,7 @@ check('objective line names the world, next goal and fish count', () => {
   const obj = h.elsById.objective.textContent;
   assert.ok(obj.indexOf('World 1') >= 0, `objective lacks the world (got "${obj}")`);
   assert.ok(obj.indexOf('Checkpoint 1') >= 0, `objective lacks the next goal (got "${obj}")`);
-  assert.ok(obj.indexOf('0/20') >= 0, `objective lacks the fish count (got "${obj}")`);
+  assert.ok(obj.indexOf('0/8') >= 0, `objective lacks the fish count (got "${obj}")`);
 });
 
 check('compact small-viewport CSS is present in the game source', () => {

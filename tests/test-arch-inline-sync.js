@@ -31,18 +31,21 @@ const MODULES = [
  * = <exact file bytes>;` — the check below compares the extracted bytes
  * with the file, so the game can never drift from src/levels/*.json. */
 const LEVELS = [
-  { file: 'world1-level1-sunset-shallows.json', varName: 'LEVEL_WORLD1' },
-  { file: 'world2-level1-crab-crossing.json', varName: 'LEVEL_WORLD2' },
-  { file: 'world3-level1-flag-peak.json', varName: 'LEVEL_WORLD3' },
-  { file: 'world4-level1-crystal-entry.json', varName: 'LEVEL_WORLD4_1' },
-  { file: 'world4-level2-shard-descent.json', varName: 'LEVEL_WORLD4_2' },
-  { file: 'world4-level3-heart-of-the-crystal.json', varName: 'LEVEL_WORLD4_3' },
+  { file: 'world1-level1.json', varName: 'LEVEL_WORLD1' },
+  { file: 'world2-level1.json', varName: 'LEVEL_WORLD2' },
+  { file: 'world3-level1.json', varName: 'LEVEL_WORLD3' },
+  { file: 'world4-level1.json', varName: 'LEVEL_WORLD4_1' },
+  { file: 'world4-level2.json', varName: 'LEVEL_WORLD4_2' },
+  { file: 'world4-level3.json', varName: 'LEVEL_WORLD4_3' },
   { file: 'world5-level1-first-gust.json', varName: 'LEVEL_WORLD5_1' },
   { file: 'world5-level2-shelter-run.json', varName: 'LEVEL_WORLD5_2' },
   { file: 'world5-level3-whiteout-pass.json', varName: 'LEVEL_WORLD5_3' },
   { file: 'world6-level1-first-light.json', varName: 'LEVEL_WORLD6_1' },
   { file: 'world6-level2-rune-garden.json', varName: 'LEVEL_WORLD6_2' },
   { file: 'world6-level3-the-long-night.json', varName: 'LEVEL_WORLD6_3' },
+  // PP-57: the campaign manifest is inlined too — the game builds its
+  // level registry from it, so the inline copy must match the file.
+  { file: 'manifest.json', varName: 'CAMPAIGN_MANIFEST' },
 ];
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'app', 'index.html'), 'utf8');

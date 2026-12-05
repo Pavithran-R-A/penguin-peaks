@@ -11,7 +11,7 @@ const { parseLevel, validateLevel, normalizeLevel, FORMAT_VERSION } = require('.
 let n = 0;
 function check(name, fn) { fn(); n++; console.log('ok ' + n + ' - ' + name); }
 
-const examplePath = path.join(__dirname, '..', 'src', 'levels', 'world4-level1-crystal-entry.json');
+const examplePath = path.join(__dirname, '..', 'src', 'levels', 'world4-level1.json');
 const exampleText = fs.readFileSync(examplePath, 'utf8');
 
 check('worked example level parses and validates', () => {

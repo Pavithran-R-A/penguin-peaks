@@ -33,9 +33,9 @@ let n = 0;
 function check(name, fn) { fn(); n++; console.log('ok ' + n + ' - ' + name); }
 
 const FILES = {
-  1: 'world1-level1-sunset-shallows.json',
-  2: 'world2-level1-crab-crossing.json',
-  3: 'world3-level1-flag-peak.json',
+  1: 'world1-level1.json',
+  2: 'world2-level1.json',
+  3: 'world3-level1.json',
 };
 const levels = {};
 for (const w of [1, 2, 3]) {
@@ -111,14 +111,14 @@ for (const w of [1, 2, 3]) {
         { x: p.x, z: p.z, w: p.w, d: p.d, top: p.top });
     });
     levels[w].fish.forEach((f, i) => {
-      assert.deepStrictEqual(out.fishes[i], { x: f.x, y: f.y, z: f.z, levelId: levels[w].id, fishIndex: i }, 'world ' + w + ' fish[' + i + ']');
+      assert.deepStrictEqual(out.fishes[i], { x: f.x, y: f.y, z: f.z, levelId: levels[w].id, fishIndex: i, world: w }, 'world ' + w + ' fish[' + i + ']');
     });
     levels[w].enemies.forEach((e, i) => {
       assert.deepStrictEqual(out.enemies[i],
-        { x: e.x, z: e.z, top: e.top, range: e.range, axis: e.axis, speed: e.speed, levelId: levels[w].id }, 'world ' + w + ' crab[' + i + ']');
+        { x: e.x, z: e.z, top: e.top, range: e.range, axis: e.axis, speed: e.speed, levelId: levels[w].id, world: w }, 'world ' + w + ' crab[' + i + ']');
     });
     levels[w].hazards.forEach((hz, i) => {
-      assert.deepStrictEqual(out.hazards[i], { x: hz.x, z: hz.z, top: hz.top, levelId: levels[w].id }, 'world ' + w + ' spike[' + i + ']');
+      assert.deepStrictEqual(out.hazards[i], { x: hz.x, z: hz.z, top: hz.top, levelId: levels[w].id, world: w }, 'world ' + w + ' spike[' + i + ']');
     });
     levels[w].decor.forEach((d, i) => {
       const got = out.decor[i];
@@ -127,7 +127,7 @@ for (const w of [1, 2, 3]) {
         { x: d.x, top: d.top, z: d.z, scale: d.scale }, 'world ' + w + ' decor[' + i + ']');
     });
     levels[w].checkpoints.forEach((c, i) => {
-      assert.deepStrictEqual(out.checkpoints[i], { x: c.x, z: c.z, top: c.top, levelId: levels[w].id }, 'world ' + w + ' checkpoint[' + i + ']');
+      assert.deepStrictEqual(out.checkpoints[i], { x: c.x, z: c.z, top: c.top, levelId: levels[w].id, world: w }, 'world ' + w + ' checkpoint[' + i + ']');
     });
   });
 }
@@ -161,8 +161,8 @@ check('loader throws loudly on invalid input (never half-builds)', () => {
 
 /* WS-W4: the W4-only features now build (this check replaces the old
  * "refuses loudly" check — the loader is the W4 wiring contract). */
-const W4_FILES = ['world4-level1-crystal-entry.json', 'world4-level2-shard-descent.json',
-  'world4-level3-heart-of-the-crystal.json'];
+const W4_FILES = ['world4-level1.json', 'world4-level2.json',
+  'world4-level3.json'];
 const w4levels = W4_FILES.map((f) => parseLevel(fs.readFileSync(path.join(__dirname, '..', 'src', 'levels', f), 'utf8')).level);
 
 check('World 4 levels build: decor, collapsing-ice, crystal visuals, level tagging', () => {
@@ -347,10 +347,12 @@ check('live decor positions match the stub-built summaries (wiring check)', () =
 check('live World 4 matches the stub-built summaries (platforms/fish/crabs/checkpoints/spikes/collapsing/slippery)', () => {
   const h = loadGame();
   const game = h.game;
-  assert.ok(game.builtLevelsW4, 'builtLevelsW4 missing from __game');
-  assert.strictEqual(game.builtLevelsW4.length, 3, 'builtLevelsW4 must hold 3 levels');
+  assert.ok(game.worldLevels, 'worldLevels missing from __game');
+  assert.strictEqual(game.worldLevels(4).length, 3, 'worldLevels(4) must hold 3 levels');
+  const w4built = game.builtLevels.filter((b) => b.level.world === 4);
+  assert.strictEqual(w4built.length, 3, 'builtLevels must hold 3 World 4 levels');
   w4levels.forEach((lv) => {
-    const built = game.builtLevelsW4[w4levels.indexOf(lv)];
+    const built = w4built[w4levels.indexOf(lv)];
     assert.strictEqual(built.level.id, lv.id, 'built level id');
     const live = {
       platforms: game.platforms.filter((p) => p.levelId === lv.id),
@@ -401,13 +403,15 @@ check('live World 4 matches the stub-built summaries (platforms/fish/crabs/check
 check('live World 5 matches the stub-built summaries (platforms/fish/crabs/checkpoints/spikes/shelter/wind)', () => {
   const h = loadGame();
   const game = h.game;
-  assert.ok(game.builtLevelsW5, 'builtLevelsW5 missing from __game');
-  assert.strictEqual(game.builtLevelsW5.length, 3, 'builtLevelsW5 must hold 3 levels');
+  assert.ok(game.worldLevels, 'worldLevels missing from __game');
+  assert.strictEqual(game.worldLevels(5).length, 3, 'worldLevels(5) must hold 3 levels');
+  const w5built = game.builtLevels.filter((b) => b.level.world === 5);
+  assert.strictEqual(w5built.length, 3, 'builtLevels must hold 3 World 5 levels');
   const expectShelter = [2, 3, 3]; // shelter platforms per level
   const expectZones = [2, 3, 7]; // wind/updraft zones per level
   w5levels.forEach((lv) => {
     const li = w5levels.indexOf(lv);
-    const built = game.builtLevelsW5[li];
+    const built = w5built[li];
     assert.strictEqual(built.level.id, lv.id, 'built level id');
     const live = {
       platforms: game.platforms.filter((p) => p.levelId === lv.id),

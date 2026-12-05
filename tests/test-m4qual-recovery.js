@@ -70,12 +70,12 @@ check('unknown level ids resolve to null and never throw; a bogus in-run level i
   const h = loadGame({ save: unlockedSave() });
   const g = h.game, G = g.G;
   assert.strictEqual(g.levelById('no-such-level'), null);
-  assert.strictEqual(g.w4LevelById('world9-level9'), null);
+  assert.strictEqual(g.levelById('world9-level9'), null);
   assert.strictEqual(g.levelById(null), null);
   assert.strictEqual(g.levelById(undefined), null);
   g.startGameAtWorld(4);
   G.levelId = 'bogus-level-id';
-  h.runFrames(30, 1 / FPS); // step() calls completeW4Level() every frame
+  h.runFrames(30, 1 / FPS); // step() calls completeLevel() every frame
   assert.equal(G.state, 'playing', 'bogus level id broke the run');
   assert.equal(G.levelId, 'bogus-level-id', 'bogus level id was rewritten');
 });
@@ -88,7 +88,7 @@ check('corrupt level JSON is refused loudly at parse/normalize time, never half-
   const noGoal = { formatVersion: 1, id: 'x', world: 1, name: 'X', spawn: { x: 0, y: 0, z: 0 }, platforms: [{ x: 0, z: 0, w: 5, d: 5, top: 0 }], fish: [], checkpoints: [] };
   assert.throws(() => normalizeLevel(noGoal), /goal/, 'level without a goal normalized without throwing');
   assert.throws(() => buildLevel(null, {}), /must be a level object/);
-  const wrongWorld = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'levels', 'world1-level1-sunset-shallows.json'), 'utf8'));
+  const wrongWorld = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'levels', 'world1-level1.json'), 'utf8'));
   wrongWorld.world = 9;
   assert.throws(() => normalizeLevel(wrongWorld), /world/, 'world 9 normalized without throwing');
 });
@@ -120,10 +120,9 @@ check('a save carrying records for unknown level ids still loads and plays (noth
   const g = h.game;
   assert.strictEqual(g.G.saveError, false, 'unknown level record set saveError');
   assert.strictEqual(g.save.levels['world4-level1'].bestFish, 7, 'valid record lost');
-  // The junk record is sanitized (clamped to the record shape), not trusted as-is.
-  assert.strictEqual(g.save.levels['bogus-level'].bestFish, 99, 'sanitize must keep the record shape (clamped, not dropped)');
-  assert.strictEqual(g.save.levels['bogus-level'].medal, 'none', 'junk medal was trusted');
-  assert.strictEqual(g.save.levels['bogus-level'].completed, false, 'junk completed flag was trusted');
+  // PP-52: the orphan record is DROPPED at sanitize time (its id is
+  // not in the campaign index), not trusted as-is and not kept clamped.
+  assert.strictEqual(g.save.levels['bogus-level'], undefined, 'orphan level record was kept (PP-52: drop orphans)');
   g.startGame();
   h.runFrames(30, 1 / FPS);
   assert.equal(g.G.state, 'playing', 'game did not play with an unknown level record present');

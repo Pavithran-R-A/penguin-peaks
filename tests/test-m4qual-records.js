@@ -35,10 +35,10 @@ function unlockedSave() {
 }
 /* Complete the current W4 level by direct-state setup: the required fish
  * count is set, the penguin is placed on the level goal, and step() runs
- * the real completeW4Level() path (record + persist + chain). */
+ * the real completeLevel() path (record + persist + chain). */
 function completeCurrentLevel(h) {
   const g = h.game, G = g.G;
-  const lv = g.w4LevelById(G.levelId);
+  const lv = g.levelById(G.levelId);
   assert.ok(lv, 'no current W4 level: ' + G.levelId);
   G.levelFish[lv.id] = lv.fishRequired;
   G.pos.set(lv.goal.x, lv.goal.top, lv.goal.z);

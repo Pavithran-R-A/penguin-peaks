@@ -39,10 +39,10 @@ console.log('M4QUAL lifecycle — loads, restarts, transitions, pause/resume');
 check('all 12 levels are built once at load: 109 platforms, 99 fish, 20 checkpoints, 21 enemies', () => {
   const h = loadGame();
   assert.deepStrictEqual(counts(h.game), { platforms: 109, fishes: 99, checkpoints: 20, enemies: 21 });
-  assert.strictEqual(h.game.builtLevels.length, 3);
-  assert.strictEqual(h.game.builtLevelsW4.length, 3);
-  assert.strictEqual(h.game.builtLevelsW5.length, 3);
-  assert.strictEqual(h.game.builtLevelsW6.length, 3);
+  assert.strictEqual(h.game.builtLevels.length, 12);
+  assert.strictEqual(h.game.worldLevels(4).length, 3);
+  assert.strictEqual(h.game.worldLevels(5).length, 3);
+  assert.strictEqual(h.game.worldLevels(6).length, 3);
 });
 
 check('repeated restarts + world starts never rebuild geometry or leak entities', () => {
@@ -84,8 +84,13 @@ check('restart resets fish, collapsing bridges, checkpoints and run state', () =
   assert.strictEqual(bridge.collapse.state, 'idle', 'collapsing bridge not reset to idle');
   assert.strictEqual(bridge.collapse.t, 0, 'collapsing bridge timer not reset');
   assert.ok(g.checkpoints.every((c) => !c.active), 'a checkpoint stayed active after restart');
-  assert.strictEqual(G.levelId, 'world1-level1', 'restart did not return to level 1');
-  assert.deepStrictEqual([fmt(G.pos.x), fmt(G.pos.y), fmt(G.pos.z)], [0, 0, 2], 'restart spawn wrong');
+  /* PP-51: the restart returns to the CURRENT world/mode's start — a
+     World 4 run restarts at World 4 Level 1, not at the adventure
+     start — with that level's spawn. */
+  assert.strictEqual(G.levelId, 'world4-level1', 'restart did not return to the World 4 start');
+  assert.strictEqual(G.mode, 'world', 'restart changed the mode');
+  assert.strictEqual(G.world, 4, 'restart changed the world');
+  assert.deepStrictEqual([fmt(G.pos.x), fmt(G.pos.y), fmt(G.pos.z)], [0, 5.2, -120], 'restart spawn wrong');
 });
 
 check('successive world starts land on the right spawn, in any order', () => {

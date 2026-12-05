@@ -183,7 +183,7 @@ async function main() {
            so call them through the elements they write). Refresh the
            objective + fish-target lines so they name the shot level,
            not the L1 label startGameAtWorld just wrote. */
-        var _lv = g.w5LevelById(${JSON.stringify(levelId)});
+        var _lv = g.levelById(${JSON.stringify(levelId)});
         var _teach = document.getElementById('teach'); if (_teach) _teach.style.opacity = 0;
         var _obj = document.getElementById('objective');
         if (_obj && _lv) _obj.textContent = 'World 5 — ' + _lv.name + ': collect ' + _lv.fishRequired + ' fish, then reach the goal · 🐟 0/' + _lv.fishRequired;
@@ -202,7 +202,7 @@ async function main() {
         }
         G.levelId = ${JSON.stringify(levelId)};
         G.pos.set(${x}, ${y}, ${z}); G.vel.set(0, 0, 0); G.hearts = 3;
-        var _lv = g.w5LevelById(${JSON.stringify(levelId)});
+        var _lv = g.levelById(${JSON.stringify(levelId)});
         var _teach = document.getElementById('teach'); if (_teach) _teach.style.opacity = 0;
         var _obj = document.getElementById('objective');
         if (_obj && _lv) _obj.textContent = 'World 5 — ' + _lv.name + ': collect ' + _lv.fishRequired + ' fish, then reach the goal · 🐟 0/' + _lv.fishRequired;

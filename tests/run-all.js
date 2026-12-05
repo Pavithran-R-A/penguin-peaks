@@ -12,6 +12,7 @@ const ALL = ['pp01', 'pp02', 'pp03', 'pp04', 'pp05', 'pp06', 'pp07', 'pp08', 'pp
   'm2a', 'm2b', 'm2c', 'm2d', 'm2e', 'm2f', 'm2g', 'world4', 'w4mech', 'w4wire',
   'world5', 'w5mech', 'w5wire',
   'w6mech', 'world6', 'w6wire',
+  'pp63', 'pp55runtime',
   'arch1', 'arch2', 'arch3', 'arch4', 'arch5', 'arch6', 'arch7', 'arch8',
   'm4q1', 'm4q2', 'm4q3'];
 /* M2 test files have descriptive suffixes (test-m2a-movement.js, ...). */
@@ -25,6 +26,7 @@ const FILES = {
   arch4: 'test-arch-levels-w123.js', arch5: 'test-arch-inline-sync.js', arch6: 'test-arch-input-live.js',
   arch7: 'test-arch-save-live.js', arch8: 'test-arch-level-loader.js',
   m4q1: 'test-m4qual-lifecycle.js', m4q2: 'test-m4qual-recovery.js', m4q3: 'test-m4qual-records.js',
+  pp63: 'test-pp63.js', pp55runtime: 'test-pp55-runtime.js',
 };
 const selected = process.argv.slice(2).map((s) => s.toLowerCase()).filter(Boolean);
 const tests = selected.length ? selected : ALL;

@@ -1449,7 +1449,10 @@ function runSave() {
     l3: s.levels['world4-level3'] && s.levels['world4-level3'].completed &&
       s.levels['world4-level3'].bestFish === 9 && s.levels['world4-level3'].bestTime > 0,
     worldBest4: s.worldBest[4] && s.worldBest[4].fish === 25 && s.worldBest[4].time > 0,
-    unlockedWorld: s.unlockedWorld === 4,
+    // Coordinator fix 2026-12-06: clearing World 4 unlocks World 5 under
+    // the generic runtime (winWorld unlocks w+1); the old check (=== 4)
+    // pinned the pre-fix behaviour where the win never unlocked onward.
+    unlockedWorld: s.unlockedWorld === 5,
     adventureUntouched: s.bestTime === 100 && s.wins === 1, // W4 runs never touch adventure records
   };
   checks.medals = {
