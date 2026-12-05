@@ -41,6 +41,19 @@
  *  - every built entity is tagged with levelId (and fish with their
  *    fishIndex) so the game can count per-level fish, chain goals and
  *    tell worlds apart without z-thresholds.
+ *
+ * WS-W5 additions (World 5, Blizzard Ridge):
+ *  - decor types windmill / shelter / windsock / flag (addWindmill /
+ *    addShelter / addWindsock / addFlag builders); the windmill hut
+ *    (scale >= 2.0) is the world landmark, distinguished by the game
+ *    builder, not the loader;
+ *  - hazard types wind / updraft: the loader does NOT resolve a host
+ *    platform (a zone is a rect, not a platform) — it calls
+ *    builders.addWindZone(hz, level.world), which registers the zone
+ *    in the game's windZones array (never in the damage-hazard array);
+ *    the summary records a {type:'wind'|'updraft', ...} descriptor;
+ *  - platforms carry a shelter flag (platforms[].shelter) through to
+ *    the platform opts, so the sim can make shelter alcoves wind-free.
  */
 function buildLevel(level, builders) {
   if (!level || typeof level !== 'object' || Array.isArray(level)) {
@@ -62,6 +75,7 @@ function buildLevel(level, builders) {
   }
   var need = ['addPlatform', 'makeFish', 'makeCrab', 'addSpikes',
     'addPine', 'addMound', 'addSnowman', 'addCrystal', 'addArch', 'addLantern',
+    'addWindmill', 'addShelter', 'addWindsock', 'addFlag', 'addWindZone',
     'makeCheckpoint', 'markCollapsing'];
   need.forEach(function (name) {
     if (!builders || typeof builders[name] !== 'function') {
@@ -82,6 +96,8 @@ function buildLevel(level, builders) {
     // so a future slippery level is not silently flattened (the game
     // has no slippery physics yet — that is World 4 work).
     if (p.slippery) opts.slippery = true;
+    // WS-W5: shelter alcoves are wind-free (Blizzard Ridge).
+    if (p.shelter) opts.shelter = true;
     var plat = builders.addPlatform(p.x, p.z, p.w, p.d, p.top, opts);
     plat.levelId = level.id;
     out.platforms.push(plat);
@@ -94,6 +110,10 @@ function buildLevel(level, builders) {
     else if (d.type === 'crystal') built = builders.addCrystal(d.x, d.top, d.z, d.scale);
     else if (d.type === 'arch') built = builders.addArch(d.x, d.top, d.z, d.scale);
     else if (d.type === 'lantern') built = builders.addLantern(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'windmill') built = builders.addWindmill(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'shelter') built = builders.addShelter(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'windsock') built = builders.addWindsock(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'flag') built = builders.addFlag(d.x, d.top, d.z, d.scale);
     else throw new Error('buildLevel: unknown decor type "' + d.type + '" in level "' + id + '"');
     built.levelId = level.id;
     out.decor.push(built);
@@ -118,6 +138,14 @@ function buildLevel(level, builders) {
       builders.markCollapsing(host);
       out.hazards.push({ type: 'collapsing-ice', x: hz.x, z: hz.z, top: hz.top,
         levelId: level.id, platform: host });
+    } else if (hz.type === 'wind' || hz.type === 'updraft') {
+      // WS-W5: a wind/updraft zone is a rect, not a platform and not a
+      // damage hazard — the game registers it in windZones (step()
+      // applies it as an acceleration on sim time) and it never enters
+      // the damage-hazard array.
+      var zone = builders.addWindZone(hz, level.world);
+      zone.levelId = level.id;
+      out.hazards.push(zone);
     } else {
       throw new Error('buildLevel: unsupported hazard type "' + hz.type + '" in level "' + id + '"');
     }

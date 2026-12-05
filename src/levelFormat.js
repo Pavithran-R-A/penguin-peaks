@@ -50,8 +50,9 @@ var FORMAT_VERSION = 1;
 var MAX_WORLD = 8;
 var ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var ENEMY_TYPES = ['crab'];
-var HAZARD_TYPES = ['spikes', 'wind', 'collapsing-ice'];
-var DECOR_TYPES = ['pine', 'mound', 'snowman', 'crystal', 'lantern', 'arch', 'pillar'];
+var HAZARD_TYPES = ['spikes', 'wind', 'updraft', 'collapsing-ice'];
+var DECOR_TYPES = ['pine', 'mound', 'snowman', 'crystal', 'lantern', 'arch', 'pillar',
+  'windmill', 'shelter', 'windsock', 'flag'];
 var MECHANICS = ['walk', 'jump', 'doubleJump', 'dash', 'slide', 'movingPlatform',
   'wind', 'collapsingIce', 'slippery', 'vertical', 'puzzle'];
 
@@ -139,6 +140,13 @@ function validateLevel(data) {
     if (p.slippery !== undefined && typeof p.slippery !== 'boolean') {
       err(at + '.slippery must be a boolean');
     }
+    /* WS-W5: a shelter platform is wind-free (Blizzard Ridge shelter
+       alcoves) — the sim skips wind force while the player is grounded
+       on one; the W5 validator requires every checkpoint platform to
+       be shelter or outside every wind zone. */
+    if (p.shelter !== undefined && typeof p.shelter !== 'boolean') {
+      err(at + '.shelter must be a boolean');
+    }
   });
 
   function checkOnPlatform(list, label, yField) {
@@ -194,8 +202,36 @@ function validateLevel(data) {
       var at = 'hazards[' + i + ']';
       if (HAZARD_TYPES.indexOf(h.type) < 0) err(at + ': unknown hazard type ' + JSON.stringify(h.type));
       if (!isNum(h.x) || !isNum(h.z)) err(at + ': x, z must be finite numbers');
-      if (h.type === 'wind' && (h.direction === undefined || !isNum(h.strength))) {
-        err(at + ': wind hazards need direction (degrees) and strength');
+      /* WS-W5: wind / updraft zones (Blizzard Ridge). A zone is a rect
+         (x, z, w, d) with a vertical band [top - 1.5, top + 6]; the gust
+         cycle is period seconds long with the gust on for duration
+         (lull = period - duration, >= 2.5 s by the W5 validator).
+         direction is degrees in the horizontal plane (0 = +x east,
+         90 = -z north, 180 = -x, 270 = +z south); an updraft has no
+         direction — its strength is vertical lift. strength is an
+         acceleration in u/s^2 (horizontal push or vertical lift). */
+      if (h.type === 'wind' || h.type === 'updraft') {
+        if (!isNum(h.w) || h.w <= 0 || !isNum(h.d) || h.d <= 0) {
+          err(at + ': wind/updraft hazards need w and d (zone size, > 0)');
+        }
+        if (!isNum(h.top)) err(at + ': wind/updraft hazards need top (finite number)');
+        if (!isNum(h.strength) || h.strength <= 0 || h.strength > 40) {
+          err(at + ': strength must be in (0, 40]');
+        }
+        if (!isNum(h.period) || h.period <= 0 || h.period > 30) {
+          err(at + ': period must be in (0, 30]');
+        }
+        if (!isNum(h.duration) || h.duration <= 0 ||
+            (isNum(h.period) && h.duration >= h.period)) {
+          err(at + ': duration must be in (0, period)');
+        }
+        if (h.phase !== undefined &&
+            (!isNum(h.phase) || h.phase < 0 || (isNum(h.period) && h.phase >= h.period))) {
+          err(at + ': phase must be in [0, period)');
+        }
+        if (h.type === 'wind' && !isNum(h.direction)) {
+          err(at + ': wind hazards need direction (degrees, 0=+x, 90=-z)');
+        }
       }
     });
   }
