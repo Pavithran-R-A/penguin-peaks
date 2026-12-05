@@ -51,8 +51,8 @@ check('World 4 geometry is built: 25 fish, 6 checkpoints, 5 slippery platforms, 
   assert.strictEqual(w4plat.length, 8 + 10 + 11, 'W4 platforms (8+10+11)');
   assert.strictEqual(w4plat.filter((p) => p.slippery).length, 5, 'W4 slippery platforms (2+1+2)');
   assert.strictEqual(w4plat.filter((p) => p.collapse).length, 5, 'W4 collapsing platforms (1+2+2)');
-  assert.strictEqual(g.checkpoints.length, 8, 'total checkpoints (2 + 6)');
-  assert.strictEqual(g.platforms.length, 5 + 7 + 6 + 29, 'total platforms (18 + 29)');
+  assert.strictEqual(g.checkpoints.length, 14, 'total checkpoints (2 + 6 + 6)');
+  assert.strictEqual(g.platforms.length, 5 + 7 + 6 + 29 + 31, 'total platforms (18 + 29 + 31)');
   // the adventure flag is still the World 3 goal — World 4 did not move it
   assert.deepStrictEqual({ x: g.flagPos.x, y: g.flagPos.y, z: g.flagPos.z }, { x: 0, y: 5.2, z: -117 });
 });

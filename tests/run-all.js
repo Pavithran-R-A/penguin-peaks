@@ -10,6 +10,7 @@ const path = require('path');
 
 const ALL = ['pp01', 'pp02', 'pp03', 'pp04', 'pp05', 'pp06', 'pp07', 'pp08', 'pp09', 'pp10', 'pp11', 'pp12', 'pp13', 'pp14', 'pp15', 'pp16', 'pp17', 'pp18', 'pp19', 'pp20', 'pp21', 'pp22', 'pp23', 'pp24', 'pp25', 'pp26', 'pp27', 'pp28', 'pp29', 'pp30', 'pp31', 'pp32', 'pp33', 'pp34', 'pp35', 'pp36', 'pp37', 'pp38', 'pp39', 'pp40', 'pp41', 'pp42',
   'm2a', 'm2b', 'm2c', 'm2d', 'm2e', 'm2f', 'm2g', 'world4', 'w4mech', 'w4wire',
+  'world5', 'w5mech', 'w5wire',
   'arch1', 'arch2', 'arch3', 'arch4', 'arch5', 'arch6', 'arch7', 'arch8',
   'm4q1', 'm4q2', 'm4q3'];
 /* M2 test files have descriptive suffixes (test-m2a-movement.js, ...). */
@@ -17,6 +18,7 @@ const FILES = {
   m2a: 'test-m2a-movement.js', m2b: 'test-m2b-slide.js', m2c: 'test-m2c-settings.js',
   m2d: 'test-m2d-gamepad.js', m2e: 'test-m2e-audio.js', m2f: 'test-m2f-ui.js',
   m2g: 'test-m2g-save.js', world4: 'test-world4-levels.js', w4mech: 'test-w4-mechanics.js', w4wire: 'test-w4-wiring.js',
+  world5: 'test-world5-levels.js', w5mech: 'test-w5-mechanics.js', w5wire: 'test-w5-wiring.js',
   arch1: 'test-arch-level-format.js', arch2: 'test-arch-input.js', arch3: 'test-arch-save.js',
   arch4: 'test-arch-levels-w123.js', arch5: 'test-arch-inline-sync.js', arch6: 'test-arch-input-live.js',
   arch7: 'test-arch-save-live.js', arch8: 'test-arch-level-loader.js',

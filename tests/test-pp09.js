@@ -61,11 +61,10 @@ check('web demo runs the same core route features live (double jump + dash)', ()
   h.keyDown('ShiftLeft');
   h.runFrames(1, 1 / 60);
   assert.ok(h.game.G.dashT > 0, 'dash did not fire in the web demo');
-  /* WS-W4FIX: the full game now has 49 fish (24 in Worlds 1-3 + 25 in
-     World 4) and 47 platforms (18 + 29 — L2 gained a second collapsing
-     bridge in the gate redesign). */
-  assert.equal(h.game.fishes.length, 49, 'web demo fish count is not 49');
-  assert.equal(h.game.platforms.length, 47, 'web demo platform count is not 47');
+  /* WS-W5: the full game now has 75 fish (24 in Worlds 1-3 + 25 in
+     World 4 + 26 in World 5) and 78 platforms (18 + 29 + 31). */
+  assert.equal(h.game.fishes.length, 75, 'web demo fish count is not 75');
+  assert.equal(h.game.platforms.length, 78, 'web demo platform count is not 78');
 });
 
 if (failures) { console.log(`PP-09: ${failures} FAILURE(S) — defect reproduced on baseline`); process.exitCode = 1; }

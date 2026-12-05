@@ -37,6 +37,9 @@ const LEVELS = [
   { file: 'world4-level1-crystal-entry.json', varName: 'LEVEL_WORLD4_1' },
   { file: 'world4-level2-shard-descent.json', varName: 'LEVEL_WORLD4_2' },
   { file: 'world4-level3-heart-of-the-crystal.json', varName: 'LEVEL_WORLD4_3' },
+  { file: 'world5-level1-first-gust.json', varName: 'LEVEL_WORLD5_1' },
+  { file: 'world5-level2-shelter-run.json', varName: 'LEVEL_WORLD5_2' },
+  { file: 'world5-level3-whiteout-pass.json', varName: 'LEVEL_WORLD5_3' },
 ];
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'app', 'index.html'), 'utf8');

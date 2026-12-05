@@ -32,10 +32,10 @@ function unlockedSave() {
 
 console.log('M4QUAL error recovery — corrupt/missing data, invalid selection');
 
-check('PP-43: startGameAtWorld rejects 0, 5, non-integers and non-numbers (no broken run)', () => {
+check('PP-43: startGameAtWorld rejects 0, 6, non-integers and non-numbers (no broken run)', () => {
   const h = loadGame({ save: unlockedSave() });
   const g = h.game, G = g.G;
-  for (const bad of [0, 5, -1, 2.5, 'x', null, undefined, NaN]) {
+  for (const bad of [0, 6, -1, 2.5, 'x', null, undefined, NaN]) {
     g.startGameAtWorld(bad);
     assert.equal(G.state, 'start', 'startGameAtWorld(' + String(bad) + ') started a run (state=' + G.state + ')');
     assert.equal(G.mode, 'adventure', 'startGameAtWorld(' + String(bad) + ') changed mode to ' + G.mode);
@@ -45,6 +45,25 @@ check('PP-43: startGameAtWorld rejects 0, 5, non-integers and non-numbers (no br
   g.startGameAtWorld(2);
   assert.equal(G.state, 'playing');
   assert.equal(G.world, 2);
+});
+
+check('PP-43 (WS-W5): startGameAtWorld(5) is rejected while World 5 is locked, and starts once unlocked', () => {
+  // unlockedSave() has unlockedWorld 4: World 5 is still locked.
+  const h = loadGame({ save: unlockedSave() });
+  const g = h.game, G = g.G;
+  g.startGameAtWorld(5);
+  assert.equal(G.state, 'start', 'startGameAtWorld(5) started a locked world');
+  assert.equal(G.mode, 'adventure', 'startGameAtWorld(5) changed mode while locked');
+  // A save with World 5 unlocked starts it (double jump + dash taught,
+  // blizzard theme, L1 teach toast shown).
+  const unlocked5 = JSON.parse(unlockedSave());
+  unlocked5.unlockedWorld = 5;
+  const h2 = loadGame({ save: JSON.stringify(unlocked5) });
+  h2.game.startGameAtWorld(5);
+  assert.equal(h2.game.G.state, 'playing', 'startGameAtWorld(5) did not start when unlocked');
+  assert.equal(h2.game.G.world, 5);
+  assert.equal(h2.game.G.levelId, 'world5-level1-first-gust');
+  assert.equal(h2.game.G.musicTrack, 'blizzard-ridge', 'World 5 run did not switch to the blizzard track');
 });
 
 check('unknown level ids resolve to null and never throw; a bogus in-run level id is a no-op', () => {
@@ -76,7 +95,7 @@ check('corrupt level JSON is refused loudly at parse/normalize time, never half-
 
 check('every level file the manifest orders exists on disk and parses clean', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'levels', 'manifest.json'), 'utf8'));
-  assert.ok(Array.isArray(manifest.worlds) && manifest.worlds.length === 4, 'manifest must list 4 worlds');
+  assert.ok(Array.isArray(manifest.worlds) && manifest.worlds.length === 5, 'manifest must list 5 worlds');
   const seen = [];
   for (const w of manifest.worlds) {
     for (const f of w.levels) {
@@ -88,7 +107,7 @@ check('every level file the manifest orders exists on disk and parses clean', ()
       seen.push(r.level.id);
     }
   }
-  assert.strictEqual(seen.length, 6, 'manifest must order 6 levels, saw ' + seen.length);
+  assert.strictEqual(seen.length, 9, 'manifest must order 9 levels, saw ' + seen.length);
 });
 
 check('a save carrying records for unknown level ids still loads and plays (nothing wiped)', () => {

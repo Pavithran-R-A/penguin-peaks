@@ -54,7 +54,7 @@ for (const w of [1, 2, 3]) {
 
 check('manifest orders worlds 1-3 with the right files', () => {
   const m = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'levels', 'manifest.json'), 'utf8'));
-  assert.strictEqual(m.worlds.length, 4, 'manifest must list worlds 1-4 now');
+  assert.strictEqual(m.worlds.length, 5, 'manifest must list worlds 1-5 now');
   for (const w of [1, 2, 3]) {
     assert.strictEqual(m.worlds[w - 1].id, w);
     assert.deepStrictEqual(m.worlds[w - 1].levels, [FILES[w]]);
@@ -81,11 +81,11 @@ const h = loadGame();
 const game = h.game;
 /* No frames have run yet, so moving platforms still sit at baseX/baseZ
  * (their x/z fields are the build-time values the JSON transcribed). */
-/* WS-W4FIX: 47 total now (18 in Worlds 1-3 + 29 in World 4 — L2 gained
- * a second collapsing bridge in the gate redesign); the per-world
- * 1:1 diff below is unchanged — Worlds 1-3 still match their JSON. */
-check('platforms: 47 total, same x/z/w/d/top/move per world, same order', () => {
-  assert.strictEqual(game.platforms.length, 47);
+/* WS-W5: 78 total now (18 in Worlds 1-3 + 29 in World 4 + 31 in
+ * World 5); the per-world 1:1 diff below is unchanged — Worlds 1-3
+ * still match their JSON. */
+check('platforms: 78 total, same x/z/w/d/top/move per world, same order', () => {
+  assert.strictEqual(game.platforms.length, 78);
   for (const w of [1, 2, 3]) {
     const live = game.platforms.filter((p) => p.levelId === levels[w].id);
     const json = levels[w].platforms;
@@ -107,9 +107,9 @@ check('platforms: 47 total, same x/z/w/d/top/move per world, same order', () => 
   }
 });
 
-/* WS-W4: 49 total now (24 in Worlds 1-3 + 25 in World 4). */
-check('fish: 49 total, same x/y/z per world (game order), level matches world', () => {
-  assert.strictEqual(game.fishes.length, 49);
+/* WS-W5: 75 total now (24 in Worlds 1-3 + 25 in World 4 + 26 in World 5). */
+check('fish: 75 total, same x/y/z per world (game order), level matches world', () => {
+  assert.strictEqual(game.fishes.length, 75);
   for (const w of [1, 2, 3]) {
     const live = game.fishes.filter((f) => f.levelId === levels[w].id);
     const json = levels[w].fish;
@@ -124,9 +124,9 @@ check('fish: 49 total, same x/y/z per world (game order), level matches world', 
   }
 });
 
-/* WS-W4: 9 total now (4 in Worlds 1-3 + 5 crystal crabs in World 4). */
-check('crabs: 9 total, same cx/cz/top/range/axis/speed per world', () => {
-  assert.strictEqual(game.enemies.length, 9);
+/* WS-W5: 15 total now (4 in Worlds 1-3 + 5 crystal crabs in World 4 + 6 in World 5). */
+check('crabs: 15 total, same cx/cz/top/range/axis/speed per world', () => {
+  assert.strictEqual(game.enemies.length, 15);
   for (const w of [1, 2, 3]) {
     const live = game.enemies.filter((e) => e.levelId === levels[w].id);
     const json = levels[w].enemies;
@@ -141,9 +141,9 @@ check('crabs: 9 total, same cx/cz/top/range/axis/speed per world', () => {
   }
 });
 
-/* WS-W4: 8 total now (2 in Worlds 1-3 + 6 in World 4). */
+/* WS-W5: 14 total now (2 in Worlds 1-3 + 6 in World 4 + 6 in World 5). */
 check('checkpoints: CP1 in world 1, CP2 in world 2, none in world 3', () => {
-  assert.strictEqual(game.checkpoints.length, 8);
+  assert.strictEqual(game.checkpoints.length, 14);
   for (const w of [1, 2, 3]) {
     const live = game.checkpoints.filter((c) => c.levelId === levels[w].id);
     const json = levels[w].checkpoints;
@@ -158,9 +158,9 @@ check('checkpoints: CP1 in world 1, CP2 in world 2, none in world 3', () => {
 /* Spikes, decor and the flag goal are read from the live game (the
  * loader's output), via the hazards array, the built-level summaries
  * and flagPos exposed on window.__game. */
-/* WS-W4: 9 total now (4 in Worlds 1-3 + 5 crystal spike strips in World 4). */
-check('spike strips: 9 total, same x/z/top per world (live hazards array)', () => {
-  assert.strictEqual(game.hazards.length, 9);
+/* WS-W5: 10 total now (4 in Worlds 1-3 + 5 crystal spike strips in World 4 + 1 in World 5). */
+check('spike strips: 10 total, same x/z/top per world (live hazards array)', () => {
+  assert.strictEqual(game.hazards.length, 10);
   for (const w of [1, 2, 3]) {
     /* Build the list with a host-side loop: .filter().map() on the
      * vm-realm hazards array returns a vm-realm array, which

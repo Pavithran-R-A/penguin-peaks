@@ -61,6 +61,15 @@ function recordingBuilders() {
       addCrystal: (x, top, z, s) => rec('addCrystal', [x, top, z, s], { type: 'crystal', x: x, top: top, z: z, scale: s }),
       addArch: (x, top, z, s) => rec('addArch', [x, top, z, s], { type: 'arch', x: x, top: top, z: z, scale: s }),
       addLantern: (x, top, z, s) => rec('addLantern', [x, top, z, s], { type: 'lantern', x: x, top: top, z: z, scale: s }),
+      /* WS-W5: Blizzard Ridge decor + wind zones (same (x,top,z,scale)
+         argument order as the other decor builders; addWindZone
+         returns a zone object shaped like the game's). */
+      addWindmill: (x, top, z, s) => rec('addWindmill', [x, top, z, s], { type: 'windmill', x: x, top: top, z: z, scale: s }),
+      addShelter: (x, top, z, s) => rec('addShelter', [x, top, z, s], { type: 'shelter', x: x, top: top, z: z, scale: s }),
+      addWindsock: (x, top, z, s) => rec('addWindsock', [x, top, z, s], { type: 'windsock', x: x, top: top, z: z, scale: s }),
+      addFlag: (x, top, z, s) => rec('addFlag', [x, top, z, s], { type: 'flag', x: x, top: top, z: z, scale: s }),
+      addWindZone: (hz, world) => rec('addWindZone', [hz, world],
+        { type: hz.type, x: hz.x, z: hz.z, w: hz.w, d: hz.d, top: hz.top, direction: hz.direction, strength: hz.strength, period: hz.period, duration: hz.duration, phase: hz.phase || 0, world: world }),
       markCollapsing: (p) => rec('markCollapsing', [p], p),
       makeCheckpoint: (x, z, top) => rec('makeCheckpoint', [x, z, top], { x: x, z: z, top: top }),
     }
@@ -208,6 +217,60 @@ check('World 4 loader still refuses unknown types and orphan collapsing-ice', ()
   assert.throws(() => buildLevel(bad2, rec.builders), /unknown decor type/);
 });
 
+/* WS-W5: the World 5 levels build through the same loader — wind and
+ * updraft zones resolve to addWindZone calls (never damage hazards),
+ * shelter passes through to platform opts, and the new decor types
+ * reach their builders. */
+const W5_FILES = ['world5-level1-first-gust.json', 'world5-level2-shelter-run.json',
+  'world5-level3-whiteout-pass.json'];
+const w5levels = W5_FILES.map((f) => parseLevel(fs.readFileSync(path.join(__dirname, '..', 'src', 'levels', f), 'utf8')).level);
+
+check('World 5 levels build: wind/updraft zones, shelter, new decor, level tagging', () => {
+  const expectWindZones = [2, 3, 7]; // L1: 2 wind; L2: 2 wind + 1 updraft; L3: 7 wind
+  const expectSpikes = [0, 1, 0];
+  w5levels.forEach((lv, li) => {
+    const rec = recordingBuilders();
+    const out = buildLevel(lv, rec.builders);
+    assert.strictEqual(out.platforms.length, lv.platforms.length, lv.id + ' platforms');
+    assert.strictEqual(out.fishes.length, lv.fish.length, lv.id + ' fish');
+    assert.strictEqual(out.checkpoints.length, 2, lv.id + ' checkpoints');
+    assert.strictEqual(out.decor.length, lv.decor.length, lv.id + ' decor');
+    // shelter passes through to the platform opts
+    lv.platforms.forEach((p, i) => {
+      assert.strictEqual(!!out.platforms[i].opts.shelter, !!p.shelter, lv.id + ' platform[' + i + '] shelter');
+      assert.strictEqual(out.platforms[i].levelId, lv.id, lv.id + ' platform[' + i + '] levelId');
+    });
+    // decor types incl. the new windmill / shelter / windsock / flag
+    lv.decor.forEach((d, i) => {
+      assert.strictEqual(out.decor[i].type, d.type, lv.id + ' decor[' + i + '] type');
+      assert.strictEqual(out.decor[i].levelId, lv.id, lv.id + ' decor[' + i + '] levelId');
+    });
+    assert.ok(lv.decor.some((d) => d.type === 'windsock'), lv.id + ' has no windsock');
+    if (li !== 1) assert.ok(lv.decor.some((d) => d.type === 'windmill'), lv.id + ' has no windmill');
+    // wind/updraft zones: one addWindZone call each, world 5, and the
+    // returned zone is recorded in the summary with its levelId — it is
+    // NOT a damage hazard (no addSpikes call for it).
+    const zoneCalls = rec.calls.filter((c) => c.fn === 'addWindZone');
+    assert.strictEqual(zoneCalls.length, expectWindZones[li], lv.id + ' addWindZone calls');
+    zoneCalls.forEach((c) => assert.strictEqual(c.args[1], 5, lv.id + ' addWindZone world'));
+    const zones = out.hazards.filter((h) => h.type === 'wind' || h.type === 'updraft');
+    assert.strictEqual(zones.length, expectWindZones[li], lv.id + ' wind descriptors');
+    zones.forEach((z) => assert.strictEqual(z.levelId, lv.id, lv.id + ' zone levelId'));
+    const spikeCalls = rec.calls.filter((c) => c.fn === 'addSpikes');
+    assert.strictEqual(spikeCalls.length, expectSpikes[li], lv.id + ' spike calls');
+    const crabCalls = rec.calls.filter((c) => c.fn === 'makeCrab');
+    assert.strictEqual(crabCalls.length, lv.enemies.length, lv.id + ' crab calls');
+    // fish / checkpoints tagged for per-level counting and goal chaining
+    out.fishes.forEach((f, i) => {
+      assert.strictEqual(f.levelId, lv.id, lv.id + ' fish[' + i + '] levelId');
+      assert.strictEqual(f.fishIndex, i, lv.id + ' fish[' + i + '] fishIndex');
+    });
+    out.checkpoints.forEach((c, i) => {
+      assert.strictEqual(c.levelId, lv.id, lv.id + ' checkpoint[' + i + '] levelId');
+    });
+  });
+});
+
 /* ---- (B) live-game diff ---- */
 /* WS-W4: entities are filtered by levelId, not by z-thresholds — the old
  * worldOf(z) filter lumped every World 4 entity (z < -119) into World 3
@@ -322,6 +385,68 @@ check('live World 4 matches the stub-built summaries (platforms/fish/crabs/check
       const heart = built.decor[heartIdx];
       assert.ok(Math.hypot(heart.position.x - lv.goal.x, heart.position.z - lv.goal.z) < 6,
         'Heart not on the goal island');
+    }
+  });
+});
+
+check('live World 5 matches the stub-built summaries (platforms/fish/crabs/checkpoints/spikes/shelter/wind)', () => {
+  const h = loadGame();
+  const game = h.game;
+  assert.ok(game.builtLevelsW5, 'builtLevelsW5 missing from __game');
+  assert.strictEqual(game.builtLevelsW5.length, 3, 'builtLevelsW5 must hold 3 levels');
+  const expectShelter = [2, 3, 3]; // shelter platforms per level
+  const expectZones = [2, 3, 7]; // wind/updraft zones per level
+  w5levels.forEach((lv) => {
+    const li = w5levels.indexOf(lv);
+    const built = game.builtLevelsW5[li];
+    assert.strictEqual(built.level.id, lv.id, 'built level id');
+    const live = {
+      platforms: game.platforms.filter((p) => p.levelId === lv.id),
+      fishes: game.fishes.filter((f) => f.levelId === lv.id),
+      enemies: game.enemies.filter((e) => e.levelId === lv.id),
+      checkpoints: game.checkpoints.filter((c) => c.levelId === lv.id),
+      hazards: game.hazards.filter((hz) => hz.levelId === lv.id),
+    };
+    assert.strictEqual(live.platforms.length, lv.platforms.length, lv.id + ' live platforms');
+    assert.strictEqual(live.fishes.length, lv.fish.length, lv.id + ' live fish');
+    assert.strictEqual(live.enemies.length, lv.enemies.length, lv.id + ' live crabs');
+    assert.strictEqual(live.checkpoints.length, 2, lv.id + ' live checkpoints');
+    assert.strictEqual(live.hazards.length,
+      lv.hazards.filter((hz) => hz.type === 'spikes').length, lv.id + ' live spikes (wind is not a damage hazard)');
+    lv.platforms.forEach((p, i) => {
+      const lp = live.platforms[i];
+      assert.deepStrictEqual({ x: lp.x, z: lp.z, w: lp.w, d: lp.d, top: lp.top },
+        { x: p.x, z: p.z, w: p.w, d: p.d, top: p.top }, lv.id + ' live platform[' + i + ']');
+      assert.strictEqual(!!lp.shelter, !!p.shelter, lv.id + ' live platform[' + i + '] shelter');
+    });
+    // shelter platforms are exactly the JSON's shelter flags
+    assert.strictEqual(live.platforms.filter((p) => p.shelter).length, expectShelter[li], lv.id + ' shelter count');
+    // wind zones are registered live, with the JSON's cycle parameters
+    const zones = game.windZones.filter((z) => z.levelId === lv.id);
+    assert.strictEqual(zones.length, expectZones[li], lv.id + ' live wind zones');
+    zones.forEach((z, i) => {
+      const hz = lv.hazards.filter((h) => h.type === 'wind' || h.type === 'updraft')[i];
+      assert.strictEqual(z.type, hz.type, lv.id + ' zone[' + i + '] type');
+      assert.deepStrictEqual({ x: z.x, z: z.z, w: z.w, d: z.d, top: z.top },
+        { x: hz.x, z: hz.z, w: hz.w, d: hz.d, top: hz.top }, lv.id + ' zone[' + i + '] rect');
+      assert.strictEqual(z.strength, hz.strength, lv.id + ' zone[' + i + '] strength');
+      assert.strictEqual(z.period, hz.period, lv.id + ' zone[' + i + '] period');
+      assert.strictEqual(z.duration, hz.duration, lv.id + ' zone[' + i + '] duration');
+    });
+    // decor positions match the stub-built summary
+    assert.strictEqual(built.decor.length, lv.decor.length, lv.id + ' live decor');
+    lv.decor.forEach((d, i) => {
+      const g = built.decor[i];
+      assert.deepStrictEqual({ x: g.position.x, y: g.position.y, z: g.position.z },
+        { x: d.x, y: d.top, z: d.z }, lv.id + ' live decor[' + i + '] position');
+    });
+    // the windmill hut: the scale-2.0 windmill on the L3 goal island
+    if (lv.id === 'world5-level3-whiteout-pass') {
+      const hutIdx = lv.decor.findIndex((d) => d.type === 'windmill' && (d.scale || 1) >= 2.0);
+      assert.ok(hutIdx >= 0, 'windmill hut decor missing');
+      const hut = built.decor[hutIdx];
+      assert.ok(Math.hypot(hut.position.x - lv.goal.x, hut.position.z - lv.goal.z) < 6,
+        'windmill hut not on the goal island');
     }
   });
 });
