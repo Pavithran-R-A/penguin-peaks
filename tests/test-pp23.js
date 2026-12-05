@@ -8,9 +8,12 @@
  * penguinPeaksSaveV1.bak; a corrupt primary is recovered from the
  * backup (and the recovery persisted); with no backup the corrupt raw
  * is quarantined under penguinPeaksSaveV1.corrupt; a numeric
- * schemaVersion > 2 is refused — never loaded, never overwritten
+ * schemaVersion > 3 is refused — never loaded, never overwritten
  * (persist() becomes a no-op, with a visible message). Malformed
- * (non-numeric) schemaVersion still normalizes to v2 (m2g behaviour).
+ * (non-numeric) schemaVersion still normalizes to v3 (m2g behaviour).
+ * (M4 Step 3: the current schema is v3 — the v2 numbers in this file's
+ * history were updated by the migration; every behavioural assertion
+ * is unchanged.)
  */
 const assert = require('node:assert/strict');
 const { loadGame } = require('./harness');
@@ -86,10 +89,10 @@ check('persist keeps the last good save as a backup; a corrupt raw never clobber
 check('v1 save still migrates and malformed schemaVersion still normalizes (controls)', () => {
   const h1 = loadGame({ save: { [KEY]: JSON.stringify({ bestZone: [3, 0, 0] }) } });
   assert.equal(h1.game.save.bestZone[0], 3, 'v1 progress lost');
-  assert.equal(h1.game.save.schemaVersion, 2, 'v1 save did not migrate to v2');
+  assert.equal(h1.game.save.schemaVersion, 3, 'v1 save did not migrate to v3');
   const h2 = loadGame({ save: { [KEY]: JSON.stringify({ bestZone: [3, 0, 0], schemaVersion: 'banana', settings: 'nope' }) } });
   assert.equal(h2.game.save.bestZone[0], 3, 'progress lost on malformed schemaVersion');
-  assert.equal(h2.game.save.schemaVersion, 2, 'malformed schemaVersion did not normalize to 2');
+  assert.equal(h2.game.save.schemaVersion, 3, 'malformed schemaVersion did not normalize to v3');
   assert.equal(h2.game.G.saveFutureSchema, undefined, 'malformed schemaVersion wrongly flagged as future');
 });
 

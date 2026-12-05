@@ -107,6 +107,7 @@ function makeThree(frameDtRef) {
     Vector3, BufferAttribute, BufferGeometry,
     BoxGeometry: Geometry, SphereGeometry: Geometry, PlaneGeometry: Geometry,
     ConeGeometry: Geometry, CylinderGeometry: Geometry, TorusGeometry: Geometry,
+    OctahedronGeometry: Geometry, /* WS-W4: crystal decor / crystal spikes */
     Color, CanvasTexture: function () { return { wrapS: 0, wrapT: 0, repeat: { set() {} } }; },
     Mesh, Group, Sprite, Points, Scene, PerspectiveCamera,
     HemisphereLight: Light, DirectionalLight: Light,

@@ -1,11 +1,12 @@
 'use strict';
 /* M2g — save & packaging (PDF §05).
- * Versioned save schema (v2): a v1 save (no schemaVersion / settings /
- * unlockedWorld) migrates by keeping its progress and taking defaults
- * for the new fields. Build identity: build-info.json (version + git
- * SHA + branch + timestamp) and exe version-string metadata in the
- * pack script. Save location is explicit (localStorage key in the
- * browser; Electron userData folder on desktop, logged at startup).
+ * Versioned save schema (v3 since the M4 Step 3 migration): a v1 save
+ * (no schemaVersion / settings / unlockedWorld) migrates by keeping its
+ * progress and taking defaults for the new fields. Build identity:
+ * build-info.json (version + git SHA + branch + timestamp) and exe
+ * version-string metadata in the pack script. Save location is explicit
+ * (localStorage key in the browser; Electron userData folder on desktop,
+ * logged at startup).
  */
 const assert = require('node:assert/strict');
 const { loadGame } = require('./harness');
@@ -21,7 +22,7 @@ function check(name, fn) {
 
 console.log('M2g save & packaging');
 
-check('v1 save migrates: progress kept, new fields defaulted, schema becomes 2', () => {
+check('v1 save migrates: progress kept, new fields defaulted, schema becomes 3', () => {
   const v1 = JSON.stringify({
     bestZone: [8, 6, 0], lifetimeFish: 42, wins: 1, bestTime: 50.5,
     ach: { ACH_FIRST_CATCH: true },
@@ -32,12 +33,12 @@ check('v1 save migrates: progress kept, new fields defaulted, schema becomes 2',
   assert.equal(h.game.save.wins, 1);
   assert.equal(h.game.save.bestTime, 50.5);
   assert.equal(h.game.save.ach.ACH_FIRST_CATCH, true);
-  assert.equal(h.game.save.schemaVersion, 2, 'migrated save is not schema v2');
+  assert.equal(h.game.save.schemaVersion, 3, 'migrated save is not schema v3');
   assert.equal(h.game.settings.quality, 'high', 'settings did not default on a v1 save');
   assert.equal(h.game.save.unlockedWorld, 1, 'unlockedWorld did not default on a v1 save');
   h.game.persist();
   const written = JSON.parse(h.ls.getItem('penguinPeaksSaveV1'));
-  assert.equal(written.schemaVersion, 2, 'persisted save is not stamped v2');
+  assert.equal(written.schemaVersion, 3, 'persisted save is not stamped v3');
   assert.equal(written.bestZone[0], 8, 'migration lost progress on persist');
 });
 
@@ -45,7 +46,7 @@ check('malformed schemaVersion does not break load', () => {
   const bad = JSON.stringify({ bestZone: [3, 0, 0], schemaVersion: 'banana', settings: 'nope' });
   const h = loadGame({ save: bad });
   assert.equal(h.game.save.bestZone[0], 3, 'progress lost on malformed schemaVersion');
-  assert.equal(h.game.save.schemaVersion, 2, 'schema did not normalize to 2');
+  assert.equal(h.game.save.schemaVersion, 3, 'schema did not normalize to v3');
   assert.equal(h.game.settings.quality, 'high', 'settings did not default on malformed save');
 });
 

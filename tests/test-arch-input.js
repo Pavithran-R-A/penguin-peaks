@@ -134,4 +134,21 @@ check('serializeBindings round-trips without aliasing', () => {
   assert.deepStrictEqual(input.bindings.jump, ['Space'], 'serializing must not alias live bindings');
 });
 
+check('setBindings swaps the whole table (M4 Step 2: settings sync)', () => {
+  const input = new InputState();
+  const b = defaultBindings();
+  b.jump = ['KeyJ']; b.forward = ['KeyW']; // game bindings incl. pause are accepted as-is
+  b.pause = ['KeyP', 'Escape'];
+  input.setBindings(b);
+  input.keyDown('KeyJ');
+  assert.strictEqual(input.consumeJump(), true, 'new jump binding must fire');
+  input.keyDown('Space');
+  assert.strictEqual(input.consumeJump(), false, 'old jump binding must stop firing');
+  input.keyDown('KeyP');
+  assert.strictEqual(input.consumeJump(), false, 'pause code must never queue a jump');
+  const held = JSON.parse(JSON.stringify(b));
+  held.jump.push('KeyK');
+  assert.deepStrictEqual(input.bindings.jump, ['KeyJ'], 'setBindings must deep-copy');
+});
+
 console.log(`\nPASS: ${n} input-abstraction checks`);

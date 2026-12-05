@@ -31,8 +31,10 @@ check('worked example level parses and validates', () => {
 
 check('example file round-trips through normalize with defaults filled', () => {
   const r = parseLevel(JSON.parse(exampleText));
-  assert.strictEqual(r.level.par.goldTime, 90);
-  assert.strictEqual(r.level.par.silverTime, 150);
+  /* WS-W4: par set from the best/slowest of 5 prover runs (was the
+     provisional 90/150). */
+  assert.strictEqual(r.level.par.goldTime, 20);
+  assert.strictEqual(r.level.par.silverTime, 21);
   assert.strictEqual(r.level.secrets.length, 1);
   assert.strictEqual(r.level.secrets[0].fishIndex, 7);
 });

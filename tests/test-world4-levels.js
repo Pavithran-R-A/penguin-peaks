@@ -41,7 +41,13 @@ function jumpMax(rise) {
   return SAFETY * SPEED * (JUMP + Math.sqrt(disc)) / GRAV;
 }
 function doubleMax(rise) { // double jump: total height 2.12 + 1.87 = 3.99
-  if (rise > 3.99) return -1;
+  // WS-W4FIX: the ceiling is 4.59, not 3.99 — the landing check
+  // (app/index.html:3120) lets the penguin land when its previous
+  // frame was within 0.6 BELOW the platform top, so a jump whose apex
+  // is 3.99 can land on a platform at rise 3.99 + 0.6 = 4.59. The
+  // live G2/G3 proofs boarded/landed at rise 4.0, which the old 3.99
+  // ceiling called impossible. A gate rise must exceed 4.59.
+  if (rise > 4.59) return -1;
   return SAFETY * SPEED * (0.784 + Math.sqrt(Math.max(0, 2 * (3.99 - rise)) / GRAV));
 }
 function dashMax(rise) {
@@ -51,6 +57,102 @@ function dashMax(rise) {
 }
 function dropMax(drop) { // jump, then fall `drop` below the takeoff height
   return SAFETY * SPEED * (0.404 + Math.sqrt(2 * (2.12 + drop) / GRAV));
+}
+
+/* ---- WS-W4FIX: double+dash jump model (measured live, apex-timed) ----
+ * The old model covered dash as single-jump+dash only (dashMax, cap 9.5)
+ * and had no double+dash at all — yet the live engine allows a dash
+ * after a double jump (0.9 s cooldown, no per-airtime limit), and the
+ * dash fires at the jump's apex for maximum range. Measured live in
+ * tests/proof-w4.cjs (micro section, harness vm, real inline game JS,
+ * seeded RNG, fixed 60 Hz, full-speed run-up, KeyW held): one flight
+ * per mode gives the range at every target height H (rise = target top
+ * minus takeoff top; negative H is a drop). The table value at H is
+ * distAt[H] — the horizontal distance when the penguin first falls to
+ * the target height, i.e. the landing range to a platform at that
+ * height (the 0.55 landing tolerance adds ~0.3 beyond it, which the
+ * 0.92 safety factor below more than covers). Entries with maxAbove 0
+ * (the penguin never reached the height) are omitted: that height is
+ * unreachable in that mode. Dash timing matters: the apex-timed dash
+ * reaches 11.42 u at rise 3.8 where the old fixed-delay dash reached
+ * 0 u, and 15.04 u at rise 0 (vs 14.80 fixed-delay). The tables below
+ * are the apex-timed values, i.e. the strongest attempt a skilled
+ * player can make — the model must match the live engine, not the
+ * driver's old timing.
+ *   single:     rise 0: 5.76, rise 2.0: 3.24, drop 2.7: 7.20
+ *   dash:       rise 0: 11.20, rise 2.0: 8.36, drop 2.7: 12.64
+ *   double:     rise 0: 9.48, rise 2.0: 8.28, rise 3.8: 5.88, drop 2.7: 10.68
+ *   doubleDash: rise 0: 15.04, rise 2.0: 13.84, rise 3.8: 11.42, drop 2.7: 16.12
+ * The tables are keyed by height (rise, negative = drop). Linear
+ * interpolation between anchors; above the top anchor the range falls
+ * linearly to 0 at the mode's ceiling (single/dash 2.03 = the single
+ * jump apex; double/doubleDash 4.59 = the double jump apex 2.12+1.87
+ * PLUS the 0.6 landing tolerance — the engine lets the penguin land
+ * when its previous frame was within 0.6 below the platform top, so
+ * a 3.99 apex can land at rise 4.59; the live G2/G3 proofs boarded
+ * at rise 4.0, which a 3.99 ceiling called impossible); above the
+ * ceiling the height is unreachable (-1). The double/doubleDash
+ * tables carry a flat anchor at 4.59 (the apex distance): near the
+ * ceiling the landable window narrows to the apex, so the apex
+ * distance is the range there — a conservative (fail-closed) value
+ * for the gate check. Below the bottom anchor (-6.0) the range grows
+ * 0.3 per extra unit of drop, capped at +2.0 over the -6.0 value
+ * (terminal-velocity limit).
+ * Two envelopes are built from the tables:
+ *  - doubleDashMax(rise): 0.92 x measured — the REACHABILITY model
+ *    (an intended jump must be comfortably within capability, same
+ *    0.92 safety factor as the analytic functions above).
+ *  - the LIVE model (suffix Live, x1.0, no discount) — the GATE model.
+ *    A gate verdict ("the goal is unreachable without the collapsing
+ *    platforms") must match what the live engine can actually do: a
+ *    0.92-discounted model can pass a gate the engine bypasses (e.g.
+ *    L2 #1->#6, gap 15.6: discounted 14.94 says "no edge", live 16.24
+ *    says "edge"). So the gate (and secret-critical-path) checks use
+ *    the live envelope, while plain reachability keeps the 0.92 factor.
+ *    For single/double/drop the live envelope is the analytic ceiling
+ *    (analytic / SAFETY — a perfect player firing at the exact apex);
+ *    for dash/doubleDash it is the measured table (the analytic dashMax
+ *    was calibrated to the old late dash and understates the apex dash
+ *    by ~1 u, and there is no analytic double+dash form). */
+const DD_TABLE = [[-6.0, 17.32], [-4.8, 16.96], [-4.7, 16.96], [-4.4, 16.84], [-3.0, 16.24], [-2.8, 16.24], [-2.7, 16.12], [-2.2, 16.00], [-1.8, 15.76], [-0.8, 15.40], [0, 15.04], [1.4, 14.20], [2.0, 13.84], [3.0, 12.86], [3.4, 12.35], [3.8, 11.42], [4.59, 11.42]];
+const DASH_TABLE = [[-6.0, 13.96], [-4.8, 13.60], [-4.7, 13.48], [-4.4, 13.36], [-3.0, 12.88], [-2.8, 12.76], [-2.7, 12.64], [-2.2, 12.52], [-1.8, 12.28], [-0.8, 11.68], [0, 11.20], [1.4, 9.97], [2.0, 8.36]];
+const DOUBLE_TABLE = [[-6.0, 11.88], [-4.8, 11.52], [-4.7, 11.40], [-4.4, 11.40], [-3.0, 10.80], [-2.8, 10.80], [-2.7, 10.68], [-2.2, 10.56], [-1.8, 10.32], [-0.8, 9.96], [0, 9.48], [1.4, 8.76], [2.0, 8.28], [3.0, 7.44], [3.4, 6.96], [3.8, 5.88], [4.59, 5.88]];
+const SINGLE_TABLE = [[-6.0, 8.52], [-4.8, 8.16], [-4.7, 8.04], [-4.4, 7.92], [-3.0, 7.44], [-2.8, 7.32], [-2.7, 7.20], [-2.2, 6.96], [-1.8, 6.84], [-0.8, 6.24], [0, 5.76], [1.4, 4.44], [2.0, 3.24]];
+function interpTable(table, h, ceiling) {
+  if (h > ceiling) return -1;
+  const top = table[table.length - 1];
+  if (h >= top[0]) { // between the top anchor and the ceiling (range -> 0)
+    if (ceiling <= top[0]) return top[1];
+    return top[1] * (ceiling - h) / (ceiling - top[0]);
+  }
+  const bot = table[0];
+  if (h <= bot[0]) return Math.min(bot[1] + 2.0, bot[1] + 0.3 * (bot[0] - h));
+  for (let i = 0; i < table.length - 1; i++) {
+    const a = table[i], b = table[i + 1];
+    if (h >= a[0] && h <= b[0]) return a[1] + (b[1] - a[1]) * (h - a[0]) / (b[0] - a[0]);
+  }
+  return -1;
+}
+function doubleDashMax(rise) { // reachability envelope: 0.92 x measured
+  const v = interpTable(DD_TABLE, rise, 4.59);
+  return v < 0 ? -1 : SAFETY * v;
+}
+function doubleDashLive(rise) { return interpTable(DD_TABLE, rise, 4.59); } // gate envelope: x1.0
+function dashLive(rise) { return interpTable(DASH_TABLE, rise, 2.03); }
+function doubleLive(rise) { // measured table, floored by the analytic ceiling
+  const m = interpTable(DOUBLE_TABLE, rise, 4.59);
+  const a = doubleMax(rise);
+  const ac = a < 0 ? -1 : a / SAFETY;
+  return Math.max(m, ac);
+}
+function singleLive(rise) { // analytic ceiling for rises, measured table for drops
+  if (rise >= 0) {
+    const a = jumpMax(rise);
+    return a < 0 ? -1 : a / SAFETY;
+  }
+  const m = interpTable(SINGLE_TABLE, rise, 2.03);
+  const a = dropMax(-rise);
+  return Math.max(m, a / SAFETY);
 }
 
 /* ---- geometry helpers (plan view) ---- */
@@ -154,7 +256,13 @@ function validateLevel(level, prevLevel) {
     }
   }
 
-  /* reachability BFS from the spawn platform (excludes = platform indices to skip) */
+  /* reachability BFS from the spawn platform (excludes = platform indices to skip).
+   * edgeKind is the 0.92 COMFORT model: an intended jump must be comfortably
+   * within capability. WS-W4FIX: it now covers double+dash (doubleDashMax,
+   * 0.92 x measured) and the drop variants the old model lacked entirely
+   * (doubleDrop, dashDrop, doubleDashDrop) — the old model only allowed a
+   * single-jump drop, so a platform reachable only by a double-jump drop
+   * was "unreachable". The rise guards match each mode's ceiling. */
   function edgeKind(a, b) {
     let bestGap = Infinity;
     for (const pa of positions(a)) for (const pb of positions(b)) {
@@ -165,19 +273,54 @@ function validateLevel(level, prevLevel) {
     if (bestGap <= 0.05 && rise <= 0.55 && rise >= -0.55) return 'walk';
     if (rise >= 0) {
       if (rise <= 2.0 && bestGap <= jumpMax(rise)) return 'jump';
-      if (rise <= 3.8 && bestGap <= doubleMax(rise)) return 'double';
+      if (rise <= 4.59 && bestGap <= doubleMax(rise)) return 'double';
       if (rise <= 2.0 && bestGap <= dashMax(rise)) return 'dash';
-    } else if (bestGap <= dropMax(-rise)) return 'drop';
+      if (rise <= 4.59 && bestGap <= doubleDashMax(rise)) return 'doubleDash';
+    } else {
+      if (bestGap <= dropMax(-rise)) return 'drop';
+      if (bestGap <= doubleMax(rise)) return 'doubleDrop';
+      if (bestGap <= SAFETY * interpTable(DASH_TABLE, rise, 2.03)) return 'dashDrop';
+      if (bestGap <= doubleDashMax(rise)) return 'doubleDashDrop';
+    }
     return null;
   }
-  function reachableSet(excludes) {
+  /* edgeKindLive is the GATE model: the x1.0 live capability envelope
+   * (see the WS-W4FIX block above the tables). A gate verdict — "the
+   * goal is unreachable without the collapsing platforms" — must use
+   * this, not the discounted comfort model: the discounted model can
+   * pass a gate the live engine bypasses (L2 #1->#6, gap 15.6: the
+   * discounted double+dash envelope is 14.94, "no edge"; live it is
+   * 16.24, an edge). */
+  function edgeKindLive(a, b) {
+    let bestGap = Infinity;
+    for (const pa of positions(a)) for (const pb of positions(b)) {
+      bestGap = Math.min(bestGap, rectGap(
+        rect({ x: pa.x, z: pa.z, w: a.w, d: a.d }), rect({ x: pb.x, z: pb.z, w: b.w, d: b.d })));
+    }
+    const rise = b.top - a.top;
+    if (bestGap <= 0.05 && rise <= 0.55 && rise >= -0.55) return 'walk';
+    if (rise >= 0) {
+      if (bestGap <= singleLive(rise)) return 'jump';
+      if (bestGap <= doubleLive(rise)) return 'double';
+      if (bestGap <= dashLive(rise)) return 'dash';
+      if (bestGap <= doubleDashLive(rise)) return 'doubleDash';
+    } else {
+      if (bestGap <= singleLive(rise)) return 'drop';
+      if (bestGap <= doubleLive(rise)) return 'doubleDrop';
+      if (bestGap <= dashLive(rise)) return 'dashDrop';
+      if (bestGap <= doubleDashLive(rise)) return 'doubleDashDrop';
+    }
+    return null;
+  }
+  function reachableSet(excludes, live) {
+    const kind = live ? edgeKindLive : edgeKind;
     const reach = new Set([entryIdx]);
     const queue = [entryIdx];
     while (queue.length) {
       const cur = queue.shift();
       for (let i = 0; i < plats.length; i++) {
         if (reach.has(i) || (excludes && excludes.has(i))) continue;
-        if (edgeKind(plats[cur], plats[i])) { reach.add(i); queue.push(i); }
+        if (kind(plats[cur], plats[i])) { reach.add(i); queue.push(i); }
       }
     }
     return reach;
@@ -302,15 +445,24 @@ function validateLevel(level, prevLevel) {
     });
     if (host < 0) { err('secret ' + s.id + ': fish #' + s.fishIndex + ' sits on no platform'); return; }
     if (host === goalIdx) err('secret ' + s.id + ': secret fish sits on the goal platform — not a secret');
-    const without = reachableSet(new Set([host]));
+    // WS-W4FIX: the secret-critical-path question ("can the player reach
+    // the goal without the secret platform?") is a live-capability
+    // question, so it uses the live model, like the gate check below.
+    const without = reachableSet(new Set([host]), true);
     if (goalIdx >= 0 && !without.has(goalIdx)) {
       err('secret ' + s.id + ': goal is unreachable without the secret platform — the secret is on the critical path');
     }
   });
 
-  /* collapsing-gate expectation for this level */
+  /* collapsing-gate expectation for this level.
+   * WS-W4FIX: uses the LIVE model (reachableSet(..., true)) — the gate
+   * must hold against what the engine can actually do, including
+   * double+dash. Under the old discounted model L2 and L3 passed this
+   * check while the live engine bypassed both gates; the corrected
+   * model must FAIL the gate check on the old geometry (that failure is
+   * the intended exposure — see the commit message). */
   if (collapsing.size > 0 && goalIdx >= 0 && entryIdx >= 0) {
-    const withoutCollapse = reachableSet(new Set(collapsing));
+    const withoutCollapse = reachableSet(new Set(collapsing), true);
     const gated = !withoutCollapse.has(goalIdx);
     if (gated !== GATE[level.id]) {
       err('collapsing-gate mismatch: goal ' + (gated ? 'IS' : 'is NOT') +
@@ -369,6 +521,24 @@ check('physics sanity: jumpMax(0) ~= 5.35, jumpMax(2.0) ~= 3.31, doubleMax(3.2) 
   assert.ok(Math.abs(jumpMax(2.0) - 3.31) < 0.05, 'jumpMax(2.0)=' + jumpMax(2.0));
   assert.ok(doubleMax(3.2) > 6.5 && doubleMax(3.2) < 7.0, 'doubleMax(3.2)=' + doubleMax(3.2));
 });
+/* WS-W4FIX: double+dash model sanity — the anchors of the measured
+ * table (proof-w4.cjs micro section, apex-timed). The reachability
+ * envelope is 0.92 x measured; the live envelope is x1.0. The ceiling
+ * is 4.59 (3.99 apex + 0.6 landing tolerance): a rise of 4.0 is
+ * LANDABLE (the live G2/G3 proofs boarded at 4.0), and a rise of 4.6
+ * is not. The L3 gate redesign relies on rise 5.0, 0.41 above the
+ * ceiling. */
+check('physics sanity: doubleDashMax(0) ~= 13.84, (2.0) ~= 12.73, (-2.7) ~= 14.83, live(4.0) ~= 11.42, live(4.6) = -1', () => {
+  assert.ok(Math.abs(doubleDashMax(0) - 13.84) < 0.05, 'doubleDashMax(0)=' + doubleDashMax(0));
+  assert.ok(Math.abs(doubleDashMax(2.0) - 12.73) < 0.05, 'doubleDashMax(2.0)=' + doubleDashMax(2.0));
+  assert.ok(Math.abs(doubleDashMax(-2.7) - 14.83) < 0.05, 'doubleDashMax(-2.7)=' + doubleDashMax(-2.7));
+  assert.ok(Math.abs(doubleDashLive(0) - 15.04) < 0.05, 'doubleDashLive(0)=' + doubleDashLive(0));
+  assert.ok(Math.abs(doubleDashLive(2.0) - 13.84) < 0.05, 'doubleDashLive(2.0)=' + doubleDashLive(2.0));
+  assert.ok(Math.abs(doubleDashLive(4.0) - 11.42) < 0.05, 'doubleDashLive(4.0)=' + doubleDashLive(4.0));
+  assert.ok(Math.abs(doubleLive(4.0) - 5.88) < 0.05, 'doubleLive(4.0)=' + doubleLive(4.0));
+  assert.strictEqual(doubleDashLive(4.6), -1, 'doubleDashLive(4.6)=' + doubleDashLive(4.6));
+  assert.strictEqual(doubleLive(4.6), -1, 'doubleLive(4.6)=' + doubleLive(4.6));
+});
 
 /* ---- sabotage tests: the validator must catch broken data ---- */
 check('sabotage: unreachable fish is caught', () => {
@@ -405,7 +575,7 @@ check('sabotage: hazard covering a whole platform is caught', () => {
 });
 check('sabotage: fish on a collapsing platform is caught', () => {
   const bad = JSON.parse(JSON.stringify(levels[2]));
-  bad.fish[0] = { x: -5, y: 2.9, z: -218 }; // onto collapsing platform #2
+  bad.fish[0] = { x: -5, y: 2.9, z: -226 }; // onto collapsing platform #2
   const errs = validateLevel(bad, levels[1]);
   assert.ok(errs.some((e) => e.includes('sits on collapsing platform')), 'no error raised: ' + errs.join(' | '));
 });
@@ -420,6 +590,51 @@ check('sabotage: schema warning (floating fish) is caught', () => {
   bad.fish.push({ x: 0, y: 30, z: -130 });
   const errs = validateLevel(bad, null);
   assert.ok(errs.some((e) => e.includes('schema warning')), 'no error raised: ' + errs.join(' | '));
+});
+/* WS-W4FIX sabotage tests: each gate's redesign must be load-bearing.
+ * L2's fix is individually load-bearing (the secret ledge is directly
+ * reachable from ledge #2, which needs no collapsing platform). L3's
+ * two fixes are JOINTLY load-bearing and individually redundant: the
+ * route to the Heart island runs through the moving platform, so
+ * reverting either fix alone still gates (the other fix blocks the
+ * route) — that redundancy is deliberate defence in depth, and the
+ * two checks below pin it. Reverting BOTH L3 fixes re-creates the
+ * full old bypass route and must trip the gate check. */
+check('sabotage: L2 secret ledge moved back to the bypassable spot is caught', () => {
+  const bad = JSON.parse(JSON.stringify(levels[1]));
+  bad.platforms[5].x = -6; bad.platforms[5].z = -190; // old G1 spot: 9.0 gap, drop 2.7 from ledge #2
+  bad.fish[7].x = -6; bad.fish[7].z = -190; // keep the secret fish on its ledge
+  const errs = validateLevel(bad, levels[0]);
+  assert.ok(errs.some((e) => e.includes('collapsing-gate mismatch')), 'no error raised: ' + errs.join(' | '));
+});
+check('sabotage: L3 both gate fixes reverted is caught', () => {
+  const bad = JSON.parse(JSON.stringify(levels[2]));
+  bad.platforms[3].top = 2.6; // old G2 height: rise 1.4 from ledge #1, live double+dash 14.20 > 6.5 gap
+  bad.fish[6].y = 3.6; // keep the moving-platform fish on it
+  bad.platforms[9].top = 7.2; // old G3 height: rise 2.0 from ledge #7, live double+dash 13.84 > 9.5 gap
+  bad.goal.top = 7.2; // goal sits on the island
+  bad.checkpoints[1].top = 7.2; // checkpoint 2 sits on the island
+  bad.fish[4].y = 8.2; bad.fish[5].y = 8.2; // keep the island fish on it
+  const errs = validateLevel(bad, levels[1]);
+  assert.ok(errs.some((e) => e.includes('collapsing-gate mismatch')), 'no error raised: ' + errs.join(' | '));
+});
+check('defence in depth: L3 moving platform reverted alone still gates (Heart island rise 5.0)', () => {
+  const bad = JSON.parse(JSON.stringify(levels[2]));
+  bad.platforms[3].top = 2.6; // G2 fix reverted: the platform is boardable from ledge #1 again
+  bad.fish[6].y = 3.6; // keep the moving-platform fish on it
+  const errs = validateLevel(bad, levels[1]);
+  assert.ok(!errs.some((e) => e.includes('collapsing-gate mismatch')),
+    'gate broke with only the MP fix reverted: ' + errs.join(' | '));
+});
+check('defence in depth: L3 Heart island reverted alone still gates (first collapse blocks the ledge)', () => {
+  const bad = JSON.parse(JSON.stringify(levels[2]));
+  bad.platforms[9].top = 7.2; // G3 fix reverted: the island is reachable from ledge #7 again
+  bad.goal.top = 7.2;
+  bad.checkpoints[1].top = 7.2;
+  bad.fish[4].y = 8.2; bad.fish[5].y = 8.2;
+  const errs = validateLevel(bad, levels[1]);
+  assert.ok(!errs.some((e) => e.includes('collapsing-gate mismatch')),
+    'gate broke with only the island fix reverted: ' + errs.join(' | '));
 });
 
 console.log(failures === 0

@@ -171,4 +171,82 @@ check('migrate() is pure: it does not mutate its input', () => {
   assert.strictEqual(JSON.stringify(v2), before);
 });
 
+check('defaultSettings include the pause binding (game parity, M4 Step 3)', () => {
+  const { defaultSettings } = require('../src/saveStore');
+  assert.deepStrictEqual(defaultSettings().bindings.pause, ['KeyP', 'Escape']);
+  assert.deepStrictEqual(defaultSave().settings.bindings.pause, ['KeyP', 'Escape']);
+});
+
+check('PP-11: v2 worldBest migrates to v3 intact; malformed entries are dropped', () => {
+  const v2 = {
+    schemaVersion: 2, bestZone: [8, 8, 0], lifetimeFish: 5, wins: 1, bestTime: 95,
+    ach: {}, settings: defaultSave().settings,
+    worldBest: { 1: { time: 95.5, fish: 8 }, 2: { time: -3, fish: 99 }, 3: null },
+    unlockedWorld: 2
+  };
+  const store = new SaveStore(memStorage({ [SAVE_KEY]: JSON.stringify(v2) }));
+  const r = store.load();
+  assert.strictEqual(r.status, 'migrated');
+  assert.deepStrictEqual(r.data.worldBest[1], { time: 95.5, fish: 8 });
+  assert.strictEqual(r.data.worldBest[2], null, 'negative time must not migrate');
+  assert.strictEqual(r.data.worldBest[3], null);
+});
+
+check('PP-25: hostile saved bindings are dropped on load, action keeps its default', () => {
+  const { isValidKeyCode } = require('../src/saveStore');
+  assert.strictEqual(isValidKeyCode('Space'), true);
+  assert.strictEqual(isValidKeyCode('KeyW'), true);
+  assert.strictEqual(isValidKeyCode('<img src=x>'), false);
+  assert.strictEqual(isValidKeyCode('javascript:alert(1)'), false);
+  assert.strictEqual(isValidKeyCode(''), false);
+  const bad = defaultSave();
+  bad.settings.bindings.jump = ['<img src=x>', 'Space'];
+  bad.settings.bindings.forward = ['<script>alert(1)</script>'];
+  bad.settings.bindings.slide = 'not-an-array';
+  const store = new SaveStore(memStorage({ [SAVE_KEY]: JSON.stringify(bad) }));
+  const r = store.load();
+  assert.strictEqual(r.status, 'ok');
+  assert.deepStrictEqual(r.data.settings.bindings.jump, ['Space']);
+  assert.deepStrictEqual(r.data.settings.bindings.forward, ['KeyW', 'ArrowUp']);
+  assert.deepStrictEqual(r.data.settings.bindings.slide, ['KeyX']);
+});
+
+check('PP-23: save() never lets a corrupt primary clobber the good backup', () => {
+  const good = defaultSave(); good.lifetimeFish = 77;
+  const storage = memStorage({
+    [SAVE_KEY]: '{corrupt json!!!',
+    [BACKUP_KEY]: JSON.stringify(good)
+  });
+  const store = new SaveStore(storage);
+  const fresh = defaultSave(); fresh.lifetimeFish = 1;
+  assert.strictEqual(store.save(fresh), true);
+  assert.strictEqual(JSON.parse(storage._map[BACKUP_KEY]).lifetimeFish, 77,
+    'the good backup must survive a persist that follows a corrupt primary');
+  assert.strictEqual(JSON.parse(storage._map[SAVE_KEY]).lifetimeFish, 1);
+});
+
+check('m2g: malformed (non-numeric) schemaVersion normalizes to v1 and migrates, not future', () => {
+  for (const bad of ['banana', NaN, null, {}, []]) {
+    const store = new SaveStore(memStorage({ [SAVE_KEY]: JSON.stringify({ bestZone: [3, 0, 0], schemaVersion: bad }) }));
+    const r = store.load();
+    assert.strictEqual(r.status, 'migrated', 'schemaVersion ' + JSON.stringify(bad) + ' gave ' + r.status);
+    assert.strictEqual(r.data.bestZone[0], 3, 'progress lost on malformed schemaVersion');
+    assert.strictEqual(r.data.schemaVersion, SCHEMA_VERSION);
+  }
+  const future = new SaveStore(memStorage({ [SAVE_KEY]: JSON.stringify({ schemaVersion: 99, bestZone: [8, 8, 8] }) }));
+  const rf = future.load();
+  assert.strictEqual(rf.status, 'future');
+  assert.strictEqual(rf.futureVersion, 99);
+});
+
+check('PP-23: a future-versioned backup is never restored (falls through to corrupt)', () => {
+  const storage = memStorage({
+    [SAVE_KEY]: '{corrupt',
+    [BACKUP_KEY]: JSON.stringify({ schemaVersion: 99, bestZone: [8, 8, 8] })
+  });
+  const r = new SaveStore(storage).load();
+  assert.strictEqual(r.status, 'corrupt');
+  assert.deepStrictEqual(r.data.bestZone, [0, 0, 0]);
+});
+
 console.log(`\nPASS: ${n} save-storage checks`);
