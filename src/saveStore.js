@@ -228,7 +228,10 @@ function migrate(parsed) {
   }
   // Seed v3 per-level records from the v2 per-world bests, so existing
   // players keep their progress: world N's best maps to its final level.
-  var worldFinalLevel = { 1: 'world1-level3', 2: 'world2-level3', 3: 'world3-level3' };
+  // WS-M4QUAL (PP-44): Worlds 1-3 ship ONE level each (worldN-level1);
+  // the old map seeded records under worldN-level3, ids that do not
+  // exist — orphaned records nothing ever reads. Seed the real ids.
+  var worldFinalLevel = { 1: 'world1-level1', 2: 'world2-level1', 3: 'world3-level1' };
   [0, 1, 2].forEach(function (zi) {
     var best = data.bestZone[zi];
     if (best > 0) {
