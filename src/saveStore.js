@@ -14,8 +14,13 @@
  *
  * Schema v3 (this prototype) extends v2 without breaking it:
  *  - v2 fields are preserved verbatim (bestZone, lifetimeFish, wins,
- *    bestTime, ach, settings, unlockedWorld) so a v3 build can still
- *    read a v2 save and a downgrade does not destroy progress.
+ *    bestTime, ach, settings, unlockedWorld, worldBest) so a v3 build can
+ *    still read a v2 save and a downgrade does not destroy progress.
+ *    worldBest (PP-11 per-world challenge records) was missing from the
+ *    first prototype draft and is preserved since M4 Step 3.
+ *  - Settings bindings are sanitized on load against the PP-25 key-code
+ *    allowlist (a hostile saved binding is dropped, the action keeps its
+ *    default); the default bindings include the game's pause binding.
  *  - New: per-level records keyed by level id — { bestFish, bestTime,
  *    medal: 'none'|'bronze'|'silver'|'gold', secretsFound: [ids],
  *    completed: bool } — replacing the 3-slot bestZone array as the
@@ -62,9 +67,31 @@ function defaultSettings() {
     bindings: {
       forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'],
       left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
-      jump: ['Space'], dash: ['ShiftLeft', 'ShiftRight', 'KeyK'], slide: ['KeyX']
+      jump: ['Space'], dash: ['ShiftLeft', 'ShiftRight', 'KeyK'], slide: ['KeyX'],
+      // M4 Step 3: the pause binding is part of the game's saved table
+      // (the prototype omitted it — the game would have lost Pause on
+      // defaults). InputState ignores it (not a gameplay action).
+      pause: ['KeyP', 'Escape']
     }
   };
+}
+
+/* PP-25/SEC-01: allowlist of real KeyboardEvent.code values — the single
+ * copy, owned here. A saved binding must be one of these; anything else
+ * (markup, script, junk) is dropped by sanitize() on load and rejected
+ * by the game's setBinding() at rebind time. Built from the UI Events
+ * code tables; length capped (real codes are <= 15 chars). */
+var VALID_KEY_CODE_RE = /^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|F([1-9]|1[0-9]|2[0-4])|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Space|ShiftLeft|ShiftRight|ControlLeft|ControlRight|AltLeft|AltRight|MetaLeft|MetaRight|Escape|Enter|Tab|Backspace|Delete|Insert|Home|End|PageUp|PageDown|CapsLock|NumLock|ScrollLock|Pause|PrintScreen|ContextMenu|Minus|Equal|BracketLeft|BracketRight|Semicolon|Quote|Backquote|Backslash|Comma|Period|Slash|IntlBackslash|IntlRo|IntlYen|NumpadAdd|NumpadSubtract|NumpadMultiply|NumpadDivide|NumpadDecimal|NumpadEnter|NumpadEqual|AudioVolumeUp|AudioVolumeDown|AudioVolumeMute|MediaPlayPause|MediaStop|MediaTrackNext|MediaTrackPrevious|BrowserBack|BrowserForward|BrowserRefresh|BrowserHome|LaunchApplication1|LaunchApplication2)$/;
+function isValidKeyCode(code) {
+  return typeof code === 'string' && code.length <= 15 && VALID_KEY_CODE_RE.test(code);
+}
+/* PP-25: keep at most 4 allowlisted codes per action; an action left
+ * with nothing keeps its default binding instead of going unbound. */
+function sanitizeBindings(list, fallback) {
+  if (!Array.isArray(list)) return fallback.slice();
+  var out = [];
+  for (var i = 0; i < list.length && out.length < 4; i++) if (isValidKeyCode(list[i])) out.push(list[i]);
+  return out.length ? out : fallback.slice();
 }
 
 function defaultSave() {
@@ -73,6 +100,9 @@ function defaultSave() {
     bestZone: [0, 0, 0],          // v2 compat: best fish per world 1-3
     lifetimeFish: 0, wins: 0, bestTime: 0,
     ach: {}, settings: defaultSettings(), unlockedWorld: 1,
+    // M4 Step 3: per-world challenge records (PP-11) are a v2 field and
+    // must survive the v3 migration — the prototype dropped them.
+    worldBest: { 1: null, 2: null, 3: null },
     levels: {},                    // v3: levelId -> record (see below)
     cosmetics: { owned: ['scarf-red'], equipped: { scarf: 'scarf-red', hat: null, trail: null } },
     bestRuns: {}                   // v3: levelId -> { time, valid, fish }
@@ -99,6 +129,21 @@ function sanitize(data) {
   if (!data.ach || typeof data.ach !== 'object' || Array.isArray(data.ach)) { data.ach = {}; fixes.push('ach reset'); }
   else Object.keys(data.ach).forEach(function (k) { if (data.ach[k] !== true) delete data.ach[k]; });
   data.unlockedWorld = clampInt(data.unlockedWorld, 1, 8, 1);
+  // PP-11: per-world challenge records — null or {time >= 0, fish 0..8};
+  // anything else is ignored (reset to null) rather than trusted.
+  if (!data.worldBest || typeof data.worldBest !== 'object' || Array.isArray(data.worldBest)) {
+    data.worldBest = { 1: null, 2: null, 3: null };
+  } else {
+    for (var w = 1; w <= 3; w++) {
+      var wb = data.worldBest[w];
+      if (wb && typeof wb === 'object' && typeof wb.time === 'number' && isFinite(wb.time) && wb.time >= 0 &&
+          typeof wb.fish === 'number' && isFinite(wb.fish)) {
+        data.worldBest[w] = { time: wb.time, fish: Math.max(0, Math.min(8, Math.floor(wb.fish))) };
+      } else if (wb !== null && wb !== undefined) {
+        data.worldBest[w] = null; fixes.push('worldBest[' + w + '] reset');
+      }
+    }
+  }
   if (!data.settings || typeof data.settings !== 'object') {
     data.settings = defaultSettings(); fixes.push('settings reset');
   } else {
@@ -110,6 +155,15 @@ function sanitize(data) {
     if (typeof data.settings.muted !== 'boolean') data.settings.muted = false;
     if (typeof data.settings.reduceShake !== 'boolean') data.settings.reduceShake = false;
     if (typeof data.settings.reduceFlash !== 'boolean') data.settings.reduceFlash = false;
+    // PP-25: a hostile or junk saved binding is dropped on load; an
+    // action left with nothing keeps its default binding.
+    if (!data.settings.bindings || typeof data.settings.bindings !== 'object') {
+      data.settings.bindings = JSON.parse(JSON.stringify(def.bindings));
+    } else {
+      Object.keys(def.bindings).forEach(function (a) {
+        data.settings.bindings[a] = sanitizeBindings(data.settings.bindings[a], def.bindings[a]);
+      });
+    }
   }
   if (!data.levels || typeof data.levels !== 'object' || Array.isArray(data.levels)) data.levels = {};
   Object.keys(data.levels).slice(0, MAX_LEVELS).forEach(function (id) {
@@ -151,6 +205,17 @@ function migrate(parsed) {
     ? parsed.bestTime : 0;
   if (parsed.ach && typeof parsed.ach === 'object') {
     Object.keys(parsed.ach).forEach(function (k) { if (parsed.ach[k] === true) data.ach[k] = true; });
+  }
+  // PP-11: per-world challenge records are a v2 field — carry them over
+  // (a null or malformed entry is left null; sanitize() re-checks).
+  if (parsed.worldBest && typeof parsed.worldBest === 'object') {
+    for (var w = 1; w <= 3; w++) {
+      var wb = parsed.worldBest[w];
+      if (wb && typeof wb === 'object' && typeof wb.time === 'number' && isFinite(wb.time) && wb.time >= 0 &&
+          typeof wb.fish === 'number' && isFinite(wb.fish)) {
+        data.worldBest[w] = { time: wb.time, fish: Math.max(0, Math.min(8, Math.floor(wb.fish))) };
+      }
+    }
   }
   if (parsed.unlockedWorld) data.unlockedWorld = clampInt(parsed.unlockedWorld, 1, 8, 1);
   if (parsed.settings && typeof parsed.settings === 'object') {
@@ -201,9 +266,13 @@ SaveStore.prototype.load = function () {
   try { parsed = JSON.parse(raw); }
   catch (e) { return this._recover(raw); }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return this._recover(raw);
-  var version = parsed.schemaVersion === undefined ? 1 : parsed.schemaVersion;
-  if (typeof version !== 'number' || version > SCHEMA_VERSION) {
-    return { status: 'future', data: null, fixes: [], futureVersion: version };
+  // M4 Step 3: a missing or NON-NUMERIC schemaVersion is a malformed v1
+  // save, not a future one — the game has always normalized those (m2g
+  // behaviour); only a NUMERIC version newer than ours is future.
+  var version = parsed.schemaVersion;
+  if (typeof version !== 'number' || !isFinite(version)) version = 1;
+  if (version > SCHEMA_VERSION) {
+    return { status: 'future', data: null, fixes: [], futureVersion: parsed.schemaVersion };
   }
   if (version < SCHEMA_VERSION) {
     var migrated = migrate(parsed);
@@ -221,10 +290,16 @@ SaveStore.prototype._recover = function (badRaw) {
     try {
       var parsed = JSON.parse(backup);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        var version = parsed.schemaVersion === undefined ? 1 : parsed.schemaVersion;
-        var data = version < SCHEMA_VERSION ? migrate(parsed) : parsed;
-        if (version === SCHEMA_VERSION) sanitize(data);
-        return { status: 'recovered', data: data, fixes: ['primary corrupt, restored backup'] };
+        // Same version rule as load(): malformed normalizes to v1, only
+        // a NUMERIC newer version is future — and a future backup is
+        // never restored (the old game refused it too).
+        var version = parsed.schemaVersion;
+        if (typeof version !== 'number' || !isFinite(version)) version = 1;
+        if (version <= SCHEMA_VERSION) {
+          var data = version < SCHEMA_VERSION ? migrate(parsed) : parsed;
+          if (version === SCHEMA_VERSION) sanitize(data);
+          return { status: 'recovered', data: data, fixes: ['primary corrupt, restored backup'] };
+        }
       }
     } catch (e) { /* backup also corrupt */ }
   }
@@ -247,7 +322,17 @@ SaveStore.prototype.save = function (data) {
     try { previous = this.storage.getItem(SAVE_KEY); } catch (e) { /* no previous */ }
     var text = JSON.stringify(copy);
     if (previous) {
-      try { this.storage.setItem(BACKUP_KEY, previous); } catch (e) { /* backup best-effort */ }
+      /* PP-23: only back up a previous primary that actually parses, so
+         a corrupt primary never clobbers the good backup (the game
+         parse-checked here before the migration; the module must too —
+         after a recovery the primary is corrupt and the backup is the
+         only good copy). */
+      try {
+        var prevParsed = JSON.parse(previous);
+        if (prevParsed && typeof prevParsed === 'object') {
+          try { this.storage.setItem(BACKUP_KEY, previous); } catch (e) { /* backup best-effort */ }
+        }
+      } catch (e) { /* corrupt previous: leave the backup alone */ }
     }
     this.storage.setItem(SAVE_KEY, text);
     this.saveError = false;
@@ -282,6 +367,7 @@ if (typeof module !== 'undefined' && module.exports) {
     SaveStore: SaveStore, SCHEMA_VERSION: SCHEMA_VERSION, SAVE_KEY: SAVE_KEY,
     BACKUP_KEY: BACKUP_KEY, CORRUPT_KEY: CORRUPT_KEY,
     defaultSave: defaultSave, defaultSettings: defaultSettings,
-    defaultLevelRecord: defaultLevelRecord, migrate: migrate, sanitize: sanitize
+    defaultLevelRecord: defaultLevelRecord, migrate: migrate, sanitize: sanitize,
+    isValidKeyCode: isValidKeyCode, sanitizeBindings: sanitizeBindings
   };
 }

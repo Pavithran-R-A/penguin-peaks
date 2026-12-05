@@ -179,6 +179,18 @@ InputState.prototype.restoreDefaults = function () {
   this._codeToAction = this._buildCodeMap();
 };
 
+/**
+ * Replace the whole binding table (e.g. after the user rebinds a key in
+ * settings — the game owns the binding UI and its PP-16 conflict rules,
+ * InputState just tracks the result). Deep-copies, so later caller-side
+ * edits cannot corrupt live state. M4 Step 2: rebuildKeyMap() calls this
+ * so the game's saved bindings and the input state can never drift.
+ */
+InputState.prototype.setBindings = function (bindings) {
+  this.bindings = JSON.parse(JSON.stringify(bindings));
+  this._codeToAction = this._buildCodeMap();
+};
+
 InputState.prototype.serializeBindings = function () {
   return JSON.parse(JSON.stringify(this.bindings));
 };

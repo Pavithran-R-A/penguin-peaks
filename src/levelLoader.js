@@ -1,0 +1,151 @@
+'use strict';
+/**
+ * Penguin Peaks — level loader (Phase C, M4 Step 4; extended WS-W4).
+ *
+ * Builds a level from parsed level data by calling the game's existing
+ * builder functions (addPlatform, makeFish, makeCrab, addSpikes, the
+ * decor builders, makeCheckpoint). Pure mapping, no THREE / DOM / I/O:
+ * the caller supplies the builders, so the same code runs in Node tests
+ * (recording stubs) and in the game (the real builders).
+ *
+ * Contract: `level` must already be normalized (normalizeLevel /
+ * parseLevel from src/levelFormat.js) — the loader trusts the normalized
+ * shape but still fails loudly (throws) on structurally invalid input
+ * rather than building half a level. The game normalizes the embedded
+ * level data and then calls buildLevel once per world.
+ *
+ * The GOAL is validated and returned in the summary but NOT materialized
+ * here: the goal flag is a game-level singleton (one flag, one
+ * flagPos), built by the game from the final level's goal. Worlds 1-2
+ * goals are their end checkpoints, not separate flags — routing them
+ * through a goal builder would build three flags.
+ *
+ * The caller owns the shared arrays: each builder is expected to push
+ * into the game's platforms / fishes / enemies / hazards arrays (as the
+ * existing builders do) and return the created object; buildLevel
+ * collects the return values into the summary so tests can diff them.
+ * Call order follows the game's original construction sequence:
+ * platforms, decor, hazards, fish, checkpoints, enemies.
+ *
+ * WS-W4 additions (World 4, Crystal Caverns):
+ *  - decor types crystal / arch / lantern (addCrystal / addArch /
+ *    addLantern builders); the Heart (a crystal with scale >= 2.0) is
+ *    distinguished by the game builder, not the loader;
+ *  - hazard type collapsing-ice: the loader resolves the host platform
+ *    (the platform under the hazard's x/z at its top) and calls
+ *    markCollapsing(platform) — the hazard itself is not a separate
+ *    solid and never enters the game's damage-hazard array; the summary
+ *    records a {type:'collapsing-ice', ..., platform} descriptor;
+ *  - world-4 spikes and crabs are built with a {crystal:true} option so
+ *    the game renders the crystal visual (same trigger / patrol);
+ *  - every built entity is tagged with levelId (and fish with their
+ *    fishIndex) so the game can count per-level fish, chain goals and
+ *    tell worlds apart without z-thresholds.
+ */
+function buildLevel(level, builders) {
+  if (!level || typeof level !== 'object' || Array.isArray(level)) {
+    throw new Error('buildLevel: level must be a level object');
+  }
+  var id = level.id || '(unnamed)';
+  if (!Array.isArray(level.platforms) || level.platforms.length === 0) {
+    throw new Error('buildLevel: level "' + id + '" has no platforms');
+  }
+  if (!Array.isArray(level.fish)) {
+    throw new Error('buildLevel: level "' + id + '" has no fish array');
+  }
+  if (!Array.isArray(level.checkpoints)) {
+    throw new Error('buildLevel: level "' + id + '" has no checkpoints array');
+  }
+  if (!level.goal || typeof level.goal.x !== 'number' ||
+      typeof level.goal.z !== 'number' || typeof level.goal.top !== 'number') {
+    throw new Error('buildLevel: level "' + id + '" has no valid goal');
+  }
+  var need = ['addPlatform', 'makeFish', 'makeCrab', 'addSpikes',
+    'addPine', 'addMound', 'addSnowman', 'addCrystal', 'addArch', 'addLantern',
+    'makeCheckpoint', 'markCollapsing'];
+  need.forEach(function (name) {
+    if (!builders || typeof builders[name] !== 'function') {
+      throw new Error('buildLevel: missing builder "' + name + '"');
+    }
+  });
+
+  var out = {
+    level: level, platforms: [], fishes: [], enemies: [],
+    hazards: [], checkpoints: [], decor: [],
+    goal: level.goal, spawn: level.spawn
+  };
+
+  level.platforms.forEach(function (p) {
+    var opts = {};
+    if (p.move) opts = { moveAxis: p.move.axis, moveRange: p.move.range, moveSpeed: p.move.speed };
+    // Worlds 1-3 have no slippery platforms; the flag is passed through
+    // so a future slippery level is not silently flattened (the game
+    // has no slippery physics yet — that is World 4 work).
+    if (p.slippery) opts.slippery = true;
+    var plat = builders.addPlatform(p.x, p.z, p.w, p.d, p.top, opts);
+    plat.levelId = level.id;
+    out.platforms.push(plat);
+  });
+  (level.decor || []).forEach(function (d) {
+    var built;
+    if (d.type === 'pine') built = builders.addPine(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'mound') built = builders.addMound(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'snowman') built = builders.addSnowman(d.x, d.top, d.z);
+    else if (d.type === 'crystal') built = builders.addCrystal(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'arch') built = builders.addArch(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'lantern') built = builders.addLantern(d.x, d.top, d.z, d.scale);
+    else throw new Error('buildLevel: unknown decor type "' + d.type + '" in level "' + id + '"');
+    built.levelId = level.id;
+    out.decor.push(built);
+  });
+  (level.hazards || []).forEach(function (hz) {
+    if (hz.type === 'spikes') {
+      // World 4 crystal spikes: same trigger, crystal visual.
+      var spike = builders.addSpikes(hz.x, hz.z, hz.top,
+        level.world === 4 ? { crystal: true } : undefined);
+      if (spike) { spike.levelId = level.id; out.hazards.push(spike); }
+      else out.hazards.push({ x: hz.x, z: hz.z, top: hz.top, levelId: level.id });
+    } else if (hz.type === 'collapsing-ice') {
+      var host = null;
+      out.platforms.forEach(function (p) {
+        if (Math.abs(p.x - hz.x) < 0.001 && Math.abs(p.z - hz.z) < 0.001 &&
+            Math.abs(p.top - hz.top) < 0.001) host = p;
+      });
+      if (!host) {
+        throw new Error('buildLevel: collapsing-ice at (' + hz.x + ',' + hz.z +
+          ') sits on no platform in level "' + id + '"');
+      }
+      builders.markCollapsing(host);
+      out.hazards.push({ type: 'collapsing-ice', x: hz.x, z: hz.z, top: hz.top,
+        levelId: level.id, platform: host });
+    } else {
+      throw new Error('buildLevel: unsupported hazard type "' + hz.type + '" in level "' + id + '"');
+    }
+  });
+  level.fish.forEach(function (f, i) {
+    var fish = builders.makeFish(f.x, f.y, f.z);
+    fish.levelId = level.id;
+    fish.fishIndex = i;
+    out.fishes.push(fish);
+  });
+  level.checkpoints.forEach(function (c) {
+    var cp = builders.makeCheckpoint(c.x, c.z, c.top);
+    cp.levelId = level.id;
+    out.checkpoints.push(cp);
+  });
+  (level.enemies || []).forEach(function (e) {
+    if (e.type !== 'crab') {
+      throw new Error('buildLevel: unknown enemy type "' + e.type + '" in level "' + id + '"');
+    }
+    // World 4 crystal-crabs: same patrol, crystal-shell visual.
+    var crab = builders.makeCrab(e.x, e.z, e.top, e.range, e.axis, e.speed,
+      level.world === 4 ? { crystal: true } : undefined);
+    crab.levelId = level.id;
+    out.enemies.push(crab);
+  });
+  return out;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { buildLevel: buildLevel };
+}
