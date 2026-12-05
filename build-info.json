@@ -1,8 +1,8 @@
 {
   "name": "penguin-peaks",
   "version": "1.1.0",
-  "gitSha": "c13324a5806e3108921c80db43119b9e1303d8e0",
-  "gitBranch": "ws-w4",
-  "gitClean": false,
-  "builtAt": "2026-12-04T20:14:16.812Z"
+  "gitSha": "978bd648c8728cd7ce1761f1c715aa756cbc9894",
+  "gitBranch": "release/penguin-peaks-commercial-v1",
+  "gitClean": true,
+  "builtAt": "2026-12-05T17:58:29.657Z"
 }
