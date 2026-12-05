@@ -1,0 +1,129 @@
+{
+  "generatedAt": "2026-12-05T16:01:26.970Z",
+  "width": 1920,
+  "height": 1080,
+  "shots": [
+    {
+      "levelId": "world6-level1-first-light",
+      "view": "entry",
+      "x": 0,
+      "y": 16,
+      "z": -457,
+      "note": "spawn pad, rune isle + aurora ahead",
+      "file": "shot-w6-world6-level1-first-light-entry.png",
+      "bytes": 315518
+    },
+    {
+      "levelId": "world6-level1-first-light",
+      "view": "mid",
+      "x": 0,
+      "y": 16.4,
+      "z": -469,
+      "note": "rune isle — first rune, lit path ahead",
+      "file": "shot-w6-world6-level1-first-light-mid.png",
+      "bytes": 203513
+    },
+    {
+      "levelId": "world6-level1-first-light",
+      "view": "goal",
+      "x": 0,
+      "y": 18.8,
+      "z": -516,
+      "note": "goal island, lantern arch + aurora bands",
+      "file": "shot-w6-world6-level1-first-light-goal.png",
+      "bytes": 317379
+    },
+    {
+      "levelId": "world6-level1-first-light",
+      "view": "secret",
+      "x": -9,
+      "y": 21.3,
+      "z": -518,
+      "note": "secret ledge behind the arch",
+      "file": "shot-w6-world6-level1-first-light-secret.png",
+      "bytes": 297280
+    },
+    {
+      "levelId": "world6-level2-rune-garden",
+      "view": "entry",
+      "x": 0,
+      "y": 18.8,
+      "z": -514,
+      "note": "spawn pad, rune garden ahead",
+      "file": "shot-w6-world6-level2-rune-garden-entry.png",
+      "bytes": 296242
+    },
+    {
+      "levelId": "world6-level2-rune-garden",
+      "view": "mid",
+      "x": 0,
+      "y": 20,
+      "z": -541,
+      "note": "lit path segment, moving platform ahead",
+      "file": "shot-w6-world6-level2-rune-garden-mid.png",
+      "bytes": 155484
+    },
+    {
+      "levelId": "world6-level2-rune-garden",
+      "view": "goal",
+      "x": 0,
+      "y": 22,
+      "z": -581,
+      "note": "goal island, lantern arch",
+      "file": "shot-w6-world6-level2-rune-garden-goal.png",
+      "bytes": 336532
+    },
+    {
+      "levelId": "world6-level2-rune-garden",
+      "view": "secret",
+      "x": 9,
+      "y": 24.5,
+      "z": -581,
+      "note": "secret ledge lit by the third rune",
+      "file": "shot-w6-world6-level2-rune-garden-secret.png",
+      "bytes": 278825
+    },
+    {
+      "levelId": "world6-level3-the-long-night",
+      "view": "entry",
+      "x": 0,
+      "y": 22,
+      "z": -579,
+      "note": "spawn pad, the long night ahead",
+      "file": "shot-w6-world6-level3-the-long-night-entry.png",
+      "bytes": 293729
+    },
+    {
+      "levelId": "world6-level3-the-long-night",
+      "view": "mid",
+      "x": 0,
+      "y": 24,
+      "z": -621,
+      "note": "checkpoint isle, wisp crossing ahead",
+      "file": "shot-w6-world6-level3-the-long-night-mid.png",
+      "bytes": 206750
+    },
+    {
+      "levelId": "world6-level3-the-long-night",
+      "view": "goal",
+      "x": 0,
+      "y": 26,
+      "z": -656,
+      "note": "goal island, lantern arch + aurora",
+      "file": "shot-w6-world6-level3-the-long-night-goal.png",
+      "bytes": 337534
+    },
+    {
+      "levelId": "world6-level3-the-long-night",
+      "view": "secret",
+      "x": 9,
+      "y": 28.5,
+      "z": -658,
+      "note": "secret ledge behind the chain",
+      "file": "shot-w6-world6-level3-the-long-night-secret.png",
+      "bytes": 190666
+    }
+  ],
+  "errors": [],
+  "pass": true
+}
