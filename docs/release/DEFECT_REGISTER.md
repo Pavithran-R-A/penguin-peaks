@@ -337,6 +337,95 @@ wired into `tests/run-all.js`.
   the screenshot run reports `music=blizzard-ridge` on start.
 - **Status:** RESOLVED — WS-W5 (`9ff3aac`).
 
+> NOTE (coordinator 2026-12-05): register PP-47..PP-61 are confirmed in `docs/release/PP47_61_REPRODUCTION.md`; their register entries are to be added by the PP-47..61 fix wave. The two defects below were filed by WS-W6 as PP-47/PP-48 and renumbered PP-62/PP-63 at integration because register PP-47/PP-48 already belong to the 2026-12-05 owner brief's findings.
+
+## New — PP-62 (World 6, WS-W6, 2026-12-05)
+
+### PP-62 — High — the rune order gate compared runes across ALL built levels, so a World 6 Level 2 rune could never light
+
+- **File:** `app/index.html` (`step()` rune order gate) + `index.html` (synced copy)
+- **Reproduction:** build all six worlds' levels at load (the normal
+  game start), start World 6 Level 2, step on rune-2 (order 2) after
+  lighting rune-1 — or, more directly, run
+  `tests/test-w6-mechanics.js`: the check "rune-2 did not light
+  after rune-1" failed. A World 6 Level 2 rune-2 waited on Level 1's
+  and Level 3's rune-1s, which are never stepped on during a Level 2
+  run, so the rune would never light and its segment (the L2 moving
+  platform) would never appear — Level 2 would be uncompletable.
+- **Root cause:** the order gate compared the stepped rune against
+  every rune in the global `runes[]` array, but all six worlds'
+  levels are built at load — so runes from levels the player is not
+  in were treated as prerequisites. The per-level validator's BFS
+  was already scoped (it works on one level's puzzles only) and
+  needed no change; only the live sim gate was global.
+- **Proposed fix:** scope the order gate to the rune's own
+  `levelId` (runes with no `levelId`, i.e. test-arena runes, group
+  together). No schema change, no level-data change.
+- **Regression test:** `tests/test-w6-mechanics.js` — "PP-62: the
+  order gate is scoped per level…" (asserts ≥ 7 wired-in level
+  runes exist unlit, then arena rune-1 lights despite them) +
+  `tests/proof-w6.cjs` rune section R1/R2 (wrong-order no-op,
+  correct-order light on the live levels).
+- **Verification evidence:** `tests/test-w6-mechanics.js` 11/11
+  green; `tests/proof-w6.cjs` rune section PASS.
+- **Status:** RESOLVED — WS-W6 (`1b473a9`).
+
+## New — PP-63 (World 6, WS-W6, 2026-12-05)
+
+### PP-63 — Medium — World 5 Level 3's crab patrols across the World 6 Level 1 entry pad, and its secret fish is collectible from World 6 play
+
+- **Files:** `src/levels/world5-level3-whiteout-pass.json` (crab 3 at
+  (4.4,−457), range 1; secret ledge #11 at (9,−461) with fish #8)
+  + `src/levels/world6-level1-first-light.json` (entry pad #0 at
+  (0,−459) 12×10 top 16 == W5 L3 goal island #10 verbatim)
+- **Reproduction:** the entry-pad rule makes every world's Level 1
+  platform #0 the previous world's Level 3 goal island, verbatim —
+  so W6 L1 #0 IS W5 L3 #10 (same rect, same top). All six worlds'
+  levels are built at load, so W5 L3's crab 3 is live during W6 L1
+  play. Verified in the harness (`/tmp/dbg-crab.cjs`, seed 12345):
+  start World 6, place the penguin at (4.4,16,−457) on the entry
+  pad — the crab (enemies[14], patrol x 3.4..5.4 at z=−457) hits it
+  twice within 10 s (hearts 3→2 during the 30-frame settle, then
+  2→1 in the loop). Separately: standing on W5 L3's secret ledge
+  #11 (9,18.5,−461) during W6 L1 play collects its secret fish
+  (fish (9,19.64,−461) taken=true; `levelFish` records it under
+  `world5-level3-whiteout-pass`).
+- **Why it matters:** a World 6 player who wanders east on the
+  entry pad — or is knocked east — takes damage from a crab that
+  belongs to another world, with no telegraph that it is there
+  (the W6 teach toast says wisps are the hazard). The W5 secret
+  fish can also be stolen from W6 play, polluting the W5 level's
+  in-session fish state. The intended north path from the spawn
+  (0,−457 → 0,−461.5) stays ≥ 3.4 u from the patrol, so the
+  completionist prover runs were never hit (par/zero sections all
+  finished with 3 hearts) — this is off-path, not on-path.
+- **Why the W4/W5 boundary is clean:** W4 L3's crabs are at
+  (−4,−255) and (−2,−240), far from its goal island (0,−272) — no
+  enemy sits on the shared island. W5 L3 is the first level to
+  place an enemy on its goal island, so the bleed starts at W6.
+- **Related observation (not a separate defect):** the shared
+  island is built twice (W5 #10 and W6 #0 are coplanar meshes with
+  the same top at y=16) — the same duplication exists at the W4/W5
+  boundary and is inherent to the entry-pad rule; no flicker is
+  visible in the still screenshots, and flicker would need motion
+  observation to confirm, so it is noted here, not filed.
+- **Proposed fix (coordinator decision — NOT fixed by WS-W6):**
+  either move W5 L3 crab 3 off the goal island (W5 data change;
+  would need the W5 prover re-run — WS-W6 does not touch W5 data),
+  or gate enemy damage by the enemy's level in world mode. WS-W6
+  leaves the W6 data and the engine untouched: the W6 entry pad
+  must stay verbatim-equal to the W5 L3 goal island, and the
+  completionist evidence shows the intended route is safe.
+- **Regression test:** none yet — the coordinator should add one
+  when the fix lands (harness: start World 6, stand anywhere on
+  the L1 entry pad for 10 s, assert hearts stay 3; and assert no
+  W5-level fish is taken during a W6 L1 completion).
+- **Verification evidence:** `/tmp/dbg-crab.cjs` output (crab hit
+  true, hearts 3→1; W5 secret fish taken=true from W6 L1);
+  `tests/evidence/shot-w6-world6-level1-first-light-entry.png`
+  shows the W5 windmill hut + crab 3 on the W6 entry pad.
+- **Status:** OPEN — COORDINATOR DECISION 2026-12-05 ~22:15 IST: deferred to the PP-47..61 fix wave. The fix wave must first determine whether this is W5-data-only or a general "enemies from inactive levels are live during world-mode play" engine defect (check whether other levels' enemies are active during other levels' play), then fix at the right layer + add the regression test specified above (10 s entry-pad stand, hearts stay 3; no W5 fish taken during a W6 L1 completion). World 6 is still shippable as built: the intended route never touches the crab.
+
 ## Investigated and cleared (no defect filed)
 
 - **L1 early completion on the prover route (WS-W5):** the first

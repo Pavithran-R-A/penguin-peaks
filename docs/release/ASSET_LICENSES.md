@@ -137,14 +137,31 @@ crack state — see `WORLD4_MECHANICS.md` §3–§5). **World 5 art is built
 - Drifting snow intensification is the existing particle system
   driven by the wind state; no new asset.
 
-## 6. Worlds 6–8 art — NOT yet built (no assets to license yet)
+## 6. Worlds 6–8 art — World 6 BUILT (WS-W6, 2026-12-05); Worlds 7–8 NOT yet built
 
-Worlds 6–8 are **designed only** (`WORLD_DESIGNS.md`, `M4_WORK_BREAKDOWN.md`,
-`GAME_DESIGN_DOCUMENT.md` §4/§7). No art assets exist yet for:
+World 6 art is built and shipped in this workstream. All of it is
+original procedural geometry (Three.js primitives — boxes, cones,
+cylinders, torus rings, planes, octahedrons) authored by the WS-W6
+worker in `app/index.html` / `index.html` on branch `ws-w6`, 2026-12-05.
+No third-party assets, no textures, no external files:
 
-- World 6: aurora sky shader/bands, glowing rune tiles, lantern
-  arches, night pines.
-- World 7: ice gate, pillars, banners, crumbling-bridge segments.
+- Aurora sky bands: 3 large additive translucent planes (green /
+  teal / violet) high above the World 6 course (`auroraBands` /
+  `auroraGroup`, `app/index.html`).
+- Glowing rune tiles: octahedron stone + torus ring per rune,
+  dim material pulsing, lit material steady bright
+  (`addRune`, `runeDimMat` / `runeLitMat`).
+- Lit-path tops: the glowing top material swapped onto a platform
+  when its rune lights (`litTopMat`).
+- Lantern arches: arch + hanging lanterns (`addLanternArch`) —
+  L1 goal island (scale 1.5), L3 goal island (scale 2.0).
+- Night pines: dark indigo-green pine + tiny glow dot
+  (`addNightPine`).
+- Wisps: glowing orb + sprite glow (`makeWisp`).
+
+Worlds 7–8 are **designed only** (`WORLD_DESIGNS.md`,
+`M4_WORK_BREAKDOWN.md`, `GAME_DESIGN_DOCUMENT.md` §4/§7). No art
+assets exist yet for:
 - World 8: summit flag (larger, gold), sunrise sky, memorial cairn.
 
 **Rule for whoever builds them (from `M4_WORK_BREAKDOWN.md`):** all

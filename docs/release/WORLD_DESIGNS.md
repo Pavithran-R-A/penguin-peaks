@@ -193,10 +193,15 @@ rune lights the next path segment (environmental puzzle, no fail state:
 a wrong step just doesn't light anything).
 **New art:** aurora sky shader/bands, glowing rune tiles, lantern
 arches, night pines.
-**New code (sim):** rune state per level (`hazards`/`decor` extension
-or a new `puzzles` array in the format — **format v1.1 decision needed
-before L1 is built**; do not hack runes into `decor`); lit-path
-segments as platform visibility state.
+**New code (sim):** rune state per level in the new `puzzles`
+array (format v1.1, implemented WS-W6 2026-12-05 —
+`src/levelFormat.js` + `src/levelLoader.js`, `334ca5c`); lit-path
+segments as platform visibility state. **Status: BUILT** —
+levels 6-1 – 6-3 live in `src/levels/world6-level*.json`,
+wired into the game (`1b473a9`), prover green
+(`tests/evidence/proof-w6.json`), 12 screenshots
+(`tests/evidence/shot-w6-*.png`). See
+`docs/release/WORLD6_MECHANICS.md` (as-built spec).
 **Difficulty:** gaps ≤ 5u; the challenge is route-finding, not
 precision. No new enemy — wisp hazards drift slowly and are avoidable
 by waiting. This is the breather world after Blizzard Ridge.
@@ -237,8 +242,9 @@ by waiting. This is the breather world after Blizzard Ridge.
   the aurora flares.
 - **Levels:** 6-1 First Light (7 fish, 0 enemies, 1 wisp, 1 secret);
   6-2 Rune Garden (8 fish, 2 wisps, 1 secret); 6-3 The Long Night
-  (9 fish, 3 wisps, 2 secrets). Blocked on the format v1.1 `puzzles`
-  decision — do not build 6-1 until it is made.
+  (9 fish, 3 wisps, 2 secrets). **Built WS-W6 2026-12-05**
+  (the format v1.1 `puzzles` decision that blocked 6-1 is made and
+  implemented — see `LEVEL_FORMAT.md` §6).
 - **Tests (M4):** rune logic test (step order, relighting, reset on
   respawn); wisp drift test (never enters a checkpoint island); format
   v1.1 schema test for the new `puzzles` field.

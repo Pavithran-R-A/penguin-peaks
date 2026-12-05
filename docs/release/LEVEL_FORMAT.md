@@ -213,3 +213,30 @@ checkpoint island) — the test list already specified in
 `M4_WORK_BREAKDOWN.md` World 6. Until then, no level file may use
 `puzzles`, and `LEVEL_VALIDATION_PLAN.md` checks for World 6 levels
 16–18 stay NOT STARTED.
+
+**Implementation note (WS-W6, 2026-12-05 — landed in `334ca5c` /
+`9c8e09c`):** implemented exactly as decided above.
+`src/levelFormat.js`: `FORMAT_VERSION = 1.1`,
+`SUPPORTED_VERSIONS = [1, 1.1]`; `validateLevel` accepts both `1`
+and `1.1` (v1 files with no `puzzles` still parse unchanged);
+`PUZZLE_TYPES = ['rune']`; puzzle entry `{type:'rune', id`
+(unique kebab), `x/z/top` numbers, `lights` optional string[],
+`order` optional positive int, unique across puzzles`}`; platform
+fields `seg` (optional string, unique within level) and `litBy`
+(optional string, must match a rune puzzle id in the same level —
+error otherwise); each `lights` entry must match a platform `seg`
+whose `litBy` === that rune id; completeness rule — a `litBy`
+platform must be named in its rune's `lights`; `normalizeLevel`
+fills `puzzles: []` by default. `ENEMY_TYPES` gains `'wisp'`;
+`DECOR_TYPES` gains `'lantern-arch'`, `'nightpine'`; `MECHANICS`
+gains `'rune'`. `src/levelLoader.js` builds puzzles immediately
+after platforms (before decor), passes `litBy`/`seg` through to
+platform opts, routes `wisp` enemies via `makeWisp`, and dispatches
+the new decor types. Verified by `tests/test-arch-level-format.js`
+(21 checks), `tests/test-arch-level-loader.js`,
+`tests/test-world6-levels.js` (25 checks, 14 sabotage tests), and
+`scripts/validate-levels.js` (all 12 level files valid, zero
+errors/warnings). The three World 6 JSONs are the only v1.1 files;
+all other levels stay v1 and are unaffected. `LEVEL_VALIDATION_PLAN.md`
+rows 16–18 are signed off A/B/C/E/H/J green 2026-12-05 (see that
+doc); the v1.1 decision is no longer blocking.

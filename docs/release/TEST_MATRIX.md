@@ -116,6 +116,37 @@ integrated tip:
   only — no test or game-code change between `08d404f` and `38be9f4`
   beyond `RELEASE_MISSION.md` + `CHANGELOG.md`).
 
+## 1G. Results observed by WS-W6 on branch `ws-w6` (base `d310b59` + this workstream's changes)
+
+WS-W6 ran the full suite on the worktree tip after the World 6
+wiring, the prover-derived par updates, the shot set, and the docs:
+
+- `node tests/run-all.js` — **exit 0, 69/69 test files passed, ALL GREEN.**
+  Combined log: `tests/logs/run-all-2026-12-05T16-16-14-071Z.log`
+  (timestamp is UTC; 2026-12-05 21:46 IST). Wall time ~13 min.
+  The 3 new files since §1F are the WS-W6 additions: `world6`
+  (`tests/test-world6-levels.js`, 25 checks), `w6mech`
+  (`tests/test-w6-mechanics.js`, 11 checks), `w6wire`
+  (`tests/test-w6-wiring.js`, 12 checks) — see §2h.
+- `node tests/run-arch.js` — **exit 0, ALL ARCH PROTOTYPE TESTS GREEN
+  (8 files):** 13 level-loader checks passed (plus the other 7 arch
+  files green).
+- Separately run (NOT in `run-all.js`): `tests/proof-w6.cjs` — **all
+  8 sections pass** (rune, mp, par 5/5 seeds, zero-damage, death 3/3,
+  hazard wisp+unlit-path, save, visual F1–F5+F7) — see
+  `tests/evidence/proof-w6.json`. This JSON is from the full
+  no-filter run (all 8 sections populated in one run), not a
+  partial-run artifact — the WS-W5 half-empty mistake is not
+  repeated. `tests/shot-w6.cjs` — **12/12 shots** at 1920×1080 —
+  see `tests/evidence/shot-w6.json`. One defect found in this
+  workstream and left OPEN for a coordinator decision: PP-63 (W5 L3
+  crab patrols across the W6 L1 entry pad; see `DEFECT_REGISTER.md`).
+  One shot-script bug found and fixed during this workstream: the
+  script wrote its JSON to `shot-w5.json` (clobbering the W5 evidence
+  file); fixed to `shot-w6.json`, the W5 file restored from git, and
+  the W6 JSON is the script's own output renamed to the correct
+  filename (all 12 PNG byte sizes verified against the files).
+
 ## 1F. Results on the World 5 integrated tip (coordinator, branch `release/penguin-peaks-commercial-v1`)
 
 After merging `ws-w5` (worker tip `f195256`) + the coordinator's
@@ -263,6 +294,28 @@ and `tests/shot-w5.cjs` — the 12-shot 1080p screenshot set
 Par times from the prover's 5-seed run (2026-12-05): L1 18.10–19.03 s
 (gold 19, silver 20); L2 17.15–18.08 s (gold 18, silver 19); L3
 18.28–18.32 s (gold 19, silver 20).
+
+### 2h. World 6 level data + rune mechanic + wiring (WS-W6, 2026-12-05)
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-world6-levels.js` | World 6 levels 1–3 validate under schema v1.1 + W6 delta (zero errors/warnings); geometric/reachability BFS over (platform, litMask) states with 0.92 safety factor; rune rules (order gate scoped per level, `lights`/`litBy` completeness, wisp patrol never overlaps a checkpoint rect, fish ≥ 1.5u from edge, moving-platform fish stays over platform at every phase); cross-file chain incl. L1 entry == W5L3 goal; 14 sabotage tests (incl. full order reversal + self-hosted rune deadlock); 24 fish / 6 checkpoints / 3 goals / 7 runes / 8 lit segments | 25 | PASS |
+| `tests/test-w6-mechanics.js` | Rune prototype arena: step order, relighting, respawn reset, PP-62 order-gate scoping (per-level, not global), wisp drift (never enters a checkpoint island); 6-1 prototype review verdict KEEP runes (GDD §13 Q4 fallback not needed) | 11 | PASS |
+| `tests/test-w6-wiring.js` | World 6 wiring: geometry (24 fish, 6 checkpoints, 31 platforms, 6 wisps, 0 crabs, 7 runes), lock, start state, pickup/objective, L1→L2 chain (5/6 no advance, 6/6 advances, L2 teach toast), L2→L3→win + `worldBest[6]` + `ACH_AURORA_ISLES` + save round-trip, `ACH_AURORA_SECRETS`, theme bands, restart, Collection panel (24/24), W5-win unlocks W6, W6-win does NOT unlock 7, gameOver "World 6 of 6" | 12 | PASS |
+
+Separately run (NOT in `run-all.js`): `tests/proof-w6.cjs` — the
+input-driven World 6 prover (8 sections: rune, mp, par, zero, death,
+hazard, save, visual; all pass — see `tests/evidence/proof-w6.json`)
+and `tests/shot-w6.cjs` — the 12-shot 1080p screenshot set
+(`tests/evidence/shot-w6-*.png`, `tests/evidence/shot-w6.json`).
+Par times from the prover's 5-seed run (2026-12-05): L1 16.63–21.68 s
+(gold 17, silver 22); L2 22.98–31.97 s (gold 23, silver 32); L3
+29.30–43.02 s (gold 30, silver 44 — wide spread is wisp-wait
+variance). One defect found + fixed in this workstream: PP-62 (rune
+order gate was global across all built levels; scoped per level —
+see `DEFECT_REGISTER.md`). One finding, not a defect: the secret
+ledges are single-jumpable (knife-edge, via the 0.55 landing
+tolerance) — see `WORLD6_MECHANICS.md` §6.
 
 ## 3. Arch prototype tests (`tests/run-arch.js` — wired into `run-all.js` since WS-MIG Step 0; WS-M4QUAL extended `run-arch.js` from 3 files to all 8)
 
