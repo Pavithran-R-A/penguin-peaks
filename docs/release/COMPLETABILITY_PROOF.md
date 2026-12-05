@@ -4,13 +4,21 @@
 (mission branch `release/penguin-peaks-commercial-v1`; regression suite 17/17 green at base,
 re-run 2026-12-04, log `tests/logs/run-all-2026-12-04T16-15-54-617Z.log`.)
 **Proven:** 2026-12-04 — System 1 COMPLETE and all green (see §1). System 2
-live runs PARTIAL (see §3): the live driver demonstrates the individual
-mechanics (walks, fish pickups, the (0,−9.5) jump, one (−3.5,−17) jump
-landing) but the full 20-fish live chain is NOT yet proven on this VM —
-the jump takeoff variance (documented in §3) blocks it. The November
-20/20 live win (VERIFICATION.md §2 / STATUS.md, 2026-11-27, 222 s, 0
-console errors) stands as prior live evidence on the older M2 tree, not
-on the current tree.
+real-application runs (category (c)) PARTIAL (see §3): the real-app
+driver demonstrates the individual mechanics (walks, fish pickups, the
+(0,−9.5) jump, one (−3.5,−17) jump landing) but the full 20-fish
+real-application chain is NOT yet proven on this VM — the jump takeoff
+variance (documented in §3) blocks it. The November 20/20
+real-application input-driven win (category (c); VERIFICATION.md §2 /
+STATUS.md, 2026-11-27, 222 s, 0 console errors) stands as prior
+real-application evidence on the older M2 tree, not on the current tree.
+
+**Verification terminology:** System 1 is a **deterministic gameplay
+proof (category (a))** — the Node VM harness prover. System 2 is
+**real application input-driven completion (category (c))** — the real
+Electron app on this Linux VM, driven over CDP. Neither is a
+playthrough of the packaged Windows application (category (d)). See
+`VERIFICATION_TERMINOLOGY.md` for the canonical definitions.
 **Method:** two independent systems. System 1 drives the REAL game JS (inline
 `index.html`, loaded in a Node `vm` harness with seeded RNG and a controlled
 60 Hz fixed-step clock) using ONLY keyboard events (`keydown`/`keyup` →
@@ -19,26 +27,27 @@ with REAL `Input.dispatchKeyEvent` / `dispatchMouseEvent` events.
 **Forbidden everywhere, and not done anywhere:** teleporting the player,
 injecting collectible counts, calling `winGame()` directly, modifying hearts,
 bypassing mechanics. State is READ ONLY (`window.__game`) for steering.
-A synthetic state-based win is not a live win — every win below is a
-`state:'won'` reached by walking/jumping/dashing to the flag with the
-required fish, in the real physics.
+A synthetic state-based win is not a real-application input-driven
+win (category (c)) — every win below is a `state:'won'` reached by
+walking/jumping/dashing to the flag with the required fish, in the real
+physics.
 
 ## Results table (§7 items)
 
-| §7 item | System 1 (deterministic sim) | System 2 (live app, CDP) |
+| §7 item | System 1 — deterministic gameplay proof (category (a)) | System 2 — real application (category (c)), CDP |
 |---|---|---|
-| (a) Normal 20-fish victory, clean launch | 24/24 route WON on 3/3 seeds (the 20-fish win is a prefix of it: the flag is reached at 20 fish in mode (a)'s route) | **NOT PROVEN — best 5/20 fish live** (see §3) |
-| (b) All-24-fish run | **PASS — 3/3 seeds WON 24/24** (12345: 53.5 s, 2♥; 7: 51.98 s, 2♥; 999: 55.52 s, 1♥) | **NOT PROVEN — blocked on the (a) jump chain** (see §3) |
-| (c) Death + checkpoint recovery | **PASS** — 3 falls, hearts 3→2→1→0, respawn at CP1 (0,1.2,−32) twice, game over on the 3rd | **NOT PROVEN live — blocked on the (a) jump chain** (needs the W1 legs to CP1) |
-| (d) Double-jump routes | **PASS** — ledge (0,−55) reached, apex +3.83 (theory 3.99), fish collected, on all 3 seeds | **NOT PROVEN live** (ledge leg not reached; driver exists in mode (b)) |
-| (e) Dash routes | **PASS** — spur (−12,−85) crossed 7.5 gap both ways, dash-back landed, on all 3 seeds | **NOT PROVEN live** (spur leg not reached; driver exists in mode (b)) |
-| (f) Moving-platform transitions | **PASS** — MP1 entry/exit + MP2 entry/exit land, incl. riding fish (0,−51) / (0,−93), on all 3 seeds | **NOT PROVEN live** (MP legs not reached; driver exists in mode (b)) |
-| (g) Belly-slide control | **PASS** — slide 9.04–10.41 u/s (> 7.2 run), steered, braked 10.2→5.18, ends on release, 3/3♥ | **NOT PROVEN live** (slide leg not reached; driver exists) |
-| (h) Individual-world completion | **BLOCKED-ON-PP-11** — W2 max 16/16 fish, W3 max 8/8, flag warned, no win (see §4) | **NOT PROVEN live — blocked**: mode (h) needs a mode-(b) win profile to unlock W2/W3 (no win exists yet); the PP-11 block itself is proven in System 1 |
-| (i) Save persistence after close + reopen | save verified in sim (bestZone [8,8,8], lifetimeFish 24, wins 1, bestTime, unlockedWorld 3, 7 achievements) | **NOT PROVEN live — blocked**: mode (i) compares against a mode-(b) win save (no win exists yet) |
-| Micro: single-jump apex | 2.03 measured, 2.12 theory (all 3 seeds, 15 jump legs each) | 1.89–2.03 measured live (polling artifact — see §3); theory 2.12 |
-| Micro: double-jump apex | 3.83 measured, 3.99 theory (all 3 seeds) | not measured live (ledge not reached) |
-| Micro: dash gap | 7.5 crossed vs 10.3 theory range (5.8 + 25×0.18) | not measured live (spur not reached) |
+| (a) Normal 20-fish victory, clean launch | 24/24 route WON on 3/3 seeds (the 20-fish win is a prefix of it: the flag is reached at 20 fish in mode (a)'s route) | **NOT PROVEN — best 5/20 fish in the real app** (see §3) |
+| (b) All-24-fish run | **PASS — 3/3 seeds WON 24/24** (12345: 53.5 s, 2♥; 7: 51.98 s, 2♥; 999: 55.52 s, 1♥) | **NOT PROVEN in the real app — blocked on the (a) jump chain** (see §3) |
+| (c) Death + checkpoint recovery | **PASS** — 3 falls, hearts 3→2→1→0, respawn at CP1 (0,1.2,−32) twice, game over on the 3rd | **NOT PROVEN in the real app — blocked on the (a) jump chain** (needs the W1 legs to CP1) |
+| (d) Double-jump routes | **PASS** — ledge (0,−55) reached, apex +3.83 (theory 3.99), fish collected, on all 3 seeds | **NOT PROVEN in the real app** (ledge leg not reached; driver exists in mode (b)) |
+| (e) Dash routes | **PASS** — spur (−12,−85) crossed 7.5 gap both ways, dash-back landed, on all 3 seeds | **NOT PROVEN in the real app** (spur leg not reached; driver exists in mode (b)) |
+| (f) Moving-platform transitions | **PASS** — MP1 entry/exit + MP2 entry/exit land, incl. riding fish (0,−51) / (0,−93), on all 3 seeds | **NOT PROVEN in the real app** (MP legs not reached; driver exists in mode (b)) |
+| (g) Belly-slide control | **PASS** — slide 9.04–10.41 u/s (> 7.2 run), steered, braked 10.2→5.18, ends on release, 3/3♥ | **NOT PROVEN in the real app** (slide leg not reached; driver exists) |
+| (h) Individual-world completion | **BLOCKED-ON-PP-11** — W2 max 16/16 fish, W3 max 8/8, flag warned, no win (see §4) | **NOT PROVEN in the real app — blocked**: mode (h) needs a mode-(b) win profile to unlock W2/W3 (no win exists yet); the PP-11 block itself is proven in System 1 |
+| (i) Save persistence after close + reopen | save verified in the deterministic gameplay proof (bestZone [8,8,8], lifetimeFish 24, wins 1, bestTime, unlockedWorld 3, 7 achievements) | **NOT PROVEN in the real app — blocked**: mode (i) compares against a mode-(b) win save (no win exists yet) |
+| Micro: single-jump apex | 2.03 measured, 2.12 theory (all 3 seeds, 15 jump legs each) | 1.89–2.03 measured in the real app (polling artifact — see §3); theory 2.12 |
+| Micro: double-jump apex | 3.83 measured, 3.99 theory (all 3 seeds) | not measured in the real app (ledge not reached) |
+| Micro: dash gap | 7.5 crossed vs 10.3 theory range (5.8 + 25×0.18) | not measured in the real app (spur not reached) |
 
 ## 1. System 1 — deterministic simulation
 
@@ -146,7 +155,11 @@ north (`slideDir` [−1,0] → [−0.98,−0.2]) → braked 10.2→5.18 u/s (< 6
    x=−1.5, inside the spike radius — the x=−2.9 golden lane is the only
    southward route on that platform.
 
-## 3. System 2 — real application playthrough (CDP)
+## 3. System 2 — real application input-driven completion (category (c), CDP)
+
+System 2 drives the real Electron app on this Linux VM. It is
+category (c): real application input-driven completion — not a
+playthrough of the packaged Windows application (category (d)).
 
 **Driver:** `tests/proof-live.cjs` (rebuilt 2026-12-04 from the in-repo
 `tests/live-electron-check.cjs` pattern — the November CDP drivers
@@ -172,14 +185,14 @@ real KeyW walk north (pos (0,0,−5.07), speed 7.2), **game-time rate 0.669**
 (6.7 s game time in 10 s real), rAF 2.4 fps (SwiftShader on the VM —
 a render floor, not a game-logic rate), **0 console errors**.
 
-### 3a. Mode (a) — 20-fish victory: NOT PROVEN live (best 5/20 fish)
+### 3a. Mode (a) — 20-fish victory: NOT PROVEN in the real app (best 5/20 fish)
 
 ~20 mode-(a) attempts were run 2026-12-04 across a full day of driver
 iteration (evidence `tests/evidence/proof-live-a.json`, latest run:
 2 attempts, both fish 4, both failing at a W1 jump; best run overall:
 fish 5, failing at the (3.5,−24) jump). **0 console errors in every run.**
 
-Legs that pass live, consistently (dozens of runs):
+Legs that pass in the real app, consistently (dozens of runs):
 - W1 spawn fish W (−5,4), E (5,0) — walked to and collected (coast-in +
   game-time tap; see the driver notes below).
 - Recenter (0,2) + (0,−4) fly-by — the (0,−4) fish is collected on the
@@ -190,7 +203,7 @@ Legs that pass live, consistently (dozens of runs):
   (0.02,−11.49), (−0.12,−9.88), (0.09,−9.91), (0.01,−10.61)); single-jump
   apex measured 1.89–2.03 live (theory 2.12).
 
-Legs that pass live, once each (demonstrated, not repeatable on demand):
+Legs that pass in the real app, once each (demonstrated, not repeatable on demand):
 - W1 jump to (−3.5,−17) — landed once (debug run, apex 2.03, landing
   (−5.73,0.6,−14.71)); the (−3.5,−17) fish was then collected by the
   following stage walk (fish 4→5). That run then failed at the
@@ -225,16 +238,17 @@ The blocker — W1 jump takeoff variance (measured, not assumed):
   50% render scale (rate 0.669→0.94–1.28, frame time unchanged).
 - The November driver passed the same jumps on a fast machine (60 fps,
   ~0.02 game-s latency). The game is not at fault — System 1 proves the
-  route with the real physics — the VM's frame time is. A live chain
-  needs either a faster machine (real hardware) or a driver that fires
-  jumps from a stopped, calibrated position (not yet built).
+  route with the real physics — the VM's frame time is. A
+  real-application chain (category (c)) needs either a faster machine
+  (real hardware) or a driver that fires jumps from a stopped,
+  calibrated position (not yet built).
 
 | Mode | Result |
 |---|---|
-| (a) 20-fish victory, clean launch | **NOT PROVEN** — best 5/20 fish; (0,−9.5) jump passes most runs, (−3.5,−17) passed once, (3.5,−24) never passed live |
+| (a) 20-fish victory, clean launch | **NOT PROVEN** — best 5/20 fish; (0,−9.5) jump passes most runs, (−3.5,−17) passed once, (3.5,−24) never passed in the real app |
 | (b) All-24-fish run | **NOT RUN** — needs the (a) chain; driver exists and is ready |
 | (c) Death + checkpoint recovery | **NOT RUN** — needs the W1 legs to CP1; driver exists and is ready |
-| (d–g) Double-jump / dash / moving-platform / slide | **NOT PROVEN live** — legs exist in the mode-(b) driver, not reached |
+| (d–g) Double-jump / dash / moving-platform / slide | **NOT PROVEN in the real app** — legs exist in the mode-(b) driver, not reached |
 | (h) Individual-world completion | **NOT RUN** — needs a mode-(b) win profile to unlock W2/W3; the PP-11 block itself is proven in System 1 (§1c, §4) |
 | (i) Save persistence after close + reopen | **NOT RUN** — needs a mode-(b) win save to compare against |
 
@@ -253,16 +267,18 @@ Console errors across all live runs: **0**. Exceptions: **0**.
 ## 5. What remains unproven and why
 
 - System 2 modes (a/b/c/h/i): mode (a) ran ~20 attempts with best 5/20
-  fish — the full live chain is NOT proven on this VM (see §3 for the
-  exact blocker: ~0.4 s frame time → ~0.5 game-s input latency → jump
-  takeoff variance past the 0.16 s coyote window). Modes (b/c/h/i) were
-  not run: (b) and (c) need the (a) chain, and (h)/(i) need a mode-(b)
-  win profile/save, which does not exist yet. Their drivers are written
-  and ready (`tests/proof-live.cjs` modes b/c/h/i).
-- **Real Windows `.exe` execution**: the live proof runs the Linux
-  Electron build. The Windows `.exe` was not executed (no Windows machine
-  in this environment); packaging/MSIX/Store certification remain
-  owner-gated, per the mission doc.
+  fish — the full real-application chain (category (c)) is NOT proven
+  on this VM (see §3 for the exact blocker: ~0.4 s frame time → ~0.5
+  game-s input latency → jump takeoff variance past the 0.16 s coyote
+  window). Modes (b/c/h/i) were not run: (b) and (c) need the (a)
+  chain, and (h)/(i) need a mode-(b) win profile/save, which does not
+  exist yet. Their drivers are written and ready
+  (`tests/proof-live.cjs` modes b/c/h/i).
+- **Real Windows `.exe` execution (category (d))**: the System 2 proof
+  runs the Linux Electron build — category (c), not (d). The Windows
+  `.exe` was not executed (no Windows machine in this environment);
+  packaging/MSIX/Store certification remain owner-gated, per the
+  mission doc.
 - **Sound by ear, real gamepad, 60 fps feel, human playtest**: not
   verifiable from this environment; the VM's 2.4 fps render rate is a
   SwiftShader floor, not a hardware claim.

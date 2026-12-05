@@ -20,15 +20,15 @@ separate versioning scheme beyond `package.json` + `build-info.json`.
 ## Unreleased (M4 — in progress, base `07b7662`, merged tip `24dd07a`)
 
 - **WS-W4 + WS-W4FIX (2026-12-05):** World 4 (Crystal Caverns) wired
-  into the live game — slippery friction + collapsing-ice state
+  into the shipped game — slippery friction + collapsing-ice state
   machine, 3 levels with goal chaining, per-level evidence
   (WS-W4 commits `36d81c1`…`b87864c`, base `c13324a`; WS-W4FIX
   commits `3f69548`, `0d75a69`, `b4cf0e2`, `d15f6da`, `edb8e9a`).
-  Suite 57/57 + arch green on the merged tip; live prover 9/9
-  sections PASS, 5/5 chained completionist runs 25/25 fish; all
-  three collapsing gates hold live; 12/12 screenshots retaken on the
-  redesigned geometry. Merged into the mission branch by fast-forward
-  to `edb8e9a`.
+  Suite 57/57 + arch green on the merged tip; deterministic gameplay
+  prover (category (a)) 9/9 sections PASS, 5/5 chained completionist
+  runs 25/25 fish; all three collapsing gates hold in the prover;
+  12/12 rendered screenshots (category (b)) retaken on the redesigned
+  geometry. Merged into the mission branch by fast-forward to `edb8e9a`.
 - **M4 push (2026-12-05 ~17:07 IST):** 58 files pushed to remote
   `release/penguin-peaks-commercial-v1` in 10 website commits, remote
   tip `913e98e3b4ea347c6b249b1a8f00dc23f1ba2473` (parent-verified by
@@ -43,9 +43,10 @@ separate versioning scheme beyond `package.json` + `build-info.json`.
   by the worker, renumbered at integration); PP-39 doc-currency
   fixes (TEST_MATRIX/CHANGELOG/RELEASE_MISSION to the M4 push;
   REQUIREMENTS_TRACEABILITY/RELEASE_CHECKLIST/RELEASE_VERIFICATION
-  corrected); pp37/38/39 wired into `run-all.js`; live Electron
-  probe verified PP-26/33/35/42 + PP-40 regions + Tab focus order on
-  the Linux VM (see `docs/release/M3_REVALIDATION.md`).
+  corrected); pp37/38/39 wired into `run-all.js`; real-application
+  (category (c)) Electron probe verified PP-26/33/35/42 + PP-40
+  regions + Tab focus order on the Linux VM (see
+  `docs/release/M3_REVALIDATION.md`).
 - **WS-M4QUAL (2026-12-05):** M4 qualification on `01811af`
   (commits `6ba2c03`, `42cc63b`) — 12 integration areas in the
   shipping app; suite 63/63 (was 57/57; +pp37/38/39 wired + new
@@ -60,6 +61,19 @@ separate versioning scheme beyond `package.json` + `build-info.json`.
   collision resolved (CI defect renumbered PP-45); TEST_MATRIX.md
   §1B/§1C harmonized; integrated suite 63/63 re-run by the
   coordinator (see TEST_MATRIX.md §1D).
+- **WS-W5 (2026-12-05):** World 5 Blizzard Ridge — wind-gust +
+  updraft + shelter mechanic (prototype first), 3 levels
+  (First Gust / Shelter Run / Whiteout Pass, 26 fish), wired into
+  the shipped game (select, chaining 5-1→5-2→5-3, records, 2 new
+  achievements); deterministic gameplay prover (category (a)) 7/7
+  sections PASS (gust, par 5/5, zero, death, hazard, save, visual);
+  par times prover-derived (L1 19/20, L2 18/19, L3 19/20); 12 rendered
+  screenshots (category (b)) at 1920×1080; suite 66/66.
+  PP-46 fixed (theme.music nesting — blizzard track never switched).
+  Coordinator regenerated `proof-w5.json` from a full prover run
+  (`8a1a9c8`; the worker's committed copy was a save-only artifact).
+  Merged by fast-forward to `8a1a9c8`. See
+  `docs/release/WORLD5_MECHANICS.md`.
 
 - **WS-MIG Steps 0–4 (2026-12-05):** ARCHITECTURE.md migration Steps
   0–4 executed in order, suite green at every step. Step 0
@@ -102,8 +116,9 @@ separate versioning scheme beyond `package.json` + `build-info.json`.
 
 50 commits from `98ddc0e` to `07b7662`. Headline: PP-11..PP-26 +
 PP-27..PP-36 + PP-40..PP-42 fixed (29/32); suite 47/47 green at tip;
-deterministic completability proven (System 1); live chain partially
-proven (WS-D2). Open at tip: PP-37 (Electron patch), PP-38 (no CI),
+deterministic completability proven (System 1); real-application
+chain (category (c)) partially proven (WS-D2). Open at tip: PP-37
+(Electron patch), PP-38 (no CI),
 PP-39 (§25 ledger — closed by WS-P39 above).
 
 ### Milestone / workstream records
@@ -124,9 +139,10 @@ PP-39 (§25 ledger — closed by WS-P39 above).
   release/penguin-peaks-commercial-v1"
 - `c87a7bc` (2026-12-04) — "Phase D completability proof (WS-D):
   System 1 complete (24/24 on 3 seeds, death+checkpoint, PP-11 block,
-  slide); System 2 live driver + partial live evidence (best 5/20
-  fish, (0,-9.5) jump passes, (-3.5,-17) blocked by VM frame-time
-  latency — documented in docs/release/COMPLETABILITY_PROOF.md)"
+  slide); System 2 real-application driver (category (c)) + partial
+  real-application evidence (best 5/20 fish, (0,-9.5) jump passes,
+  (-3.5,-17) blocked by VM frame-time latency — documented in
+  docs/release/COMPLETABILITY_PROOF.md)"
 - `ec14e64` (2026-12-04) — "M3: record WS-N completion (SEC-01..10;
   security gate not met)"
 - `909acb5` (2026-12-04) — "Phase N: security + dependency report
@@ -275,8 +291,9 @@ this history.
 - `bec80bb` — "M2: completion record, live Electron evidence, README +
   gitignore"
 
-M2 evidence: live Electron win 20/20 fish, 0:52, 0 console errors
-(`VERIFICATION.md` §2); suite 17/17 green at `bec80bb`.
+M2 evidence: real-application input-driven win (category (c))
+20/20 fish, 0:52, 0 console errors (`VERIFICATION.md` §2); suite
+17/17 green at `bec80bb`.
 
 ## v1.0.0 — Windows Electron build (2026-11-27)
 

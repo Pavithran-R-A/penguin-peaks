@@ -10,10 +10,13 @@ World 4 by copying the `addPlatform` block in `app/index.html` — if the
 loader is not ready, that is the first task, not a reason to hard-code.
 **Per-level acceptance (every level, no exceptions):** level JSON validates
 with zero errors and zero unsigned warnings; Phase D reachability prover
-passes every mandatory jump at multiple timings; an input-driven
-completion (no teleports, no `winGame()` calls) is recorded; medal par
-times are set from real playthrough data; the §7 visual checklist passes;
-no placeholders, no inaccessible world-map buttons.
+passes every mandatory jump at multiple timings; a deterministic
+gameplay proof (category (a)) — input-driven completion with no
+teleports, no `winGame()` calls — is recorded; medal par times are set
+from prover-run data (category (a)); the §7 visual checklist passes;
+no placeholders, no inaccessible world-map buttons. (Categories per
+`VERIFICATION_TERMINOLOGY.md`; a prover run is never a "playthrough"
+of the packaged application.)
 
 **Shared per-world checklist (applies to Worlds 4–8):**
 
@@ -25,7 +28,7 @@ no placeholders, no inaccessible world-map buttons.
 - [ ] 6–10 fish per level, 1–2 secrets per level, 2 checkpoints (min 1)
 - [ ] Per-level medals (bronze/silver/gold) + par times from real runs
 - [ ] 2 new achievements (world completion + world secret set)
-- [ ] Reachability proof + input-driven completion evidence per level
+- [ ] Reachability proof + deterministic gameplay proof (category (a)) per level
 - [ ] Visual checklist + screenshot set per level
 - [ ] Save records verified (per-level best fish/time/medal persist)
 
@@ -181,9 +184,11 @@ endurance and memory, not any single jump.
 | 8-2 | Aurora's Farewell | Callbacks: runes (W6) then chains (W7) | 9 fish, 3 crabs, 2 secrets |
 | 8-3 | The Summit | The final ascent: all mechanics, the sunrise, the ending — the last fish is the hardest secret in the game | 10 fish, 3 crabs, 2 secrets; ending sequence (flag + sunrise + Collection summary) |
 
-**Tests:** full-campaign input-driven completion (Adventure mode,
-Worlds 1–8, one run); ending-sequence test (flag triggers the ending,
-not just the win screen); save-verification after campaign completion.
+**Tests:** full-campaign completion (Adventure mode, Worlds 1–8, one
+run — deterministic gameplay proof, category (a), as a minimum;
+real-application input-driven completion, category (c), preferred);
+ending-sequence test (flag triggers the ending, not just the win
+screen); save-verification after campaign completion.
 **Risks:** anticlimax — the ending must feel earned. If the summit
 sequence reads as "just another flag", it is not done; add the sunrise
 transition and the Collection summary before calling W8 complete.

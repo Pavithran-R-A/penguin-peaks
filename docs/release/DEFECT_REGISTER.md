@@ -308,8 +308,59 @@ wired into `tests/run-all.js`.
   green (see `docs/release/M4_QUALIFICATION.md` §9).
 - **Status:** RESOLVED — WS-M4QUAL.
 
+## New — PP-46 (World 5, WS-W5, 2026-12-05)
+
+### PP-46 — Low — World 5 level JSONs carried `music`/`ambience` as top-level fields, so the blizzard track never switched
+
+- **File:** `src/levels/world5-level*.json` (data) + `app/index.html`
+  (`applyTheme` reads `theme.music`)
+- **Reproduction:** start World 5; `G.musicTrack` stays `'sunset'`
+  instead of `'blizzard-ridge'`. The three W5 JSONs originally had
+  `music: "blizzard-ridge"` / `ambience: "howling-wind"` as top-level
+  fields, but `applyTheme` reads `theme.music` / `theme.ambience`
+  (the W4 pattern — W4's JSONs nest them inside `theme`). The
+  wiring test `tests/test-w5-wiring.js` failed on the music assertion
+  and exposed it.
+- **Root cause:** the W5 writer (`scripts/write-w5-levels.cjs`)
+  placed the two fields at the wrong nesting level; nothing in the
+  validator checks that `theme.music` exists (the schema treats
+  `theme` as an opaque integer palette + optional strings, and the
+  top-level `music` field is silently ignored).
+- **Proposed fix:** move `music`/`ambience` inside `theme` in all
+  three JSONs (the W4 pattern); update the validator identity check
+  to read `theme.music` / `theme.ambience`. No schema change — the
+  top-level fields were never part of v1.
+- **Regression test:** `tests/test-w5-wiring.js` (music assertion)
+  + `tests/test-world5-levels.js` (validator identity check reads
+  `theme.music`/`theme.ambience`).
+- **Verification evidence:** `tests/test-w5-wiring.js` 12/12 green;
+  the screenshot run reports `music=blizzard-ridge` on start.
+- **Status:** RESOLVED — WS-W5 (`9ff3aac`).
+
 ## Investigated and cleared (no defect filed)
 
+- **L1 early completion on the prover route (WS-W5):** the first
+  prover route for Level 1 walked from (2,−321) to the secret-ledge
+  stage (−4,−321) straight through (−1,−321), 2.0u from the goal
+  (−1,−323) — inside the 3.4 goal trigger radius with 7 fish
+  (`fishRequired`) — so Level 1 completed early with 7 fish and the
+  record was written before the secret fish was collected. This is
+  by-design goal behaviour (the goal completes the level once the
+  required fish are collected; the player is not forced to collect
+  every fish), not a game defect. The prover route was fixed with a
+  north detour (walk (2,−317) → (−4,−317), every point ≥ 3.6u from
+  the goal — the same pattern as the W4 L3 Heart-ledge detour).
+  No finding filed.
+- **Driver `fellCount` heuristic does not fire on a cross-level
+  respawn (WS-W5):** the prover's fall detector (hearts drop + back
+  at the spawn + `y < −5` or > 3u from the spawn before the frame)
+  works for same-level checkpoint respawns (the death test passes
+  on all 3 levels) but did not increment when the penguin fell in
+  Level 2 and respawned at the Level 1 spawn — the mechanism is not
+  understood. The wind hazard test no longer gates on `fellCount`;
+  it gates on the direct evidence (exactly 1 heart lost + the
+  penguin back at the L1 spawn). The harness quirk is documented in
+  `tests/proof-w5.cjs`, not filed as a game defect. No finding filed.
 - **`body{touch-action:none}` vs scrollable start card:** checked whether touch users can scroll the card at short heights. Per the touch-action intersection rule the scroll gesture is resolved against the scrolling element (`.card`, `overflow-y:auto`) and its descendants, so the body's `none` does not block touch scrolling inside the card. No defect; live phone confirmation still belongs to OWNER_ACTIONS.md #4.
 - **`startGame()` not resetting run state:** `startGame()` (1202) only clears transient input; it never resets fish/hearts/time/spawn. Unreachable in practice — the start screen is never re-shown (only `classList.add('hidden')` on it exists), so `startGame()` can only run from a fresh state. Latent trap if a future flow re-shows the title; no finding filed.
 - **Fall damage bypassing invulnerability:** the fall branch deducts a heart without checking `invuln`. Judged intended (environmental loss vs damage) — no finding filed.

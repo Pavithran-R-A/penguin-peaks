@@ -13,8 +13,11 @@
   `package.json`, installed via `package-lock.json` (164 packages, v3).
 - **Everything else is original** — code, art, levels, music, sound —
   created for this project. **No third-party art or audio is bundled.**
-- **Worlds 4–8 art is designed but NOT yet built.** There are no art
-  assets for Worlds 4–8 to license yet; when they are built, their
+- **Worlds 4–5 art is built** (World 4: crystal formations, lanterns,
+  collapsing-ice cracks; World 5: windmill hut, shelter alcoves,
+  windsock/flag props — all original procedural geometry, §2/§5).
+  Worlds 6–8 art is designed but NOT yet built. There are no art
+  assets for Worlds 6–8 to license yet; when they are built, their
   provenance must be recorded here (see §5).
 - The `m2/` + `proof-*` screenshots under `tests/evidence/` are
   original captures of this game's own rendering (see §4).
@@ -71,7 +74,7 @@ Per `THIRD_PARTY_NOTICES.md` and `SECURITY_REPORT.md` (source review,
 | Asset | Provenance |
 |---|---|
 | Pebbles the penguin, red scarf, sunset/snow/floating-ice look, all platforms, fish, crabs, flags, pines, snowman | Modelled and textured **in code** in `app/index.html` (Three.js primitives + procedural materials). No copied assets, no imported models or textures. |
-| Levels (Worlds 1–3 geometry; World 4 levels 1–3 data) | Hand-authored: Worlds 1–3 hard-coded in `app/index.html`; World 4 as schema-v1 JSON in `src/levels/world4-level*.json` (+ `src/levels/manifest.json`, partial — World 4 only). Original designs per `GAME_DESIGN_DOCUMENT.md` / `WORLD_DESIGNS.md`. |
+| Levels (Worlds 1–3 geometry; World 4 levels 1–3 data; World 5 levels 1–3 data) | Hand-authored: Worlds 1–3 hard-coded in `app/index.html`; World 4 as schema-v1 JSON in `src/levels/world4-level*.json`; World 5 as schema-v1 JSON in `src/levels/world5-level*.json` (WS-W5, 2026-12-05, + `src/levels/manifest.json`, now 5 worlds, 9 levels). Original designs per `GAME_DESIGN_DOCUMENT.md` / `WORLD_DESIGNS.md`. |
 | Soundtrack + ambient wind | Synthesized live with the Web Audio API in `app/index.html` (original 16-step pentatonic loop). **No audio files, no licensed music.** |
 | Fonts | System fonts only (Verdana/Geneva/sans-serif). No webfonts. |
 | Game code (`app/index.html`, `main.js`, `scripts/`, `src/`, `tests/`) | Original; `package.json` license field: MIT. Author: Pavithran-R-A (`package.json` author field). |
@@ -102,6 +105,11 @@ third-party images and need no licence:
   `proof-system1.json`, `proof-live-*.json`,
   `proof-live-stopped-*.json`) are machine-generated run records from
   the project's own drivers.
+- `shot-w4-*.png` (12 files, 1920×1080) — WS-W4 World 4 screenshot
+  set (2026-12-05); `shot-w5-*.png` (12 files, 1920×1080) — WS-W5
+  World 5 screenshot set (2026-12-05, `tests/shot-w5.cjs`,
+  `tests/evidence/shot-w5.json`). Both are original captures of this
+  game's own rendering from the shipping Electron build.
 
 Note: the M0–M2 snapshot commit `bfe7a6e5` deliberately excluded 6
 binary evidence PNGs from the GitHub snapshot (backed up to pCloud);
@@ -109,16 +117,31 @@ the local tip `bec80bb` holds them. See `RELEASE_MISSION.md` base
 commits. No screenshot in this repo depicts any third-party game or
 copyrighted material.
 
-## 5. Worlds 4–8 art — NOT yet built (no assets to license yet)
+## 5. Worlds 4–5 art — BUILT (original procedural geometry)
 
-Worlds 4–8 are **designed only** (`WORLD_DESIGNS.md`, `M4_WORK_BREAKDOWN.md`,
-`GAME_DESIGN_DOCUMENT.md` §4/§7). The only built artefacts are the
-three World 4 level JSON files (data, original — §2 above). No art
-assets exist yet for:
+World 4 art is built (crystal formations, lantern props, collapsing-ice
+crack state — see `WORLD4_MECHANICS.md` §3–§5). **World 5 art is built
+(WS-W5, 2026-12-05, `app/index.html` builders `addWindmill`,
+`addShelter`, `addWindsock`, `addFlag`):**
 
-- World 4: crystal formations (3 sizes), lantern props, cave ceiling
-  silhouette, collapsing-ice crack texture/state.
-- World 5: windmill hut, shelter alcoves, windsock/flag props.
+- Windmill hut (the world landmark, scale 2.0 on the Level 3 goal
+  island; scale 1.2 on the Level 1 goal island) — brown hut with warm
+  lantern windows, grey roof, four spinning blades. Original
+  procedural geometry (boxes + cylinders), no external asset.
+- Shelter alcoves (6 decor + 8 `shelter: true` platforms) — dark hut
+  with a warm lantern window; the wind-free read is visual, not just
+  mechanical.
+- Windsock / flag props (6 windsocks, 5 flags) — tilt and fly with
+  the live wind state (droop in lull, fly in gust); the wind
+  telegraphs are gameplay information, not scenery.
+- Drifting snow intensification is the existing particle system
+  driven by the wind state; no new asset.
+
+## 6. Worlds 6–8 art — NOT yet built (no assets to license yet)
+
+Worlds 6–8 are **designed only** (`WORLD_DESIGNS.md`, `M4_WORK_BREAKDOWN.md`,
+`GAME_DESIGN_DOCUMENT.md` §4/§7). No art assets exist yet for:
+
 - World 6: aurora sky shader/bands, glowing rune tiles, lantern
   arches, night pines.
 - World 7: ice gate, pillars, banners, crumbling-bridge segments.
@@ -132,7 +155,7 @@ must be recorded here **before** it ships, with its licence terms and
 any attribution requirement. Do not ship an asset whose provenance is
 unknown.
 
-## 6. License compliance checklist (release)
+## 7. License compliance checklist (release)
 
 - [x] Three.js MIT notice present in the bundle trailer + recorded in
   `THIRD_PARTY_NOTICES.md` + this document.
@@ -144,7 +167,7 @@ unknown.
 - [ ] Electron bump to ≥45.6.1 with suite green (PP-37).
 - [ ] Three.js r187 (or latest) rebuild at release time + suite
   re-run (SEC-10 recommendation; optional, record the decision).
-- [ ] Worlds 4–8 art provenance recorded here as each world lands (§5).
+- [ ] Worlds 6–8 art provenance recorded here as each world lands (§6).
 - [ ] Store listing artwork / capsule / trailer provenance recorded
   when those assets are made (Phase R/S) — original art only unless
   a licence is recorded here first.

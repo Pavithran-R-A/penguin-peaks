@@ -14,6 +14,13 @@ this Linux VM unless stated otherwise. `node_modules` is symlinked
 into worktrees (never copied). Linux Electron runs are **not** Windows
 evidence; where a check needs Windows, it says so.
 
+**Verification terminology:** this doc uses the five categories defined
+in `VERIFICATION_TERMINOLOGY.md` — (a) deterministic gameplay proof,
+(b) rendered Electron screenshots, (c) real application input-driven
+completion, (d) packaged Windows execution, (e) human acceptance.
+"Live" on its own is never a category: every row names the category
+its evidence actually supports.
+
 ## 1. Regression suite
 
 | Claim | Command | Expected output | Evidence location | Status at `07b7662` |
@@ -29,10 +36,10 @@ evidence; where a check needs Windows, it says so.
 
 | Claim | Command / procedure | Expected output | Evidence location | Status |
 |---|---|---|---|---|
-| Deterministic 24-fish win, 3 seeds | `node tests/proof-system1.cjs` | Exit 0; 24/24 WON on seeds 12345, 7, 999 (51.98–55.52 s) | `tests/evidence/proof-system1.json` | **VERIFIED (2026-12-04, WS-D)** — WS-P39 did not re-run the prover; the evidence file and `COMPLETABILITY_PROOF.md` §1 record the WS-D run |
-| Live 20-fish win on the mission branch | `node tests/proof-live.cjs` (mode a) / `tests/proof-live-stopped.cjs` (chain) | `state:'won'`, 20 fish, via real input events only | `tests/evidence/proof-live-*.json` + PNGs | **NOT VERIFIED** — best 5/20 live (WS-D); chain reached CP1, 8/8 fish, 2 hearts (WS-D2). Full live win still outstanding |
-| Stopped-position (−3.5,−17) jump | `node tests/proof-live-stopped.cjs` (jump17 mode) | ≥3/5 attempts land the jump | `tests/evidence/proof-live-stopped-jump17.json` + PNGs | **VERIFIED (2026-12-05, WS-D2)** — 4/5 (jump itself 6/6 from a valid stop); 2/2 re-check after the steering fix |
-| Live smoke (title, Start click, walk, 0 errors) | `node tests/proof-live-smoke.cjs` | `state:'playing'`, walk north at 7.2 u/s, 0 console errors | `tests/evidence/proof-live-smoke.json` | **VERIFIED (2026-12-04, WS-D)** |
+| Deterministic 24-fish win, 3 seeds (category (a)) | `node tests/proof-system1.cjs` | Exit 0; 24/24 WON on seeds 12345, 7, 999 (51.98–55.52 s) | `tests/evidence/proof-system1.json` | **VERIFIED (2026-12-04, WS-D)** — WS-P39 did not re-run the prover; the evidence file and `COMPLETABILITY_PROOF.md` §1 record the WS-D run |
+| Real-application input-driven 20-fish win (category (c)) on the mission branch | `node tests/proof-live.cjs` (mode a) / `tests/proof-live-stopped.cjs` (chain) | `state:'won'`, 20 fish, via real input events only, in the real Linux-VM Electron app | `tests/evidence/proof-live-*.json` + PNGs | **NOT VERIFIED** — best 5/20 in the real app (WS-D); chain reached CP1, 8/8 fish, 2 hearts (WS-D2). Full real-application win still outstanding — and a (c) win is not packaged Windows execution (category (d)) |
+| Stopped-position (−3.5,−17) jump, real app (category (c)) | `node tests/proof-live-stopped.cjs` (jump17 mode) | ≥3/5 attempts land the jump | `tests/evidence/proof-live-stopped-jump17.json` + PNGs | **VERIFIED (2026-12-05, WS-D2)** — 4/5 (jump itself 6/6 from a valid stop); 2/2 re-check after the steering fix |
+| Real-application smoke (category (c)) (title, Start click, walk, 0 errors) | `node tests/proof-live-smoke.cjs` | `state:'playing'`, walk north at 7.2 u/s, 0 console errors | `tests/evidence/proof-live-smoke.json` | **VERIFIED (2026-12-04, WS-D)** |
 
 ## 3. World 4 level data
 
@@ -46,8 +53,8 @@ evidence; where a check needs Windows, it says so.
 | Claim | Command / procedure | Expected output | Evidence location | Status |
 |---|---|---|---|---|
 | Stored-XSS vector closed (SEC-01/PP-25) | `node tests/test-pp25.js` | `PP-25: ALL PASS` | stdout / run-all log | **VERIFIED** — WS-P39 run-all run |
-| `window.__game` test-build gated (SEC-06/PP-26) | `node tests/test-pp26.js` | `PP-26: ALL PASS` | stdout / run-all log | **VERIFIED in harness** — live Electron re-run of the updated check still **NOT VERIFIED** |
-| CSP present, game loads (SEC-02/PP-33) | `node tests/test-pp33.js` | `PP-33: ALL PASS` | stdout / run-all log | **VERIFIED in harness** — live Electron confirmation that the CSP does not block `three.min.js` still **NOT VERIFIED** |
+| `window.__game` test-build gated (SEC-06/PP-26) | `node tests/test-pp26.js` | `PP-26: ALL PASS` | stdout / run-all log | **VERIFIED in harness** — real-application (category (c)) re-run of the updated check still **NOT VERIFIED** |
+| CSP present, game loads (SEC-02/PP-33) | `node tests/test-pp33.js` | `PP-33: ALL PASS` | stdout / run-all log | **VERIFIED in harness** — real-application (category (c)) confirmation that the CSP does not block `three.min.js` still **NOT VERIFIED** |
 | No network at runtime | `grep -c http app/index.html main.js` (expect 0 in game source) + CDP network capture on a live run | 0 `http` strings; exactly 2 `file://` requests, 0 external hosts | `SECURITY_REPORT.md` "Runtime network behaviour" | **VERIFIED from source** (WS-N, 2026-12-04); CDP observation corroborated but **not independently re-measured** by WS-N (driver scripts not in repo) |
 | `npm audit` clean | `npm audit` (outside this sandbox — registry 403 here) | 0 vulnerabilities (or a triaged list) | — | **NOT VERIFIED** — never ran (PP-37) |
 | No secrets in repo | `grep -riE 'api[_-]?key|secret|password|token|ghp_|AKIA' --exclude-dir=node_modules --exclude=package-lock.json .` | 0 hits | `SECURITY_REPORT.md` | **VERIFIED (2026-12-04, WS-N)** — WS-P39 did not re-run the grep |
@@ -58,7 +65,7 @@ evidence; where a check needs Windows, it says so.
 |---|---|---|---|---|
 | `pack:win32` runs `build:info` first | `node tests/test-pp34.js` | `PP-34: ALL PASS` | stdout / run-all log | **VERIFIED in harness** — WS-P39 run-all run |
 | Packaged `dist/` contents correct (asar on; tests/docs/scripts excluded; fuses flipped) | `npm run pack:win32`, then list `dist/` and run `npx @electron/fuses read` | asar present; no `tests/`/`docs/`/`scripts/` in `resources/app`; fuses `RunAsNode`/`nodeOptions`/`nodeCliInspect`/`GrantFileProtocolExtraPrivileges` off | `dist/` listing (to be recorded) | **NOT VERIFIED** — no pack run evidenced at this tip |
-| Windows `.exe` runs on real Windows | Owner hardware run | Install, launch, gameplay, save, uninstall | Owner evidence (to be recorded) | **NOT VERIFIED — OWNER-GATED** |
+| Windows `.exe` runs on real Windows (category (d)) | Owner hardware run | Install, launch, gameplay, save, uninstall | Owner evidence (to be recorded) | **NOT VERIFIED — OWNER-GATED** |
 
 ## 6. Performance (Phase K)
 
@@ -72,13 +79,13 @@ evidence; where a check needs Windows, it says so.
 
 | Claim | Procedure | Evidence location | Status |
 |---|---|---|---|
-| Human playtest (fun/feel) | Owner plays Worlds 1–8 | Owner's notes (to be recorded) | **NOT VERIFIED — OWNER-GATED** |
+| Human playtest (fun/feel) (category (e)) | Owner plays Worlds 1–8 | Owner's notes (to be recorded) | **NOT VERIFIED — OWNER-GATED** |
 | Sound by ear | Owner listens on real hardware | Owner's notes | **NOT VERIFIED — OWNER-GATED** |
 | Real gamepad | Owner: physical Xbox-compatible controller, gameplay + full menu nav | Owner's notes | **NOT VERIFIED — OWNER-GATED** |
 | Phone touch tap | Owner: tap forward control on a real phone; multitouch + jump + dash/slide | Owner's notes | **NOT VERIFIED — OWNER-GATED** |
 | Settings slider live drag | One drag of a volume slider in a real browser | Note in `DEFECT_REGISTER.md` PP-42 row | **NOT VERIFIED** (harness cannot model detachment) |
 | Real screen-reader pass | Screen reader announces fish pickups / achievements / toasts | Note in `DEFECT_REGISTER.md` PP-40 row | **NOT VERIFIED** (test asserts regions exist only) |
-| `PP_WIDTH` garbage-value launch | One live Electron launch with `PP_WIDTH=abc` | Note in `DEFECT_REGISTER.md` PP-35 row | **NOT VERIFIED** (code-path proof only) |
+| `PP_WIDTH` garbage-value launch | One real-application (category (c)) Electron launch with `PP_WIDTH=abc` | Note in `DEFECT_REGISTER.md` PP-35 row | **NOT VERIFIED** (code-path proof only) |
 
 ## 8. Ledger & docs (§25)
 
@@ -92,8 +99,10 @@ evidence; where a check needs Windows, it says so.
 1. Re-run the commands in §1 on every commit that touches game code,
    tests, or packaging. A stale green is not evidence.
 2. Never merge different test types into one statistic (suite files ≠
-   arch checks ≠ live driver results ≠ human playtests).
-3. Never describe a Linux Electron run as Windows proof.
+   arch checks ≠ deterministic gameplay proofs (a) ≠ real-application
+   driver results (c) ≠ human playtests (e)).
+3. Never describe a Linux Electron run as Windows proof — category (c)
+   is not category (d).
 4. A check that needs hardware, a human, or an account is OWNER-GATED,
    not "passed by analogy".
 5. When a row flips to VERIFIED, record the date, the command, and the

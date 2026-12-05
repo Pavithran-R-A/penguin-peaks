@@ -107,6 +107,12 @@ stopping, not reaching. Enemy count: 1 crab (L1) → 2 (L3).
 
 ## World 5 — Blizzard Ridge (levels 5-1 – 5-3)
 
+**Status (WS-W5, 2026-12-05): IMPLEMENTED** — `src/levels/world5-level*.json`
+(26 fish), wind mechanic + wiring in `app/index.html`, prover
+`tests/proof-w5.cjs` all 7 sections pass, 12 screenshots
+(`tests/shot-w5.cjs`), full suite green on branch `ws-w5`. Spec:
+`docs/release/WORLD5_MECHANICS.md`. Par times from the 5-seed prover:
+L1 gold 19 / silver 20; L2 gold 18 / silver 19; L3 gold 19 / silver 20.
 **Identity (M4):** white-out grey-blue, warm-lit shelter windows,
 windmill shelter hut landmark. Music: `blizzard-ridge`. Ambience:
 `howling-wind`.
@@ -164,14 +170,14 @@ the table governs — 1 crab in Level 1.)
   glowing through the snow.
 - **Levels:** 5-1 First Gust (8 fish, 1 crab, 1 secret); 5-2 Shelter
   Run (9 fish, 2 crabs, 1 secret); 5-3 Whiteout Pass (9 fish, 3 crabs,
-  2 secrets). To be built as `src/levels/world5-level*.json` after
-  World 4 is playtested (M4 execution order: start World 5 while 4 is
-  in playtest, not after).
+  2 secrets). Built as `src/levels/world5-level*.json` (WS-W5,
+  2026-12-05). Enemy counts follow the M4 table (1/2/3 crabs).
 - **Tests (M4):** wind force property test (push magnitude = strength,
   direction correct, zero in shelter); gust-timing test (a jump started
   at gust onset vs lull — prover covers both); focus-loss test (a gust
   must not kill the player while paused — wind is sim time, frozen on
-  pause).
+  pause). All three green: `tests/test-w5-mechanics.js` (13 checks)
+  + `tests/proof-w5.cjs` gust section.
 - **Risks (M4):** wind that feels random is the #1 frustration risk —
   if playtesters cannot predict gusts, strengthen the telegraphs
   (flags, particles, audio swell) before any numbers change.

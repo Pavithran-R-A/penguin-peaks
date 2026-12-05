@@ -7,11 +7,21 @@
 ACTUAL shipping application, not just in unit tests.
 
 **Headline:** the four adopted modules (level format, level loader,
-input, save) ARE integrated into the production app and proven live —
-but integration is by **verbatim inlining** into `app/index.html`,
-not by external file loading, and the migration plan's Steps 5–13
-(lifecycle, fixed-step, movement/physics, enemies/collectibles, audio,
-renderer, instrumentation boundary, monolith deletion) are NOT done.
+input, save) ARE integrated into the production app and proven in the
+harness and in the real Linux-VM Electron app (category (c)) — but
+integration is by **verbatim inlining** into `app/index.html`, not by
+external file loading, and the migration plan's Steps 5–13 (lifecycle,
+fixed-step, movement/physics, enemies/collectibles, audio, renderer,
+instrumentation boundary, monolith deletion) are NOT done.
+
+**Verification terminology:** categories per `VERIFICATION_TERMINOLOGY.md`.
+In this doc *harness* is regression evidence (real game code in the
+Node VM harness — the same mechanism as a deterministic gameplay proof
+(category (a)), but these are unit/regression tests, not completion
+proofs); *live Electron* means the real Electron app on this Linux VM,
+driven over CDP — **real application input-driven completion/testing
+(category (c))**, never packaged Windows execution (category (d));
+*direct-state setup* is not completion evidence in any category.
 The game still ships as one 3,526-line inline file. That is the honest
 shape of M4: Steps 0–4 complete and qualified here; Steps 5–13 remain.
 
@@ -24,32 +34,34 @@ files passed, exit 0 (baseline 57/57 at `01811af`, also re-run here;
 `node tests/run-arch.js` — all 8 arch files green (was 3 files; fixed
 here, RC-11).
 
-**Live evidence in this doc is labelled as it was obtained:**
+**Evidence in this doc is labelled as it was obtained:**
 - *harness* = the real inline game JS from `app/index.html` executed
   in Node `vm` with stubbed THREE/DOM/audio/storage (no real rendering).
 - *live Electron* = the real Electron app under Xvfb on this Linux VM
-  (`PP_SOFTWARE_RENDERING=1`, isolated profile), driven over CDP.
-  Linux-VM evidence is NOT Windows/hardware proof.
+  (`PP_SOFTWARE_RENDERING=1`, isolated profile), driven over CDP —
+  category (c). Linux-VM evidence is NOT Windows/hardware proof
+  (category (d)).
 - *direct-state setup* = a test sets `G.pos` / `G.levelFish` and lets
-  the real `step()` run; it is NOT input-driven play. Input-driven
-  completions live in `tests/proof-w4.cjs` (not wired — see §9).
+  the real `step()` run; it is NOT input-driven play and NOT completion
+  evidence in any category. Deterministic gameplay proofs (category (a))
+  live in `tests/proof-w4.cjs` (not wired — see §9).
 
 ## 1. Per-area verdicts (brief §7, 12 areas)
 
 | # | Area | Verdict | Evidence (short form; details below) |
 |---|------|---------|--------------------------------------|
 | 1 | Level format + validation | **PASS** | `src/levelFormat.js` inlined verbatim `app/index.html:678-960`; arch1 15 checks; arch4 cross-check JSON == former hard-coded world; all 6 JSON files parse with 0 errors (m4q2 manifest check). |
-| 2 | Level manifest + loading | **PASS with note** | `src/levels/manifest.json` orders 6 levels; game loads them via inlined `buildLevel` (`:1006`, `:1242`, `:1248`) — NOT by reading the manifest or the JSON files at runtime (see §2). arch8 live diff: stub-built summaries == live game arrays per level, W1–W4. Live Electron: 47 platforms / 49 fish / 8 checkpoints, secret ledge + Heart markers present (§5). |
+| 2 | Level manifest + loading | **PASS with note** | `src/levels/manifest.json` orders 6 levels; game loads them via inlined `buildLevel` (`:1006`, `:1242`, `:1248`) — NOT by reading the manifest or the JSON files at runtime (see §2). arch8 loader diff: stub-built summaries == harness-loaded game arrays per level, W1–W4. Real Electron app (category (c)): 47 platforms / 49 fish / 8 checkpoints, secret ledge + Heart markers present (§5). |
 | 3 | Input abstraction | **PASS** | `src/input.js` inlined verbatim `:2140-2341`; `recomputeKeys()` (`:1372`) is a thin adapter copying `InputState` into the legacy `keys` shape — not a second implementation. arch2 (module) + arch6 (live adoption) green; PP-03/07/15/16/17/21 wired tests green. |
 | 4 | Game state machine | **GAP** | No extracted lifecycle module (plan Step 5 not done). Transitions live inline in `G.state` + `startGame`/`startGameAtWorld`/`pauseGame`/`resumeGame`/`winGame`/`winWorld`/`gameOver`/`resetGame` (`:2691-2900`). Behaviour is tested (PP-14, PP-20, m4q1 pause/resume + restart), but there is no single `transitionTo()` with an allowed-transition table. |
 | 5 | Player physics | **GAP** | `step(dt)` still inline (`:2945`); constants preserved (`SPEED=7.2`, `GRAV=26`, `JUMP=10.5`, `FIXED_DT=1/60`). Steps 6–8 (fixed-step, movement, physics modules) not done. Covered by M2a/M2b + PP-02/13/19/36 tests; no physics change was made by this workstream. |
-| 6 | World lifecycle | **PASS** | `startGameAtWorld(1-4)` + `completeW4Level()` (`:1431`) + `winWorld()` chain 4-1→4-2→4-3; re-verified on this tree (m4q1: successive starts, chain + restart; w4wire; live Electron chaining L1→L2 in §5). PP-43 guard added (invalid world rejected). |
-| 7 | SaveStore | **PASS** | `src/saveStore.js` inlined verbatim `:1501-1875`; `loadSave()` (`:1893`) delegates fully. v1→v3 / v2→v3 / corrupt / backup-recovery / future-schema all proven in the live game (arch7) AND in the real Electron app (§5). PP-44 fixed (migration seeded orphaned level ids). |
-| 8 | Progression + achievements | **PASS with note** | Per-level records (`recordLevelRun`, `:1848` in store) + `worldBest` + `bestZone` coexist; W4 records persist across reload (m4q3; live Electron §5). Note: two truths remain — `bestZone`/`totalBest()` (adventure /24) is still the HUD/collection source for W1–3, while W4 is shown as a separate /25 row (deliberate, `renderPanels` `:1988-2006`). The positional fish-zone derivation (§3) is the remaining legacy piece. |
-| 9 | Rendering | **GAP** | Scene setup, camera, overlays still inline; the harness stubs THREE, so rendering is untested by the suite (ARCHITECTURE.md risk 3). Live Electron screenshots confirm the game renders (start screen + W4, `/tmp/m4qual-live/m4qual-*.png` — probe output, not committed). No rendering change made here. |
+| 6 | World lifecycle | **PASS** | `startGameAtWorld(1-4)` + `completeW4Level()` (`:1431`) + `winWorld()` chain 4-1→4-2→4-3; re-verified on this tree (m4q1: successive starts, chain + restart; w4wire; real-application (category (c)) chaining L1→L2 in §5). PP-43 guard added (invalid world rejected). |
+| 7 | SaveStore | **PASS** | `src/saveStore.js` inlined verbatim `:1501-1875`; `loadSave()` (`:1893`) delegates fully. v1→v3 / v2→v3 / corrupt / backup-recovery / future-schema all proven in the harness-loaded real game code (arch7) AND in the real Electron app (category (c), §5). PP-44 fixed (migration seeded orphaned level ids). |
+| 8 | Progression + achievements | **PASS with note** | Per-level records (`recordLevelRun`, `:1848` in store) + `worldBest` + `bestZone` coexist; W4 records persist across reload (m4q3; real Electron app, category (c), §5). Note: two truths remain — `bestZone`/`totalBest()` (adventure /24) is still the HUD/collection source for W1–3, while W4 is shown as a separate /25 row (deliberate, `renderPanels` `:1988-2006`). The positional fish-zone derivation (§3) is the remaining legacy piece. |
+| 9 | Rendering | **GAP** | Scene setup, camera, overlays still inline; the harness stubs THREE, so rendering is untested by the suite (ARCHITECTURE.md risk 3). Rendered Electron screenshots (category (b)) confirm the game renders (start screen + W4, `/tmp/m4qual-live/m4qual-*.png` — probe output, not committed). No rendering change made here. |
 | 10 | Audio | **GAP** | WebAudio synth (`tone()`/wind/music) still inline; no mixer module (plan Step 10 not done). Mute behaviour is tested (PP-18, m2e). Audio was NOT evaluated by ear (no human/owner check). |
 | 11 | UI + accessibility | **PASS with open items** | Panels, level select, settings, controller nav (PP-22), rebinding (PP-16/17) all wired-tested. Open, already-registered: PP-40 screen-reader announcements (live check owed), PP-42 live slider drag (harness cannot model detachment). |
-| 12 | Test instrumentation | **PASS** | `window.__game` is exposed ONLY when `window.__PP_TEST_BUILD__===true` (`app/index.html:3528`); verified live: production Electron boot has `__game === undefined`, canvas present, zero page errors (§5). Harness sets the flag by default; `live-electron-check.cjs` injects it. |
+| 12 | Test instrumentation | **PASS** | `window.__game` is exposed ONLY when `window.__PP_TEST_BUILD__===true` (`app/index.html:3528`); verified in the real Electron app (category (c)): production Electron boot has `__game === undefined`, canvas present, zero page errors (§5). Harness sets the flag by default; `live-electron-check.cjs` injects it. |
 
 ## 2. How the production app actually consumes the modules (the key finding)
 
@@ -90,9 +102,10 @@ deliberate, documented, and test-enforced:
   no path rewriting (PP-09).
 
 **Implication for RC-02:** production integration of the *adopted*
-modules is proven (live loader diff + live Electron markers + inline
-sync). Full modularisation (Steps 5–13, incl. deleting the monolith)
-is NOT done, so RC-02 is PARTIAL, not VERIFIED FIXED.
+modules is proven (loader diff + real-application (category (c))
+Electron markers + inline sync). Full modularisation (Steps 5–13,
+incl. deleting the monolith) is NOT done, so RC-02 is PARTIAL, not
+VERIFIED FIXED.
 
 ## 3. Duplicate / conflicting legacy implementations
 
@@ -105,7 +118,7 @@ is NOT done, so RC-02 is PARTIAL, not VERIFIED FIXED.
 | Old save v2 inline clamping / old `loadSave` | Replaced by `SaveStore` (`:1893` delegates; inline clamping removed). | **Dead (removed)** | Verified gone: no second clamping path found by grep. |
 | Old hard-coded level construction | Replaced by `buildLevel` (`:1242`, `:1248`). | **Dead (removed)** | Verified gone: no `addPlatform` calls outside builder definitions + loader. |
 | Old input handling bypassing `src/input.js` | All sources (keyboard/touch/gamepad) feed `InputState` (`:2481-2565`); no parallel key-state tracking remains. | **Dead (removed)** | Verified by grep: `activeCodes`/`touchHeld`/`gamepadHeld` survive only as `__game._input` debug aliases over the same `InputState` instance. |
-| `window.__game` (`:3528`) | Test-build-only instrumentation (Step 12 not fully done — no separate instrumentation module). | **Live, gated** | **PASS** — production loads expose nothing (verified live, §5). The Step-12 replacement module is still future work. |
+| `window.__game` (`:3528`) | Test-build-only instrumentation (Step 12 not fully done — no separate instrumentation module). | **Live, gated** | **PASS** — production loads expose nothing (verified in the real Electron app, category (c), §5). The Step-12 replacement module is still future work. |
 | `src/levels/*.json` vs inlined copies | Same data in two places. | **Live, sync-enforced** | See §2 — arch5 byte-identity check. Not a conflicting duplicate (one is the source of truth, the other a verified copy). |
 
 No other duplicate module copies were found (`grep` for second
@@ -125,7 +138,10 @@ each, plus the inlined copies).
 | Navigation/windows | `setWindowOpenHandler` deny, `will-navigate` prevented, all permissions denied (`main.js:108-111`) | N/A (no shell) | Electron-only hardening; correct as-is. |
 | Debug hook | Absent unless `__PP_TEST_BUILD__` is injected | Absent unless the flag is set | None. |
 
-## 5. Live Electron evidence (Linux VM, Xvfb, software rendering)
+## 5. Real-application evidence, category (c) (Linux VM Electron, Xvfb, software rendering)
+
+This section is category (c) — the real Electron app on this Linux VM,
+driven over CDP. It is NOT packaged Windows execution (category (d)).
 
 Probe: `/tmp/m4qual-live.cjs` (one-off, not committed) + `/tmp/m4qual-heart.cjs`.
 Electron 45.6.1, `PP_SOFTWARE_RENDERING=1`, isolated profile
@@ -137,7 +153,7 @@ Electron 45.6.1, `PP_SOFTWARE_RENDERING=1`, isolated profile
 - **Levels from JSON** (test flag injected, then inspected): 3 + 3 built
   levels; 47 platforms, 49 fish, 8 checkpoints, 9 enemies; W1 5
   platforms / 8 fish; W4L1 id `world4-level1`, 8 fish.
-  JSON-only markers present in the live app:
+  JSON-only markers present in the real app (category (c)):
   - W4L1 secret-ledge platform at `(-12, 8.5, -163)` — exists only in
     `src/levels/world4-level1-crystal-entry.json`.
   - Crystal Heart: decor at `(-3, 10.2, -272)` with the gold emissive
@@ -151,21 +167,24 @@ Electron 45.6.1, `PP_SOFTWARE_RENDERING=1`, isolated profile
   before the PP-44 fix and saw `null` — that observation IS what
   exposed PP-44; after the fix the harness tests assert the seeded
   records on the real ids.)
-- **W4 record + chaining live:** seeded an unlocked v3 save, started
-  World 4, completed L1 by direct-state setup (7 fish, stood on the
-  goal): chained to `world4-level2`, record `{bestFish 7, medal
-  silver, completed true}` persisted; after a page reload the record
-  was still present. `worldBest[4]` stayed null (correct — only L1
-  was completed, not the world).
+- **W4 record + chaining in the real app:** seeded an unlocked v3 save,
+  started World 4, completed L1 by direct-state setup (7 fish, stood
+  on the goal — setup, not input-driven play): chained to
+  `world4-level2`, record `{bestFish 7, medal silver, completed true}`
+  persisted; after a page reload the record was still present.
+  `worldBest[4]` stayed null (correct — only L1 was completed, not the
+  world).
 - **Screenshots:** `/tmp/m4qual-live/m4qual-start.png`,
   `/tmp/m4qual-live/m4qual-w4.png` (probe output, not committed).
 
-This is Linux-VM evidence only. No Windows run, no hardware FPS, no
-real gamepad/touch, no audio-by-ear — all owner-gated, unchanged.
+This is Linux-VM evidence only (category (c)). No Windows run
+(category (d)), no hardware FPS, no real gamepad/touch, no
+audio-by-ear, no human playtest (category (e)) — all owner-gated,
+unchanged.
 
 ## 6. Save migration + lifecycle test results (harness, real game code)
 
-- **Migration:** arch3 (module) + arch7 (live game): v1→v3, v2→v3
+- **Migration:** arch3 (module) + arch7 (harness-loaded real game code): v1→v3, v2→v3
   (settings/bindings/worldBest preserved, hostile bindings dropped),
   corrupt primary → backup recovery, corrupt+corrupt → quarantine +
   fresh start, future schema (v99) never loaded/overwritten, denied
@@ -274,39 +293,48 @@ new). `run-arch.js` now runs all 8 arch files (was 3 — the stale
     wired test-pp22.js taps 3 times).
   - pp26 runs in the harness's default test-build mode, where
     `__game` is *intentionally* exposed; production has no hook
-    (verified live, §5).
+    (verified in the real Electron app, category (c), §5).
   The passing evidence scripts duplicate the wired `test-ppNN.js`
   regression tests. All 16 are superseded, not missing coverage.
 - `tests/proof-*.cjs` (proof-live, proof-live-smoke,
   proof-live-stopped, proof-system1, proof-w4) + `shot-w4.cjs` +
-  `live-electron-check.cjs`: manual/slow live evidence scripts
-  (harness provers and real-Electron drivers). **Not wired by design:**
-  the provers take minutes and the Electron checks need Xvfb + a
-  display; `run-all.js` stays headless and fast-ish. Their results are
-  cited in `COMPLETABILITY_PROOF.md` / `RELEASE_VERIFICATION.md`, not
-  in the suite count. (proof-w4 is the only input-driven W4 completion
-  evidence; its chaining result is re-verified here by direct-state
-  setup in m4q1/m4q3, which is weaker — see §10 RC-06.)
+  `live-electron-check.cjs`: manual/slow evidence scripts — the
+  `proof-*.cjs` provers are deterministic gameplay proofs (category
+  (a)), `proof-live*.cjs` / `live-electron-check.cjs` are
+  real-application drivers (category (c)), and `shot-w4.cjs` produces
+  rendered screenshots (category (b)). **Not wired by design:** the
+  provers take minutes and the Electron checks need Xvfb + a display;
+  `run-all.js` stays headless and fast-ish. Their results are cited in
+  `COMPLETABILITY_PROOF.md` / `RELEASE_VERIFICATION.md`, not in the
+  suite count. (proof-w4 is the only deterministic gameplay proof
+  (category (a)) of W4 completion; its chaining result is re-verified
+  here by direct-state setup in m4q1/m4q3, which is weaker — direct-state
+  setup is not completion evidence in any category — see §10 RC-06.)
 - `tests/logs/*.log`: committed run logs (pre-existing, noted in
   RELEASE_MISSION.md as a separate cleanup; not touched here).
 
 **Coverage gaps this workstream did NOT close (no test added):**
 - Rendering (THREE scene construction, materials, shadows) — harness
-  stubs THREE; only live screenshots cover it, and only by eye.
-- Audio by ear; real gamepad; real phone touch; real Windows; 60 FPS
-  on hardware — all owner/hardware-gated.
-- Full input-driven completion of every level on this tip (proof-w4
-  covers W4; System 1/2 cover W1–3 routes on earlier tips — see
-  `COMPLETABILITY_PROOF.md` for the exact commits).
+  stubs THREE; only rendered screenshots (category (b)) cover it, and
+  only by eye.
+- Audio by ear; real gamepad; real phone touch; real Windows
+  (category (d)); 60 FPS on hardware; human playtest (category (e)) —
+  all owner/hardware-gated.
+- Full completion evidence on this tip: deterministic gameplay proof
+  (category (a)) of every level (proof-w4 covers W4; System 1 covers
+  W1–3 routes on earlier tips) and real-application input-driven
+  completion (category (c)) of every level — see
+  `COMPLETABILITY_PROOF.md` for the exact commits. Neither exists as a
+  re-run on this exact tip.
 
 ## 10. RC dispositions (brief §6)
 
 | RC | Disposition | Evidence |
 |----|-------------|----------|
-| RC-02 — prove production integration of the modular architecture | **PARTIAL** | The 4 adopted modules ARE in the shipping app and proven live: inlined verbatim + arch5 byte-sync + arch8 live loader diff + live Electron JSON markers (§2, §5). But Steps 5–13 are not done — lifecycle, physics, audio, renderer remain monolithic inline code; no module loading at runtime (inlining, not imports); the manifest is not read by the game. Production integration of *what M4 adopted* is proven; of *the target architecture* is not. |
-| RC-03 — demonstrate complete campaign execution | **PARTIAL** | Campaign is Worlds 1–4 only (6 levels, 49 fish). W1–3 adventure completion + W4 4-1→4-2→4-3 chaining are proven (harness provers on earlier tips; direct-state chaining re-verified here; live Electron L1→L2). Worlds 5–8 do not exist (designs only). No complete 8-world campaign can be demonstrated yet — record honestly as PARTIAL. |
-| RC-06 — complete World 4 runtime acceptance | **PARTIAL** | W4 geometry, slippery/collapsing mechanics, goal chaining, per-level records and theme switching are verified in the harness (w4mech, w4wire, world4, m4q1–m4q3) and the live Electron app (§5). NOT complete: no input-driven full W4 completion on *this* tip (proof-w4 ran on `edb8e9a`, the same tree content as base `01811af` for game code — but it is a manual script, not a suite result); no human playtest; no real-Windows run; no audio-by-ear check. |
-| RC-11 — unify all required test runners | **PARTIAL** | Fixed in this workstream: pp37/38/39 wired into `run-all.js` (were passing standalone only); `run-arch.js` extended from 3 to all 8 arch files; m4q1–m4q3 added. `run-all.js` is now the single canonical runner (63 files). Remaining: the live provers (`proof-*.cjs`) and Electron drivers (`live-electron-check.cjs`) are still separate manual scripts by design (they need Xvfb/minutes) — unification of *those* into the suite is not feasible headlessly and is not claimed. |
+| RC-02 — prove production integration of the modular architecture | **PARTIAL** | The 4 adopted modules ARE in the shipping app and proven in the harness and the real Electron app (category (c)): inlined verbatim + arch5 byte-sync + arch8 loader diff + real-application JSON markers (§2, §5). But Steps 5–13 are not done — lifecycle, physics, audio, renderer remain monolithic inline code; no module loading at runtime (inlining, not imports); the manifest is not read by the game. Production integration of *what M4 adopted* is proven; of *the target architecture* is not. |
+| RC-03 — demonstrate complete campaign execution | **PARTIAL** | Campaign is Worlds 1–4 only (6 levels, 49 fish). W1–3 adventure completion + W4 4-1→4-2→4-3 chaining are proven (deterministic gameplay proofs, category (a), on earlier tips; direct-state chaining re-verified here — setup, not completion evidence; real-application (category (c)) chaining L1→L2). Worlds 5–8 do not exist (designs only). No complete 8-world campaign can be demonstrated yet — record honestly as PARTIAL. |
+| RC-06 — complete World 4 runtime acceptance | **PARTIAL** | W4 geometry, slippery/collapsing mechanics, goal chaining, per-level records and theme switching are verified in the harness (w4mech, w4wire, world4, m4q1–m4q3) and the real Electron app (category (c), §5). NOT complete: no deterministic gameplay proof (category (a)) of full W4 completion re-run on *this* tip (proof-w4 ran on `edb8e9a`, the same tree content as base `01811af` for game code — but it is a manual script, not a suite result), and no real-application input-driven completion (category (c)) of W4 at all; no human playtest (category (e)); no real-Windows run (category (d)); no audio-by-ear check. |
+| RC-11 — unify all required test runners | **PARTIAL** | Fixed in this workstream: pp37/38/39 wired into `run-all.js` (were passing standalone only); `run-arch.js` extended from 3 to all 8 arch files; m4q1–m4q3 added. `run-all.js` is now the single canonical runner (63 files). Remaining: the harness provers (category (a)) (`proof-*.cjs`) and real-application Electron drivers (category (c)) (`live-electron-check.cjs`) are still separate manual scripts by design (they need Xvfb/minutes) — unification of *those* into the suite is not feasible headlessly and is not claimed. |
 | RC-13 — harden production CSP following modularization | **PARTIAL** | Meta CSP present and as tight as the single-file build allows (`:7-14`); Electron navigation/window/permission guards in `main.js:108-111`; no session-level CSP; `'unsafe-inline'` still required because all game JS is inline — modularization-by-inlining did not enable `script-src 'self'`. The injection fix remains PP-25 (allowlist + escaping), verified. Full hardening needs Step 13 (external JS file), not done. |
 
 ## 11. What is still NOT qualified (for the parent/coordinator)
@@ -314,12 +342,15 @@ new). `run-arch.js` now runs all 8 arch files (was 3 — the stale
 - Steps 5–13 of the migration plan (ARCHITECTURE.md §4).
 - Worlds 5–8 (designs only; World 6 puzzle-schema decision recorded
   in LEVEL_FORMAT.md §6, implementation not started).
-- Input-driven full-route completion on this exact tip (proof scripts
-  are manual; the suite's W4 completion evidence is direct-state
-  setup, labelled as such).
-- Real Windows execution, hardware performance, physical gamepad,
-  physical phone touch, audio by ear, human playtest, PP-40 screen
-  reader, PP-42 live drag — all owner/hardware-gated, unchanged.
+- Completion evidence on this exact tip, in either category:
+  deterministic gameplay proof (category (a)) and real-application
+  input-driven completion (category (c)). (Proof scripts are manual;
+  the suite's W4 completion evidence is direct-state setup, labelled
+  as such — setup is not completion evidence.)
+- Real Windows execution (category (d)), hardware performance,
+  physical gamepad, physical phone touch, audio by ear, human playtest
+  (category (e)), PP-40 screen reader, PP-42 real-application drag
+  (category (c)) — all owner/hardware-gated, unchanged.
 - CI: `.github/workflows/ci.yml` exists and pp38 passes, but the
   Actions allowance is exhausted (per RELEASE_MISSION.md) — CI is a
   documented verified-local step, not a green run on the release

@@ -116,12 +116,53 @@ integrated tip:
   only — no test or game-code change between `08d404f` and `38be9f4`
   beyond `RELEASE_MISSION.md` + `CHANGELOG.md`).
 
+## 1F. Results on the World 5 integrated tip (coordinator, branch `release/penguin-peaks-commercial-v1`)
+
+After merging `ws-w5` (worker tip `f195256`) + the coordinator's
+regenerated `proof-w5.json` (`8a1a9c8`), the coordinator re-ran the
+full suite on the integrated tip:
+
+- `node tests/run-all.js` — **exit 0, 66/66 test files passed, ALL GREEN.**
+  Combined log: `tests/logs/run-all-2026-12-05T15-01-26-489Z.log`
+  (timestamp is UTC; 2026-12-05 20:31 IST). The 3 additions since the
+  63/63 tip are `world5` (25 checks), `w5mech` (13), `w5wire` (12).
+- `node tests/proof-w5.cjs` (coordinator independent re-run) —
+  **exit 0, all 7 sections PASS** (gust, par 5/5, zero, death, hazard,
+  save, visual), log `/tmp/proof-w5-coord.log`. Note: the
+  `proof-w5.json` committed by the worker was a save-only run
+  artifact (6 of 7 sections empty); the coordinator regenerated it
+  from the full run (`8a1a9c8`) before merging. One `pp09` flake in a
+  partial run during WS-W5 did not reproduce; the full 66/66 run
+  after it is green (see §1E).
+
 **Per-file check counts below are the `  PASS` lines per file section
 in the WS-P39 run-all log.** A file that prints a single summary line
 (e.g. `PP-27: ALL PASS`) has 1 counted line but may run several
 assertions inside; the count is what the log shows, nothing more.
 
-## 2. Files wired into `tests/run-all.js` (47 files at `07b7662`; 55 at `24dd07a` — the 8 additions are listed in §1A; 57 at `01811af` — the 2 additions are `w4mech` + `w4wire`; **63 at the integrated WS-M4QUAL + WS-M3REVAL tip** — pp37/38/39 wired plus new m4q1/2/3; see §1B/§1C)
+## 1E. Results observed by WS-W5 on branch `ws-w5` (base `5d31d4a` + this workstream's changes)
+
+WS-W5 ran the full suite on the worktree tip after the World 5
+wiring, the prover-derived par updates, and the docs:
+
+- `node tests/run-all.js` — **exit 0, 66/66 test files passed, ALL GREEN.**
+  Combined log: `tests/logs/run-all-2026-12-05T14-53-49-526Z.log`
+  (timestamp is UTC; 2026-12-05 20:23 IST). Wall time ~305 s (5.1 min).
+  The 3 new files since §1D are the WS-W5 additions: `world5`
+  (`tests/test-world5-levels.js`, 25 checks), `w5mech`
+  (`tests/test-w5-mechanics.js`, 13 checks), `w5wire`
+  (`tests/test-w5-wiring.js`, 12 checks) — see §2g.
+- Separately run (NOT in `run-all.js`): `tests/proof-w5.cjs` — **all
+  7 sections pass** (gust, par 5/5 seeds, zero-damage, death 3/3,
+  hazard wind+crab+spikes, save, visual F1–F5+F7) — see
+  `tests/evidence/proof-w5.json`; `tests/shot-w5.cjs` — **12/12 shots**
+  at 1920×1080 — see `tests/evidence/shot-w5.json`. The `pp09`
+  flake seen once in a partial `run-all.js world5 w5mech w5wire
+  arch5 arch8 pp09` run (2026-12-05 ~20:22 IST) did not reproduce:
+  `node tests/test-pp09.js` alone passed, and the full 66/66 run
+  after it is green.
+
+## 2. Files wired into `tests/run-all.js` (47 files at `07b7662`; 55 at `24dd07a` — the 8 additions are listed in §1A; 57 at `01811af` — the 2 additions are `w4mech` + `w4wire`; **63 at the integrated WS-M4QUAL + WS-M3REVAL tip** — pp37/38/39 wired plus new m4q1/2/3; see §1B/§1C; **66 on branch `ws-w5`** — the 3 additions are `world5` + `w5mech` + `w5wire`; see §1E)
 
 ### 2a. PP-01..PP-10 — M1 audit defects (base suite)
 
@@ -205,6 +246,23 @@ assertions inside; the count is what the log shows, nothing more.
 | `tests/test-m4qual-lifecycle.js` | Lifecycle: build-once entity counts, repeated restarts/world starts (no rebuild/leak), restart resets (fish/bridges/checkpoints), successive world spawns, pause freezes sim + resume, W4 chain restart (new, m4q1) | 6 | PASS |
 | `tests/test-m4qual-recovery.js` | Error recovery: PP-43 invalid-world rejection, unknown level ids, corrupt level JSON refused, manifest completeness, unknown saved level records sanitized, corrupt-save quarantine (new, m4q2) | 6 | PASS |
 | `tests/test-m4qual-records.js` | Campaign records: PP-44 migration onto real level ids, W4 record survives reload, full W4 win records + worldBest[4] survive reload, slower replay never overwrites bests (new, m4q3) | 3 | PASS |
+
+### 2g. World 5 level data + wind mechanic + wiring (WS-W5, 2026-12-05)
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-world5-levels.js` | World 5 levels 1–3 validate under schema v1 + W5 delta (zero errors/warnings); geometric/reachability BFS with 0.92 safety factor; wind rules (lull ≥ 2.5 s, 1-second drift, checkpoint/enemy shelter, fish ≥ 1.5u from edge in wind direction, updraft target band); cross-file chain incl. L1 entry == W4L3 goal; 14 sabotage tests; 26 fish / 6 checkpoints / 3 goals | 25 | PASS |
+| `tests/test-w5-mechanics.js` | Wind prototype arena: push magnitude = strength for all four directions, zero in shelter (control drifts 0.97u), updraft lift + vy cap, tailwind +1.02u / headwind −1.02u on the same jump, telegraph window + signal + tilt + blade spin, pause (KeyP) and focus-loss (blur) freeze with resume | 13 | PASS |
+| `tests/test-w5-wiring.js` | World 5 wiring: geometry (26 fish, 6 checkpoints, 31 platforms, 6 crabs, 1 spike, 8 shelter platforms, 12 wind zones), lock, start state, pickup/objective, L1→L2 chain (6/7 no advance, 7/7 advances, L2 teach toast), L2→L3→win + `worldBest[5]` + `ACH_BLIZZARD_RIDGE` + save round-trip, `ACH_RIDGE_SECRETS`, theme bands, restart, Collection panel (26/26), W4-win unlocks W5, gameOver "World 5 of 5" | 12 | PASS |
+
+Separately run (NOT in `run-all.js`): `tests/proof-w5.cjs` — the
+input-driven World 5 prover (7 sections: gust, par, zero, death,
+hazard, save, visual; all pass — see `tests/evidence/proof-w5.json`)
+and `tests/shot-w5.cjs` — the 12-shot 1080p screenshot set
+(`tests/evidence/shot-w5-*.png`, `tests/evidence/shot-w5.json`).
+Par times from the prover's 5-seed run (2026-12-05): L1 18.10–19.03 s
+(gold 19, silver 20); L2 17.15–18.08 s (gold 18, silver 19); L3
+18.28–18.32 s (gold 19, silver 20).
 
 ## 3. Arch prototype tests (`tests/run-arch.js` — wired into `run-all.js` since WS-MIG Step 0; WS-M4QUAL extended `run-arch.js` from 3 files to all 8)
 

@@ -55,8 +55,8 @@ tightest case in the world.
 
 **Verify:** a dedicated test arena (Phase H) — run at full speed onto
 a slippery platform, release input, measure stopping distance;
-compare against an ice platform. Then the input-driven playthrough of
-Level 1 (see `LEVEL_VALIDATION_PLAN.md`).
+compare against an ice platform. Then the deterministic gameplay
+proof (category (a)) run of Level 1 (see `LEVEL_VALIDATION_PLAN.md`).
 
 ## 2. Collapsing ice — `hazards[]: {type: "collapsing-ice", x, z, top}`
 
@@ -112,9 +112,9 @@ hazard type (M4: "crystal spikes reuse the spikes hazard with a new
 visual"). If the engine reuses the existing `addSpikes` code path with
 a theme-driven material swap, that is the complete implementation.
 
-**Verify:** walk into each crystal hazard in the input-driven
-playthrough; confirm damage, knockback and invulnerability match
-ice spikes exactly.
+**Verify:** walk into each crystal hazard in the deterministic
+gameplay proof run (category (a)); confirm damage, knockback and
+invulnerability match ice spikes exactly.
 
 ## 4. Crystal-crabs — `enemies[]: {type: "crab", ...}` + World 4 theme
 
@@ -241,4 +241,4 @@ World 4 only) orders the three files.
 | 6 | Per-level palette / lighting / music track | `theme` | loader + track |
 | 7 | Teach toasts (§7) on safe platforms | — (copy in this doc) | existing toast mechanism |
 | 8 | Load levels 1–3 from JSON, chain goals | `src/levels/world4-level*.json` | WS-C loader (Step 4) |
-| 9 | Input-driven playthrough, all 25 World 4 fish | — | QA (Phase D) |
+| 9 | Deterministic gameplay proof (category (a)), all 25 World 4 fish | — | `tests/proof-w4.cjs` (Phase D) |

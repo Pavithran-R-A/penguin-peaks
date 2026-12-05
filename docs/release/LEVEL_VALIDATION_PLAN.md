@@ -15,7 +15,7 @@ warning, or an unrecorded playthrough is not done.
 |---|---|---|
 | 1–3 Sunset Shallows / Crab Crossing / Flag Peak | 1–9 | Shipped as hard-coded geometry in `app/index.html`; **must be transcribed to schema-v1 JSON first** (WS-C Step 1) before this plan can apply to them as data. Until then, checks A–B run against the live game instead of the JSON. |
 | 4 Crystal Caverns | 10–12 | Done as data (`src/levels/world4-level*.json`); checks A–B green via `tests/test-world4-levels.js`. Checks C–J still open (need the loader + live game). |
-| 5 Blizzard Ridge | 13–15 | Designed in `WORLD_DESIGNS.md`; no level files yet. |
+| 5 Blizzard Ridge | 13–15 | Done as data (`src/levels/world5-level*.json`); checks A–C, E, H, J green via `tests/test-world5-levels.js` + `tests/proof-w5.cjs` (2026-12-05). D/F/G/I partially open — D1/D2 human playtest, F6 landmark-visibility shot, G audio-by-ear, I2/I3/I4 controller/remap/touch are owner-gated or unverified (see sign-off rows 13–15). |
 | 6 Aurora Isles | 16–18 | Designed in `WORLD_DESIGNS.md`; **blocked on the format v1.1 `puzzles` decision** — do not validate (or build) 6-1 until it is made. |
 | 7 Frozen Kingdom | 19–21 | Designed in `WORLD_DESIGNS.md`; no level files yet. |
 | 8 The Last Summit | 22–24 | Designed in `WORLD_DESIGNS.md`; no level files yet. |
@@ -178,9 +178,9 @@ only when the row says `PASSED` with every check A–J ticked.
 | 10 | 4 Crystal Entry | 8 | ☑ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | IN PROGRESS (A green via test-world4-levels.js; B–J need the loader + live game) |
 | 11 | 4 The Shard Descent | 8 | ☑ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | IN PROGRESS (A green; B–J open) |
 | 12 | 4 Heart of the Crystal | 9 | ☑ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | IN PROGRESS (A green; B–J open) |
-| 13 | 5 First Gust | 8 | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | NOT STARTED (no level file) |
-| 14 | 5 Shelter Run | 9 | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | NOT STARTED |
-| 15 | 5 Whiteout Pass | 9 | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | NOT STARTED |
+| 13 | 5 First Gust | 8 | ☑ | ☑ | ☑ | ☐ | ☑ | ☐ | ☐ | ☑ | ☐ | ☑ | IN PROGRESS (A/B/C/E/H/J green 2026-12-05, evidence `tests/evidence/proof-w5.json` + 4 shots; D: D3/D4/D5 done, D1/D2 human playtest open; F: F1–F5/F7 done, F6 hut not visible from L1 — open; G: track `blizzard-ridge` confirmed on start, ducking/transition/listening open; I: keyboard done, controller/I2/I3/I4 open) |
+| 14 | 5 Shelter Run | 9 | ☑ | ☑ | ☑ | ☐ | ☑ | ☐ | ☐ | ☑ | ☐ | ☑ | IN PROGRESS (A/B/C/E/H/J green 2026-12-05; D: D3/D4/D5 done, D1/D2 open; F: F1–F5/F7 done, F6 hut not visible from L2 — open; G: track confirmed, listening open; I: keyboard done, controller/I2/I3/I4 open) |
+| 15 | 5 Whiteout Pass | 9 | ☑ | ☑ | ☑ | ☐ | ☑ | ☐ | ☐ | ☑ | ☐ | ☑ | IN PROGRESS (A/B/C/E/H/J green 2026-12-05; D: D3/D4/D5 done, D1/D2 open; F: F1–F5/F7 done, F6 hut visible from goal island, visibility from earlier approach points (#9/#7) not yet screenshot-verified — open; G: track confirmed, listening open; I: keyboard done, controller/I2/I3/I4 open) |
 | 16 | 6 First Light | 7 | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | NOT STARTED (blocked: v1.1 `puzzles` decision) |
 | 17 | 6 Rune Garden | 8 | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | NOT STARTED (blocked: v1.1) |
 | 18 | 6 The Long Night | 9 | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | NOT STARTED (blocked: v1.1) |

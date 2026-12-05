@@ -157,16 +157,17 @@ The risk is not "1,737 lines is a lot". The risk is **coupling**:
 **Rule 0 (applies to every step):** no flag-day rewrite. Each step is a
 small, reviewable commit: extract one module, keep the game behaviour
 identical, run the full suite (`node tests/run-all.js`) **and** the
-prototype suite (`node tests/run-arch.js`), and prove the live game
-still wins (Phase D input-driven win) before moving on. If a step turns
-a test red, the step is reverted, not the test weakened. Steps are
-ordered so that each one unblocks the next and no step needs a later
-step to be safe.
+prototype suite (`node tests/run-arch.js`), and prove the game
+still wins (Phase D deterministic gameplay proof, category (a), and
+real-application input-driven win, category (c), where it exists)
+before moving on. If a step turns a test red, the step is reverted,
+not the test weakened. Steps are ordered so that each one unblocks
+the next and no step needs a later step to be safe.
 
 | Step | What moves | How it stays safe | Tests that guard it |
 |---|---|---|---|
 | **0. Harness** | Wire the 3 prototype test files into `tests/run-all.js` (add `arch1..3` to `ALL` + `FILES`); add a CI job running `run-all.js` on every push | Additive only; existing 17 files untouched | run-all 17/17 + run-arch 40 checks |
-| **1. Level format (data first)** | Land `src/levelFormat.js` + `src/levels/*.json` for Worlds 1–3, transcribed 1:1 from the current `addPlatform`/`fishSpots`/`makeCrab` calls; add a validator CLI (`node scripts/validate-levels.js`) | Game still uses the hard-coded calls; JSON is validated against them by a cross-check test (every platform/fish/crab in the file matches the live game arrays) | New cross-check test; existing PP tests unaffected |
+| **1. Level format (data first)** | Land `src/levelFormat.js` + `src/levels/*.json` for Worlds 1–3, transcribed 1:1 from the current `addPlatform`/`fishSpots`/`makeCrab` calls; add a validator CLI (`node scripts/validate-levels.js`) | Game still uses the hard-coded calls; JSON is validated against them by a cross-check test (every platform/fish/crab in the file matches the harness-loaded game arrays) | New cross-check test; existing PP tests unaffected |
 | **2. Input abstraction** | Replace `recomputeKeys`/`activeCodes`/`touchHeld`/`gamepadHeld` with `InputState` (`src/input.js`); `keys` becomes a derived view | Behaviour-preserving: same `keys` shape, same `window.__game._input` surface in test builds | PP-03, PP-07, PP-15, PP-16, PP-17, PP-21 + new arch-input tests |
 | **3. Save storage** | Replace `loadSave`/`persist`/inline clamping with `SaveStore` (`src/saveStore.js`), schema v2 → v3 migration | Same key, same v2 fields preserved; migration tested v1→v3, v2→v3, corrupt, future | PP-23 (WS-B), M2g + new arch-save tests |
 | **4. Level loader** | `levelLoader.js`: build a level from JSON via the existing builder functions (`addPlatform`, `makeFish`, …); Worlds 1–3 load from JSON at startup | Loader output is diffed against the hard-coded world (same platforms/fish/crabs, same order) in a test; gameplay unchanged | Cross-check test from Step 1 becomes the loader's contract test |
@@ -178,7 +179,7 @@ step to be safe.
 | **10. Audio mixer** | Extract `tone()`/wind/music into `audio.js` with master/music/SFX/ambience gains; mute-all gates every channel at the mixer (PP-18) | Same sounds, same volumes by default; mute test asserts zero tone calls while muted | M2e, PP-18 |
 | **11. Renderer / camera / menus** | Extract scene setup, camera follow, overlay/focus management; controller navigation for all screens (PP-22) | Visual regression: screenshot diff per world (tolerance-bounded, not pixel-perfect) | M2f, PP-22 + screenshot tests |
 | **12. Instrumentation boundary** | Replace `window.__game` with `instrumentation.js`, included **only** in test builds (build flag); production build exposes nothing mutable | Existing harness tests are ported to the new interface one file at a time; production bundle is grep-checked for `__game` | All tests; new build check |
-| **13. Delete the monolith** | `app/index.html` becomes a thin shell (HTML + CSS + `<script type="module" src="...">` bootstrap); `sync-web-demo.js` copies the built artifact instead of a hand-synced file | Only when Steps 1–12 are green and the live win is re-proven on the built artifact | Full suite + Phase D live win + visual regression |
+| **13. Delete the monolith** | `app/index.html` becomes a thin shell (HTML + CSS + `<script type="module" src="...">` bootstrap); `sync-web-demo.js` copies the built artifact instead of a hand-synced file | Only when Steps 1–12 are green and the real-application input-driven win (category (c)) is re-proven on the built artifact | Full suite + Phase D real-application win (category (c)) + visual regression |
 
 **What is deliberately NOT in this plan:** no framework migration
 (Three.js + Electron stay unless profiling proves otherwise, mission
@@ -323,10 +324,11 @@ in Step 3.
   game is byte-identical to base `98ddc0e`.
 - **Not yet done (explicit):** the 13 migration steps are a plan, not
   executed work; the loader is not wired into the game; Worlds 1–3
-  have not yet been transcribed to JSON (Step 1); no live-game
+  have not yet been transcribed to JSON (Step 1); no real-application
   re-verification of the migrated modules exists yet — each step's
-  acceptance includes the Phase D input-driven win on the migrated
-  build.
+  acceptance includes the Phase D deterministic gameplay proof
+  (category (a)) and real-application input-driven win (category (c))
+  on the migrated build.
 
 ---
 

@@ -10,7 +10,7 @@
 (d) the reachability model WS-C explicitly left to the Phase D verifier,
 as implemented by `tests/test-world4-levels.js`.
 
-## 1. Schema delta: NONE
+## 1. Schema delta: NONE for World 4; W5 delta (backward-compatible, formatVersion stays 1)
 
 WS-C schema v1 already expresses everything World 4 needs. The three
 things that looked like gaps on first reading are all answered by the
@@ -24,6 +24,29 @@ M4 breakdown / GDD, not by new fields:
 | Crystal decor variants (cluster / column / arch / heart) | Schema `decor[].type` already has `crystal`, `arch`, `lantern`, `pillar`. Clusters/columns/heart are all `crystal` with different `scale` (heart = scale 2.0 on the goal island); arches are `arch`. The finer visual distinctions are art direction in `WORLD_DESIGNS.md`, not schema. |
 | Teach toasts | No `teach` field in v1, and WS-F does not add one. The toast copy for each World 4 mechanic lives in `WORLD4_MECHANICS.md` §7 for the implementing agent; the toast *mechanism* already exists in the game. If a later world needs teach text in data, that is a v1.1 decision for the coordinator, not a silent WS-F field. |
 | World 6 runes | M4 flags this explicitly: "format v1.1 decision needed before L1 is built; do not hack runes into `decor`". WS-F does not pre-decide it here. |
+
+### 1a. World 5 delta (WS-W5, 2026-12-05 — adopted, backward-compatible)
+
+World 5 genuinely needed fields v1 lacked, so WS-W5 extended the
+format — as named, documented additions, **not** a version bump:
+`formatVersion` stays 1 and every v1 file still validates unchanged.
+
+| Addition | Exact shape | Why it could not be expressed in v1 |
+|---|---|---|
+| `wind` hazard | `hazards[]: {type: "wind", direction, strength, period, duration, phase?}` — `direction` in degrees on the horizontal plane (0=+x east, 90=−z north, 180=−x west, 270=+z south); `strength` = acceleration in u/s², range (0, 40]; `period` (0, 30], `duration` in (0, `period`), `phase` optional in [0, `period`). Requires `w`, `d`, `top` (the rect it covers); vertical band `[top−1.5, top+6]`. | No v1 hazard carries a timed, directional force. Hacking wind into `decor` would have hidden a gameplay mechanic from the validator (which enforces lull ≥ 2.5 s, the 1-second drift rule, and checkpoint/enemy shelter rules against these fields). |
+| `updraft` hazard | `hazards[]: {type: "updraft", strength, period, duration, phase?}` — same timing fields as `wind`, no `direction` (strength is vertical lift). Requires `w`, `d`, `top`. | An updraft is vertical lift, not a horizontal push; overloading `wind` with a vertical direction would have made the validator's horizontal drift/lull model wrong for it. |
+| `shelter` platform | `platforms[].shelter: true` (boolean, optional, default false). | Wind-free is a property of the platform the player stands on, not of a zone rect — a zone rect cannot express "this platform is safe" without the validator having to re-derive it from rect overlaps. |
+| Decor types | `decor[].type` gains `windmill`, `shelter`, `windsock`, `flag`. | The wind telegraphs (windsock/flag tilt, windmill blades) and the shelter read are gameplay information, not scenery — they must be first-class decor the validator can clearance-check (no decor within 1.0 of a fish/checkpoint/goal, none on a landing zone). |
+
+Rules carried over from the W4 delta: the extension is proposed
+here with the exact levels that need it (World 5 only), levels stay
+valid under v1 (a v1-only reader ignores the new fields), and no
+level ships that only validates under a private schema. The W5
+validator rules (lull ≥ 2.5 s, 1-second drift, checkpoint/enemy
+shelter, fish ≥ 1.5u from the platform edge in the wind direction,
+updraft target band) live in `tests/test-world5-levels.js`, enforced
+the same way the W4 conventions are enforced by
+`tests/test-world4-levels.js`.
 
 If a future world genuinely needs a field v1 lacks, the process is:
 propose it here as a named extension with the exact levels that need

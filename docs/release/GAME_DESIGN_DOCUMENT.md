@@ -146,7 +146,9 @@ and a par time for medals.
 (SPEED 7.2, JUMP 10.5, GRAV 26 — see ARCHITECTURE.md §2). A level is
 only "designed" when the Phase D reachability prover has shown every
 mandatory jump is possible with the real physics at multiple timings,
-and a human (or input-driven bot) has actually completed it.
+and a human (category (e)) or an input-driven run — deterministic
+gameplay proof (category (a)) or real-application input-driven
+completion (category (c)) — has actually completed it.
 
 ---
 
@@ -336,9 +338,12 @@ immediately; volume balance set by listening, not by counters.
 
 This GDD is done when: every world has its three levels built as
 data-driven levels, every level has passed the Phase D reachability
-prover **and** an input-driven completion, every medal par time has
-been set from real playthrough data (not guessed), the visual checklist
-(§7) has passed per world, and the owner has playtested Worlds 1–8.
+prover **and** a deterministic gameplay proof (category (a)) or
+real-application input-driven completion (category (c)), every medal
+par time has been set from prover-run data (category (a)) or
+real-application runs (category (c)) (not guessed), the visual
+checklist (§7) has passed per world, and the owner has playtested
+Worlds 1–8 (category (e)).
 Until then it is a target, and any deviation (a mechanic that does not
 feel good, a level that cannot be tuned fair) is resolved by changing
 the design — not by relaxing the acceptance bar (mission §9).

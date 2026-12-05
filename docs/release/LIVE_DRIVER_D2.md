@@ -1,4 +1,4 @@
-# Penguin Peaks — Stopped-Calibrated Live Driver (WS-D2)
+# Penguin Peaks — Stopped-Calibrated Real-Application Driver (WS-D2)
 
 **Repo:** Pavithran-R-A/penguin-peaks · **Branch:** `ws-proof2` · **Base:** `54a5e0a`
 (mission branch `release/penguin-peaks-commercial-v1`, includes WS-D's work)
@@ -10,13 +10,19 @@ settings), one Electron instance per mode with `releaseAll()` + `location.reload
 + Start click per attempt (a reload + `resetGame` gives a clean run: fish 0,
 hearts 3). **Date:** 2026-12-05.
 
+**Verification terminology:** in this doc "live" always means
+**real application input-driven completion/testing (category (c))** —
+the real Electron app on this Linux VM, driven over CDP with real
+input events. It never means a playthrough of the packaged Windows
+application (category (d)). See `VERIFICATION_TERMINOLOGY.md`.
+
 ## 0. Verdict
 
 - **(−3.5,−17) jump: PROVEN from stopped positions — 4/5** (target ≥3/5 met).
   The jump itself is 6/6 when a valid stopped position is reached; the
   failures in the test series were all in *reaching* a valid stop, never
   in the jump from one (except one unexplained fall, see §3).
-- **W1 chain to CP1: NOT YET PROVEN live.** Best: 8/8 fish at CP1
+- **W1 chain to CP1: NOT YET PROVEN in the real app (category (c)).** Best: 8/8 fish at CP1
   (chain run #2, attempt 1) but with 2/3 hearts (a crab hit on the
   (2.5,−34) walk — fixed by re-routing south of the crab line, not yet
   re-proven). Later chain runs stalled on stop-window rejections and a
@@ -96,7 +102,7 @@ verified stop.
 | Run #2 (5 attempts) | **4/5** | Stops (−2.56,−11.13), (−1.04,−10.89), (−1.25,−11.46), (−1.46,−11.46) → landings (−4.62,−15.56), (−2.77,−16.09), (−5.10,−15.30), (−5.13,−15.14); apex 1.87–2.03. Attempt 5: in-window stop (−2.48,−11.28) but "fell after jump" — the one unexplained jump failure (possible frame straddle; see §1). |
 
 **Result: 4/5 — target met. The (−3.5,−17) jump is proven from stopped
-positions on this VM.**
+positions in the real app (category (c)) on this VM.**
 
 ### 3b. Chain to CP1 (target: 8 fish, 3 hearts)
 

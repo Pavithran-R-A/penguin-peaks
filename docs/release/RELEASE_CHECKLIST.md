@@ -44,9 +44,10 @@ WORK REMAINS** (mission §27) — see `REQUIREMENTS_TRACEABILITY.md`.
   Peak; 24 fish, 3 worlds). DONE.
 - [x] **World 4 levels 1–3 as schema-v1 data** — `src/levels/world4-level*.json`,
   check A green (`tests/test-world4-levels.js` 17/17). DONE (data only).
-- [ ] **World 4 checks B–J** — reachability prover, input-driven
-  completion, par times, visual/audio/save/accessibility per level.
-  Needs the WS-C loader (ARCHITECTURE.md Step 4) + live game. OPEN.
+- [ ] **World 4 checks B–J** — reachability prover, deterministic
+  gameplay proof (category (a)), par times, visual/audio/save/
+  accessibility per level. Needs the WS-C loader (ARCHITECTURE.md
+  Step 4) + shipped game. OPEN.
 - [ ] **Worlds 5–8 levels** — designed (`WORLD_DESIGNS.md`) but no level
   files. World 6 blocked on the format v1.1 `puzzles` decision —
   **decided by WS-P39 2026-12-05** (see `LEVEL_FORMAT.md` §6), so
@@ -54,11 +55,12 @@ WORK REMAINS** (mission §27) — see `REQUIREMENTS_TRACEABILITY.md`.
 - [ ] **Worlds 1–3 transcribed to schema-v1 JSON** (WS-C Step 1) —
   required before `LEVEL_VALIDATION_PLAN.md` checks A–B can apply to
   them as data. OPEN.
-- [ ] **Every level input-driven completion verified** — Worlds 1–3:
-  deterministic sim only (System 1, 24/24 on 3 seeds); live 20-fish
-  win only on the older M2 tree. World 4+: not run. OPEN.
-- [ ] **Medal par times from real runs** (best of 5 per level) — none
-  recorded for any level. OPEN.
+- [ ] **Every level completion verified** — Worlds 1–3:
+  deterministic gameplay proof only (category (a): System 1, 24/24
+  on 3 seeds); real-application input-driven 20-fish win
+  (category (c)) only on the older M2 tree. World 4+: not run. OPEN.
+- [ ] **Medal par times from prover runs (category (a))** (best of 5
+  per level) — none recorded for any level. OPEN.
 - [ ] **Visual checklist passed per world** (GDD §7) — no per-world
   visual sign-off recorded. OPEN.
 - [ ] **No placeholders** — World 4 levels: no TODOs in `notes`
@@ -83,14 +85,14 @@ WORK REMAINS** (mission §27) — see `REQUIREMENTS_TRACEABILITY.md`.
   `tests/test-pp25.js` green. DONE.
 - [x] **SEC-06/PP-26 `window.__game` test-build gated** — production
   loads have no hook; `tests/test-pp26.js` green. DONE (harness proof
-  + live Electron confirmation by WS-M3REVAL 2026-12-05, both
-  directions — see §7 item 1).
+  + real-application (category (c)) confirmation by WS-M3REVAL
+  2026-12-05, both directions — see §7 item 1).
 - [x] **CSP meta tag added** (SEC-02/PP-33) — defence in depth;
   `tests/test-pp33.js` green. DONE with the honest limit recorded:
   `'unsafe-inline'` is required while the game JS is inline, so the
   CSP alone would NOT neutralise an injected inline handler; PP-25's
-  allowlist + escaping is the real fix. Live Electron confirmation
-  DONE by WS-M3REVAL 2026-12-05 (see §7 item 3).
+  allowlist + escaping is the real fix. Real-application (category (c))
+  confirmation DONE by WS-M3REVAL 2026-12-05 (see §7 item 3).
 - [x] **Navigation / window guards + permission handler** (SEC-03/SEC-07,
   PP-26) — `main.js` `setWindowOpenHandler` deny + `will-navigate`
   preventDefault + permission-request handler denying all. DONE.
@@ -113,7 +115,7 @@ WORK REMAINS** (mission §27) — see `REQUIREMENTS_TRACEABILITY.md`.
 
 - [ ] **Windows packaging verified** — `pack:win32` exists and now runs
   `build:info` first (PP-34), but no packaged `dist/` listing or
-  Windows execution is evidenced. OPEN.
+  Windows execution (category (d)) is evidenced. OPEN.
 - [ ] **Real Windows launch** — owner-only. OWNER-GATED
   (`OWNER_ACTIONS.md` #2).
 - [ ] **Clean-machine installation** — no evidence. OPEN.
@@ -158,28 +160,30 @@ WORK REMAINS** (mission §27) — see `REQUIREMENTS_TRACEABILITY.md`.
 - [ ] **Final publish/submit approval** — owner-only; no submission
   without explicit approval. OWNER-GATED (`OWNER_ACTIONS.md` #10).
 
-## 7. Live-confirmation items still needed (from WS-B/WS-D/WS-D2)
+## 7. Real-application confirmation items still needed (from WS-B/WS-D/WS-D2)
 
-These are small, named, live checks — not new features. Each needs one
-real run, not a code change:
+These are small, named, real-application checks (category (c),
+Linux VM Electron) — not new features. Each needs one real run, not
+a code change:
 
-1. PP-26 live Electron re-run of the updated check (test-build flag) —
-   DONE by WS-M3REVAL 2026-12-05 (Linux VM Electron 45.6.1): production
-   load has no `window.__game`; test-build load (flag injected) has it
-   with `winGame` + `G`; 0 console errors in both
+1. PP-26 real-application (category (c)) re-run of the updated check
+   (test-build flag) — DONE by WS-M3REVAL 2026-12-05 (Linux VM
+   Electron 45.6.1): production load has no `window.__game`;
+   test-build load (flag injected) has it with `winGame` + `G`;
+   0 console errors in both
    (`tests/evidence/m3reval-live-probe.json`,
    `tests/evidence/m3reval-testbuild-check.json`).
-2. PP-42 live drag of a Settings slider in a real browser — DONE by
+2. PP-42 real drag of a Settings slider in the real app — DONE by
    WS-M3REVAL 2026-12-05 (Linux VM Electron 45.6.1, real CDP mouse
    drag): Music slider 80→91, same DOM element throughout, label
    91%, panel stayed open, 0 console errors
    (`tests/evidence/m3reval-live-probe.json`,
    `tests/evidence/m3reval-settings-drag.png`).
-3. PP-33 live Electron run confirming the CSP does not block
+3. PP-33 real-application run confirming the CSP does not block
    `three.min.js` — DONE by WS-M3REVAL 2026-12-05 (same production
    launch as item 1): CSP meta present, `THREE` loaded, canvas
    present, title visible, 0 console errors.
-4. PP-35 live Electron launch with a garbage `PP_WIDTH` — DONE by
+4. PP-35 real-application launch with a garbage `PP_WIDTH` — DONE by
    WS-M3REVAL 2026-12-05 (same production launch):
    `PP_WIDTH=abc PP_HEIGHT=-5` → inner size 1280×320 (width fell back
    to 1280, height clamped to the 320 floor).
@@ -188,6 +192,7 @@ real run, not a code change:
    regions exist, and WS-M3REVAL confirmed them in the live DOM:
    `#toast`/`#achToast` `role="status" aria-live="polite"`,
    `#teach` `aria-live="polite"`).
-6. Full 20-fish live win on the mission branch (WS-D best 5/20;
-   WS-D2 chain at CP1, 8/8 fish, 2 hearts).
-7. Live save close/reopen comparison (COMPLETABILITY_PROOF.md mode (i)).
+6. Full 20-fish real-application input-driven win (category (c)) on
+   the mission branch (WS-D best 5/20; WS-D2 chain at CP1, 8/8 fish,
+   2 hearts).
+7. Real-application save close/reopen comparison (COMPLETABILITY_PROOF.md mode (i)).
