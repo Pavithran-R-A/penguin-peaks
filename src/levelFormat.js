@@ -11,7 +11,7 @@
  * A level is a plain JSON object:
  *
  *   {
- *     "formatVersion": 1,
+ *     "formatVersion": 1.1,
  *     "id": "world4-level1",          // kebab-case, unique per level
  *     "world": 4,                     // 1..8
  *     "name": "Crystal Entry",
@@ -30,8 +30,22 @@
  *     "goal":      { "x":0, "z":-120, "top":5.2 },
  *     "decor":     [ { "type":"pine", "x":6.8, "z":7.6, "top":0, "scale":1.1 } ],
  *     "secrets":   [ { "id":"w4l1-hidden-ledge", "fishIndex": 7,
- *                      "hint":"Behind the tall crystal, west of the flag island." } ]
+ *                      "hint":"Behind the tall crystal, west of the flag island." } ],
+ *     "puzzles":   [ { "type":"rune", "id":"rune-1", "x":0, "z":-40, "top":1.0,
+ *                      "lights":["seg-a"], "order":1 } ]
  *   }
+ *
+ * Format v1.1 (WS-W6, LEVEL_FORMAT.md §6): `puzzles` is OPTIONAL — v1
+ * files (formatVersion 1, no `puzzles` key) still parse unchanged.
+ * A rune lights the lit-path segments named in its `lights` list: a
+ * platform carries `seg` (its segment id) + `litBy` (the rune id that
+ * lights it); it is hidden / non-solid until that rune is stepped on.
+ * `order` (optional int) is the sequence position for ordered chains;
+ * absent = any order. The only puzzle type is "rune" (World 6); other
+ * types need a new coordinator decision, not a silent extension.
+ * Enemy type "wisp" (World 6) is a slow drifting light that patrols
+ * like a crab and hurts on touch; decor gains "lantern-arch" and
+ * "nightpine" (World 6 art, all original procedural geometry).
  *
  * Coordinate convention (matches app/index.html today): +x east, +z south
  * (the course runs toward -z), y up, `top` is the platform surface height.
@@ -46,15 +60,21 @@
  * physics. This loader only guarantees the data is well-formed.
  */
 
-var FORMAT_VERSION = 1;
+var FORMAT_VERSION = 1.1;
+/* WS-W6 (LEVEL_FORMAT.md §6): v1.1 is the current version; v1 files
+ * (formatVersion 1, no `puzzles` key) still parse unchanged — the
+ * validator accepts both. A breaking change is still a coordinator
+ * decision, not a silent edit. */
+var SUPPORTED_VERSIONS = [1, 1.1];
 var MAX_WORLD = 8;
 var ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-var ENEMY_TYPES = ['crab'];
+var ENEMY_TYPES = ['crab', 'wisp'];
 var HAZARD_TYPES = ['spikes', 'wind', 'updraft', 'collapsing-ice'];
 var DECOR_TYPES = ['pine', 'mound', 'snowman', 'crystal', 'lantern', 'arch', 'pillar',
-  'windmill', 'shelter', 'windsock', 'flag'];
+  'windmill', 'shelter', 'windsock', 'flag', 'lantern-arch', 'nightpine'];
+var PUZZLE_TYPES = ['rune'];
 var MECHANICS = ['walk', 'jump', 'doubleJump', 'dash', 'slide', 'movingPlatform',
-  'wind', 'collapsingIce', 'slippery', 'vertical', 'puzzle'];
+  'wind', 'collapsingIce', 'slippery', 'vertical', 'puzzle', 'rune'];
 
 function isNum(v) { return typeof v === 'number' && isFinite(v); }
 function isVec3(o) { return !!o && isNum(o.x) && isNum(o.y) && isNum(o.z); }
@@ -81,8 +101,8 @@ function validateLevel(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     return { ok: false, errors: ['level must be a JSON object'], warnings: warnings };
   }
-  if (data.formatVersion !== FORMAT_VERSION) {
-    err('formatVersion must be ' + FORMAT_VERSION + ' (got ' +
+  if (SUPPORTED_VERSIONS.indexOf(data.formatVersion) < 0) {
+    err('formatVersion must be 1 or 1.1 (got ' +
       JSON.stringify(data.formatVersion) + ')');
   }
   if (typeof data.id !== 'string' || !ID_RE.test(data.id)) {
@@ -146,6 +166,18 @@ function validateLevel(data) {
        be shelter or outside every wind zone. */
     if (p.shelter !== undefined && typeof p.shelter !== 'boolean') {
       err(at + '.shelter must be a boolean');
+    }
+    /* WS-W6 (format v1.1): a lit-path segment carries `seg` (its
+       segment id) and `litBy` (the rune id that lights it). The
+       cross-checks (litBy names a real rune; lights names a real
+       segment lit by that rune) run with the puzzles block below —
+       a segment naming a rune that does not exist would never light
+       and is a data error, not a warning. */
+    if (p.seg !== undefined && (typeof p.seg !== 'string' || !p.seg)) {
+      err(at + '.seg must be a non-empty string');
+    }
+    if (p.litBy !== undefined && (typeof p.litBy !== 'string' || !p.litBy)) {
+      err(at + '.litBy must be a non-empty string');
     }
   });
 
@@ -268,6 +300,79 @@ function validateLevel(data) {
       }
     });
   }
+  /* WS-W6 (format v1.1): the `puzzles` array. Optional — a v1 file
+     has no `puzzles` key and is unaffected. Each entry is a rune:
+     `id` unique in the level, `x`/`z`/`top` the tile position (same
+     conventions as fish/checkpoints), `lights` (optional) the segment
+     ids this rune lights, `order` (optional int) the sequence
+     position for ordered chains (absent = any order). Cross-checks:
+     a platform's `litBy` must name a rune in this level; a rune's
+     `lights` entries must name platform segments (`seg`) whose
+     `litBy` is that rune; segment ids are unique within the level. */
+  if (data.puzzles !== undefined) {
+    if (!Array.isArray(data.puzzles)) err('puzzles must be an array');
+    else {
+      var runeIds = {};
+      var runeOrders = {};
+      var segToLitBy = {};
+      var segSeen = {};
+      platforms.forEach(function (p) {
+        if (p.seg !== undefined) {
+          if (segSeen[p.seg]) err('duplicate platform seg "' + p.seg + '"');
+          segSeen[p.seg] = true;
+          segToLitBy[p.seg] = p.litBy;
+        }
+      });
+      data.puzzles.forEach(function (pz, i) {
+        var at = 'puzzles[' + i + ']';
+        if (PUZZLE_TYPES.indexOf(pz.type) < 0) {
+          err(at + ': unknown puzzle type ' + JSON.stringify(pz.type));
+          return;
+        }
+        if (typeof pz.id !== 'string' || !pz.id) { err(at + '.id must be a non-empty string'); return; }
+        if (runeIds[pz.id]) err(at + '.id "' + pz.id + '" is duplicated');
+        runeIds[pz.id] = true;
+        if (!isNum(pz.x) || !isNum(pz.z) || !isNum(pz.top)) {
+          err(at + ': x, z, top must be finite numbers');
+        }
+        if (pz.lights !== undefined) {
+          if (!Array.isArray(pz.lights)) err(at + '.lights must be an array');
+          else pz.lights.forEach(function (seg) {
+            if (typeof seg !== 'string' || !seg) { err(at + '.lights entries must be non-empty strings'); return; }
+            if (!segSeen[seg]) err(at + '.lights names unknown segment "' + seg + '"');
+            else if (segToLitBy[seg] !== pz.id) err(at + '.lights names segment "' + seg + '" which is lit by "' + segToLitBy[seg] + '", not "' + pz.id + '"');
+          });
+        }
+        if (pz.order !== undefined) {
+          if (!isNum(pz.order) || Math.floor(pz.order) !== pz.order || pz.order < 1) {
+            err(at + '.order must be a positive integer');
+          } else if (runeOrders[pz.order]) {
+            err(at + '.order ' + pz.order + ' is duplicated');
+          } else runeOrders[pz.order] = true;
+        }
+      });
+      platforms.forEach(function (p, i) {
+        if (p.litBy !== undefined && !runeIds[p.litBy]) {
+          err('platforms[' + i + '].litBy names unknown rune "' + p.litBy + '"');
+        }
+      });
+      /* Completeness, the other direction: a lit-path segment that no
+         rune's `lights` names can never light, however the player
+         steps — it is dead geometry, not a puzzle. Every platform
+         with `litBy` must carry a `seg` and that seg must appear in
+         its rune's `lights` list. */
+      var litSegs = {};
+      data.puzzles.forEach(function (pz) {
+        (pz.lights || []).forEach(function (seg) { litSegs[seg] = pz.id; });
+      });
+      platforms.forEach(function (p, i) {
+        if (p.litBy !== undefined) {
+          if (p.seg === undefined) err('platforms[' + i + '] has litBy "' + p.litBy + '" but no seg — the rune cannot name it');
+          else if (litSegs[p.seg] !== p.litBy) err('platforms[' + i + '].seg "' + p.seg + '" is lit by "' + p.litBy + '" but is not in that rune\'s lights — the segment can never light');
+        }
+      });
+    }
+  }
   return { ok: errors.length === 0, errors: errors, warnings: warnings };
 }
 
@@ -287,6 +392,7 @@ function normalizeLevel(data) {
   level.hazards = level.hazards || [];
   level.decor = level.decor || [];
   level.secrets = level.secrets || [];
+  level.puzzles = level.puzzles || [];
   level.warnings = v.warnings;
   return level;
 }
@@ -308,9 +414,10 @@ function parseLevel(input) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    FORMAT_VERSION: FORMAT_VERSION, MAX_WORLD: MAX_WORLD,
+    FORMAT_VERSION: FORMAT_VERSION, SUPPORTED_VERSIONS: SUPPORTED_VERSIONS,
+    MAX_WORLD: MAX_WORLD,
     ENEMY_TYPES: ENEMY_TYPES, HAZARD_TYPES: HAZARD_TYPES,
-    DECOR_TYPES: DECOR_TYPES, MECHANICS: MECHANICS,
+    DECOR_TYPES: DECOR_TYPES, MECHANICS: MECHANICS, PUZZLE_TYPES: PUZZLE_TYPES,
     validateLevel: validateLevel, normalizeLevel: normalizeLevel,
     parseLevel: parseLevel, defaultTheme: defaultTheme
   };

@@ -54,6 +54,22 @@
  *    the summary records a {type:'wind'|'updraft', ...} descriptor;
  *  - platforms carry a shelter flag (platforms[].shelter) through to
  *    the platform opts, so the sim can make shelter alcoves wind-free.
+ *
+ * WS-W6 additions (World 6, Aurora Isles; format v1.1):
+ *  - puzzles (light runes): each puzzle entry calls builders.addRune
+ *    (pz, level.world), which registers the rune in the game's runes
+ *    array (never in hazards[] or decor[]); the summary records a
+ *    {type:'rune', id, ...} descriptor. Runes are built right after
+ *    the platforms (they sit on them) and before the decor.
+ *  - platforms carry `seg` / `litBy` through to the platform opts, so
+ *    the sim can hide a lit-path segment until its rune is stepped on
+ *    (platformAt skips unlit segments; the mesh starts invisible).
+ *  - enemy type 'wisp': builders.makeWisp(x, z, top, range, axis,
+ *    speed) — a slow drifting light that patrols like a crab and hurts
+ *    on touch; it is registered in the game's enemies array with
+ *    wisp:true so the patrol/damage loops reuse the crab plumbing.
+ *  - decor types 'lantern-arch' (addLanternArch) and 'nightpine'
+ *    (addNightPine) reach their builders like the other decor types.
  */
 function buildLevel(level, builders) {
   if (!level || typeof level !== 'object' || Array.isArray(level)) {
@@ -73,10 +89,10 @@ function buildLevel(level, builders) {
       typeof level.goal.z !== 'number' || typeof level.goal.top !== 'number') {
     throw new Error('buildLevel: level "' + id + '" has no valid goal');
   }
-  var need = ['addPlatform', 'makeFish', 'makeCrab', 'addSpikes',
-    'addPine', 'addMound', 'addSnowman', 'addCrystal', 'addArch', 'addLantern',
-    'addWindmill', 'addShelter', 'addWindsock', 'addFlag', 'addWindZone',
-    'makeCheckpoint', 'markCollapsing'];
+  var need = ['addPlatform', 'makeFish', 'makeCrab', 'makeWisp', 'addRune',
+    'addSpikes', 'addPine', 'addMound', 'addSnowman', 'addCrystal', 'addArch', 'addLantern',
+    'addWindmill', 'addShelter', 'addWindsock', 'addFlag', 'addLanternArch', 'addNightPine',
+    'addWindZone', 'makeCheckpoint', 'markCollapsing'];
   need.forEach(function (name) {
     if (!builders || typeof builders[name] !== 'function') {
       throw new Error('buildLevel: missing builder "' + name + '"');
@@ -85,7 +101,7 @@ function buildLevel(level, builders) {
 
   var out = {
     level: level, platforms: [], fishes: [], enemies: [],
-    hazards: [], checkpoints: [], decor: [],
+    hazards: [], checkpoints: [], decor: [], puzzles: [],
     goal: level.goal, spawn: level.spawn
   };
 
@@ -98,9 +114,25 @@ function buildLevel(level, builders) {
     if (p.slippery) opts.slippery = true;
     // WS-W5: shelter alcoves are wind-free (Blizzard Ridge).
     if (p.shelter) opts.shelter = true;
+    // WS-W6: lit-path segments (Aurora Isles) — `seg` is the segment
+    // id, `litBy` the rune id that lights it; the sim hides the
+    // platform until its rune is stepped on.
+    if (p.seg) opts.seg = p.seg;
+    if (p.litBy) opts.litBy = p.litBy;
     var plat = builders.addPlatform(p.x, p.z, p.w, p.d, p.top, opts);
     plat.levelId = level.id;
     out.platforms.push(plat);
+  });
+  // WS-W6: light runes — one addRune call per puzzle entry (never a
+  // decor item: a rune changes gameplay state, so the validator, the
+  // prover and the loader must all see it as a puzzle, not scenery).
+  (level.puzzles || []).forEach(function (pz) {
+    if (pz.type !== 'rune') {
+      throw new Error('buildLevel: unsupported puzzle type "' + pz.type + '" in level "' + id + '"');
+    }
+    var rune = builders.addRune(pz, level.world);
+    rune.levelId = level.id;
+    out.puzzles.push(rune);
   });
   (level.decor || []).forEach(function (d) {
     var built;
@@ -114,6 +146,8 @@ function buildLevel(level, builders) {
     else if (d.type === 'shelter') built = builders.addShelter(d.x, d.top, d.z, d.scale);
     else if (d.type === 'windsock') built = builders.addWindsock(d.x, d.top, d.z, d.scale);
     else if (d.type === 'flag') built = builders.addFlag(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'lantern-arch') built = builders.addLanternArch(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'nightpine') built = builders.addNightPine(d.x, d.top, d.z, d.scale);
     else throw new Error('buildLevel: unknown decor type "' + d.type + '" in level "' + id + '"');
     built.levelId = level.id;
     out.decor.push(built);
@@ -162,14 +196,21 @@ function buildLevel(level, builders) {
     out.checkpoints.push(cp);
   });
   (level.enemies || []).forEach(function (e) {
-    if (e.type !== 'crab') {
+    if (e.type !== 'crab' && e.type !== 'wisp') {
       throw new Error('buildLevel: unknown enemy type "' + e.type + '" in level "' + id + '"');
     }
-    // World 4 crystal-crabs: same patrol, crystal-shell visual.
-    var crab = builders.makeCrab(e.x, e.z, e.top, e.range, e.axis, e.speed,
-      level.world === 4 ? { crystal: true } : undefined);
-    crab.levelId = level.id;
-    out.enemies.push(crab);
+    var enemy;
+    if (e.type === 'wisp') {
+      // WS-W6: wisps are slow drifting lights (Aurora Isles) — same
+      // patrol shape as a crab, a glowing orb instead of a body.
+      enemy = builders.makeWisp(e.x, e.z, e.top, e.range, e.axis, e.speed);
+    } else {
+      // World 4 crystal-crabs: same patrol, crystal-shell visual.
+      enemy = builders.makeCrab(e.x, e.z, e.top, e.range, e.axis, e.speed,
+        level.world === 4 ? { crystal: true } : undefined);
+    }
+    enemy.levelId = level.id;
+    out.enemies.push(enemy);
   });
   return out;
 }
