@@ -185,9 +185,13 @@ function buildLevel(level, builders) {
     }
   });
   level.fish.forEach(function (f, i) {
-    var fish = builders.makeFish(f.x, f.y, f.z);
+    var fish = builders.makeFish(f.x, f.y, f.z, level.world);
     fish.levelId = level.id;
     fish.fishIndex = i;
+    // PP-47: a fish carries its world, so ownership never depends on
+    // coordinates (the loader's caller — the game — tags zone from
+    // this too, via makeFish's world argument above).
+    fish.world = level.world;
     out.fishes.push(fish);
   });
   level.checkpoints.forEach(function (c) {
@@ -211,6 +215,17 @@ function buildLevel(level, builders) {
     }
     enemy.levelId = level.id;
     out.enemies.push(enemy);
+  });
+  // PP-63: every built entity carries its world, so the sim can tell
+  // whether it is live during world-mode play — an entity from another
+  // level is never live in this world's challenge (a crab from the
+  // level below must not patrol or hurt across the entry pad, and a
+  // fish from another level must not be collectible from this one).
+  // The tag rides the same objects the game arrays hold, so the sim
+  // reads it without a lookup.
+  [out.platforms, out.fishes, out.enemies, out.hazards, out.checkpoints,
+   out.decor, out.puzzles].forEach(function (arr) {
+    arr.forEach(function (e) { if (e && typeof e === 'object') e.world = level.world; });
   });
   return out;
 }

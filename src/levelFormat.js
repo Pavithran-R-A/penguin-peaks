@@ -47,6 +47,21 @@
  * like a crab and hurts on touch; decor gains "lantern-arch" and
  * "nightpine" (World 6 art, all original procedural geometry).
  *
+ * PP-57 (WS-PPFIX-ENGINE): campaign chaining + teach + theme render
+ * fields. Every shipped level carries `level` (its 1-based position in
+ * its world), `prev`/`next` (neighbour level ids in the same world,
+ * null at the ends) and `unlocks` (the level number completing this
+ * level unlocks, null on a world's final level). `teach` (optional)
+ * is the intro copy the engine shows when the level is entered:
+ * `{title, body, atZ?}` where `atZ` is the adventure-mode z at which
+ * the teach fires (L1 levels only). `theme` may carry the five render
+ * keys `sunIntensity`/`hemiIntensity`/`fillIntensity`/`sea`/`seaGlow`
+ * (W4/W5/W6 levels do); absent they fall back to the sunset defaults
+ * in defaultTheme(). Cross-level chain consistency (next/prev
+ * reciprocity, unlocks targets) is checked by validateManifest(), which
+ * sees the whole campaign; validateLevel() checks each field in
+ * isolation plus the id/world/level agreement.
+ *
  * Coordinate convention (matches app/index.html today): +x east, +z south
  * (the course runs toward -z), y up, `top` is the platform surface height.
  * All distances are in world units; the penguin runs at SPEED 7.2 u/s and
@@ -83,7 +98,13 @@ function defaultTheme() {
   return {
     fog: 0xf2824f, skyTop: 0xff9e64, skyBottom: 0x51386e,
     sunColor: 0xffb066, hemiSky: 0xffd9a0, hemiGround: 0x3a5a8c,
-    music: 'sunset', ambience: 'wind'
+    music: 'sunset', ambience: 'wind',
+    // PP-57: the five render keys the engine's themeFor() reads.
+    // These are the Sunset Shallows (World 1) values — the same
+    // numbers as SUNSET_THEME in app/index.html; W4/W5/W6 levels
+    // override them in their own theme objects.
+    sunIntensity: 2.0, hemiIntensity: 0.85, fillIntensity: 0.45,
+    sea: 0x51386e, seaGlow: 0.16
   };
 }
 
@@ -136,6 +157,68 @@ function validateLevel(data) {
     else data.mechanics.forEach(function (m) {
       if (MECHANICS.indexOf(m) < 0) err('unknown mechanic "' + m + '" (see MECHANICS)');
     });
+  }
+
+  /* PP-57: campaign chaining + teach + theme render keys. The id
+     encodes world and level (worldN-levelM[-slug]); when the fields
+     are present they must agree with it, so a renamed file or a
+     copy-paste id can never silently point at the wrong neighbour. */
+  var idParts = (typeof data.id === 'string') ? data.id.match(/^world(\d+)-level(\d+)(?:-|$)/) : null;
+  if (idParts) {
+    if (isNum(data.world) && data.world !== +idParts[1]) {
+      err('world (' + data.world + ') disagrees with id ' + JSON.stringify(data.id));
+    }
+    if (data.level !== undefined && data.level !== +idParts[2]) {
+      err('level (' + data.level + ') disagrees with id ' + JSON.stringify(data.id));
+    }
+  }
+  if (data.level !== undefined &&
+      (!isNum(data.level) || Math.floor(data.level) !== data.level || data.level < 1)) {
+    err('level must be a positive integer, got ' + JSON.stringify(data.level));
+  }
+  ['prev', 'next'].forEach(function (field) {
+    if (data[field] !== undefined && data[field] !== null &&
+        (typeof data[field] !== 'string' || !ID_RE.test(data[field]))) {
+      err(field + ' must be null or a kebab-case level id, got ' + JSON.stringify(data[field]));
+    }
+  });
+  if (data.unlocks !== undefined && data.unlocks !== null &&
+      (!isNum(data.unlocks) || Math.floor(data.unlocks) !== data.unlocks || data.unlocks < 1)) {
+    err('unlocks must be null or a positive integer level number, got ' + JSON.stringify(data.unlocks));
+  }
+  if (data.teach !== undefined) {
+    if (!data.teach || typeof data.teach !== 'object' || Array.isArray(data.teach)) {
+      err('teach must be an object {title, body, atZ?}');
+    } else {
+      if (typeof data.teach.title !== 'string' || !data.teach.title.trim()) {
+        err('teach.title must be a non-empty string');
+      }
+      if (typeof data.teach.body !== 'string' || !data.teach.body.trim()) {
+        err('teach.body must be a non-empty string');
+      }
+      if (data.teach.atZ !== undefined && !isNum(data.teach.atZ)) {
+        err('teach.atZ must be a finite number, got ' + JSON.stringify(data.teach.atZ));
+      }
+    }
+  }
+  if (data.theme !== undefined) {
+    if (!data.theme || typeof data.theme !== 'object' || Array.isArray(data.theme)) {
+      err('theme must be an object');
+    } else {
+      ['sunIntensity', 'hemiIntensity', 'fillIntensity'].forEach(function (k) {
+        if (data.theme[k] !== undefined && (!isNum(data.theme[k]) || data.theme[k] < 0 || data.theme[k] > 4)) {
+          err('theme.' + k + ' must be a finite number in [0, 4], got ' + JSON.stringify(data.theme[k]));
+        }
+      });
+      if (data.theme.sea !== undefined &&
+          (!isNum(data.theme.sea) || Math.floor(data.theme.sea) !== data.theme.sea ||
+           data.theme.sea < 0 || data.theme.sea > 0xFFFFFF)) {
+        err('theme.sea must be an integer colour 0..0xFFFFFF, got ' + JSON.stringify(data.theme.sea));
+      }
+      if (data.theme.seaGlow !== undefined && (!isNum(data.theme.seaGlow) || data.theme.seaGlow < 0 || data.theme.seaGlow > 1)) {
+        err('theme.seaGlow must be a finite number in [0, 1], got ' + JSON.stringify(data.theme.seaGlow));
+      }
+    }
   }
 
   // Platforms: the ground truth every other entity is checked against.
@@ -377,9 +460,127 @@ function validateLevel(data) {
 }
 
 /**
- * Fill defaults and freeze the shape a level consumer can rely on.
- * Throws on invalid input (use validateLevel first for user-facing errors).
+ * Validate the campaign manifest against the parsed levels.
+ * `levelsById` maps level id -> parsed level object (validateLevel ok).
+ * Returns { ok, errors: string[], warnings: string[] }.
+ *
+ * Checks: world ids 1..8 unique and ascending; non-empty names;
+ * every listed filename exists and its contained id equals the
+ * filename; no level id appears twice; prev/next reciprocity and
+ * unlocks targets within each world; totals against targetLevels /
+ * targetWorlds when present; winAch/secretAch/winText shapes.
+ * The manifest is the campaign's source of truth — a chain that
+ * disagrees with the level files is a data error, not a warning.
  */
+function validateManifest(manifest, levelsById) {
+  var errors = [];
+  var warnings = [];
+  function err(msg) { errors.push(msg); }
+  function warn(msg) { warnings.push(msg); }
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
+    return { ok: false, errors: ['manifest must be a JSON object'], warnings: warnings };
+  }
+  if (!Array.isArray(manifest.worlds) || manifest.worlds.length === 0) {
+    return { ok: false, errors: ['manifest.worlds must be a non-empty array'], warnings: warnings };
+  }
+  if (manifest.targetLevels !== undefined &&
+      (!isNum(manifest.targetLevels) || Math.floor(manifest.targetLevels) !== manifest.targetLevels ||
+       manifest.targetLevels < 1)) {
+    err('targetLevels must be a positive integer');
+  }
+  if (manifest.targetWorlds !== undefined &&
+      (!isNum(manifest.targetWorlds) || Math.floor(manifest.targetWorlds) !== manifest.targetWorlds ||
+       manifest.targetWorlds < 1)) {
+    err('targetWorlds must be a positive integer');
+  }
+  var seenWorlds = {};
+  var seenLevels = {};
+  var totalLevels = 0;
+  var prevWorldId = 0;
+  manifest.worlds.forEach(function (w, wi) {
+    var at = 'worlds[' + wi + ']';
+    if (!isNum(w.id) || Math.floor(w.id) !== w.id || w.id < 1 || w.id > MAX_WORLD) {
+      err(at + '.id must be an integer 1..' + MAX_WORLD);
+      return;
+    }
+    if (seenWorlds[w.id]) { err(at + '.id ' + w.id + ' is duplicated'); return; }
+    seenWorlds[w.id] = true;
+    if (w.id <= prevWorldId) err(at + '.id ' + w.id + ' is out of order (worlds must ascend)');
+    prevWorldId = w.id;
+    if (typeof w.name !== 'string' || !w.name.trim()) err(at + '.name must be a non-empty string');
+    if (!Array.isArray(w.levels) || w.levels.length === 0) {
+      err(at + '.levels must be a non-empty array of filenames');
+      return;
+    }
+    if (w.winAch !== undefined && (typeof w.winAch !== 'string' || !w.winAch)) {
+      err(at + '.winAch must be a non-empty string');
+    }
+    if (w.secretAch !== undefined && (typeof w.secretAch !== 'string' || !w.secretAch)) {
+      err(at + '.secretAch must be a non-empty string');
+    }
+    if (w.winText !== undefined && (typeof w.winText !== 'string' || !w.winText.trim())) {
+      err(at + '.winText must be a non-empty string');
+    }
+    w.levels.forEach(function (file, li) {
+      var lat = at + '.levels[' + li + ']';
+      if (typeof file !== 'string' || !/\.json$/.test(file)) {
+        err(lat + ' must be a level filename ending in .json');
+        return;
+      }
+      var id = file.replace(/\.json$/, '');
+      var level = levelsById[id];
+      if (!level) { err(lat + ': no parsed level with id "' + id + '" (filename must match the contained id)'); return; }
+      if (seenLevels[id]) { err(lat + ': level id "' + id + '" is listed twice'); return; }
+      seenLevels[id] = true;
+      totalLevels++;
+      if (level.world !== w.id) {
+        err(lat + ': level "' + id + '" belongs to world ' + level.world + ', not world ' + w.id);
+      }
+      if (level.level !== li + 1) {
+        err(lat + ': level "' + id + '" is position ' + (li + 1) + ' in the manifest but carries level ' + level.level);
+      }
+      // Chain consistency within the world.
+      if (level.prev !== undefined && level.prev !== null) {
+        var prev = levelsById[level.prev];
+        if (!prev) err(lat + ': prev "' + level.prev + '" is not a known level');
+        else if (prev.next !== id) err(lat + ': prev "' + level.prev + '" does not point back (its next is ' + JSON.stringify(prev.next) + ')');
+        else if (prev.world !== w.id) err(lat + ': prev "' + level.prev + '" is in another world');
+      } else if (li > 0) {
+        err(lat + ': non-first level "' + id + '" has no prev');
+      }
+      if (level.next !== undefined && level.next !== null) {
+        var next = levelsById[level.next];
+        if (!next) err(lat + ': next "' + level.next + '" is not a known level');
+        else if (next.prev !== id) err(lat + ': next "' + level.next + '" does not point back (its prev is ' + JSON.stringify(next.prev) + ')');
+        else if (next.world !== w.id) err(lat + ': next "' + level.next + '" is in another world');
+      } else if (li < w.levels.length - 1) {
+        err(lat + ': non-final level "' + id + '" has no next');
+      }
+      if (level.unlocks !== undefined && level.unlocks !== null) {
+        var target = null;
+        w.levels.forEach(function (f) {
+          var lv = levelsById[f.replace(/\.json$/, '')];
+          if (lv && lv.level === level.unlocks) target = lv;
+        });
+        if (!target) err(lat + ': unlocks ' + level.unlocks + ' names no level in world ' + w.id);
+        else if (target.id !== level.next) err(lat + ': unlocks ' + level.unlocks + ' (' + target.id + ') disagrees with next (' + JSON.stringify(level.next) + ')');
+      } else if (li < w.levels.length - 1) {
+        err(lat + ': non-final level "' + id + '" has no unlocks');
+      }
+    });
+  });
+  if (manifest.targetLevels !== undefined && totalLevels > manifest.targetLevels) {
+    err(totalLevels + ' levels listed but targetLevels is ' + manifest.targetLevels);
+  }
+  if (manifest.targetWorlds !== undefined && manifest.worlds.length > manifest.targetWorlds) {
+    err(manifest.worlds.length + ' worlds listed but targetWorlds is ' + manifest.targetWorlds);
+  }
+  // Note: shipping fewer levels than targetLevels is the normal
+  // in-progress state (12/24 today) — the count is printed by the
+  // validator's OK line, not raised as a warning, so CI does not fail
+  // on the known-incomplete campaign. Over target is an error above.
+  return { ok: errors.length === 0, errors: errors, warnings: warnings };
+}
 function normalizeLevel(data) {
   var v = validateLevel(data);
   if (!v.ok) throw new Error('invalid level "' + (data && data.id) + '": ' + v.errors.join('; '));
@@ -387,6 +588,15 @@ function normalizeLevel(data) {
   level.theme = Object.assign(defaultTheme(), level.theme || {});
   level.fishRequired = level.fishRequired !== undefined ? level.fishRequired : level.fish.length;
   level.par = level.par || { goldTime: 120, silverTime: 180 };
+  // PP-57: chaining defaults come from the id so a v1 file without
+  // them still loads as a single-level world.
+  if (level.level === undefined) {
+    var m = (level.id || '').match(/^world\d+-level(\d+)(?:-|$)/);
+    level.level = m ? +m[1] : 1;
+  }
+  if (level.prev === undefined) level.prev = null;
+  if (level.next === undefined) level.next = null;
+  if (level.unlocks === undefined) level.unlocks = null;
   level.mechanics = level.mechanics || [];
   level.enemies = level.enemies || [];
   level.hazards = level.hazards || [];
@@ -418,7 +628,7 @@ if (typeof module !== 'undefined' && module.exports) {
     MAX_WORLD: MAX_WORLD,
     ENEMY_TYPES: ENEMY_TYPES, HAZARD_TYPES: HAZARD_TYPES,
     DECOR_TYPES: DECOR_TYPES, MECHANICS: MECHANICS, PUZZLE_TYPES: PUZZLE_TYPES,
-    validateLevel: validateLevel, normalizeLevel: normalizeLevel,
+    validateLevel: validateLevel, validateManifest: validateManifest, normalizeLevel: normalizeLevel,
     parseLevel: parseLevel, defaultTheme: defaultTheme
   };
 }

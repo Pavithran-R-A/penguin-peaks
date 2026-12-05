@@ -52,6 +52,59 @@ var CORRUPT_KEY = SAVE_KEY + '.corrupt';
 var MAX_LEVELS = 8 * 4; // 8 worlds x up to 4 levels; generous upper bound
 var COSMETIC_SLOTS = ['scarf', 'hat', 'trail'];
 
+/* PP-52: the campaign index — { levelIds: [id...], worldFish: {w: total} }
+ * — is how sanitize()/migrate() validate W4+ records against level
+ * data instead of a hardcoded table. The game passes its live index
+ * (built from ALL_LEVELS) as the second SaveStore constructor arg.
+ * When no index is passed, Node builds one lazily from the level
+ * files (guarded: the inlined browser copy has no require/__dirname
+ * and falls back to generic validation only). A failed read returns
+ * null — validation degrades to the W1-3-only rules, never throws. */
+function loadCampaignIndex() {
+  try {
+    if (typeof require === 'undefined' || typeof __dirname === 'undefined') return null;
+    var fs = require('fs');
+    var path = require('path');
+    var manifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'levels', 'manifest.json'), 'utf8'));
+    var levelIds = [];
+    var worldFish = {};
+    manifest.worlds.forEach(function (w) {
+      var total = 0;
+      w.levels.forEach(function (file) {
+        var lv = JSON.parse(fs.readFileSync(path.join(__dirname, 'levels', file), 'utf8'));
+        levelIds.push(lv.id);
+        total += (lv.fish || []).length;
+      });
+      worldFish[w.id] = total;
+    });
+    return { levelIds: levelIds, worldFish: worldFish };
+  } catch (e) { return null; }
+}
+var _defaultCampaignIndex = null;
+var _defaultIndexTried = false;
+function defaultCampaignIndex() {
+  if (!_defaultIndexTried) { _defaultIndexTried = true; _defaultCampaignIndex = loadCampaignIndex(); }
+  return _defaultCampaignIndex;
+}
+
+/* PP-61: a previous primary only qualifies as the "last known good"
+ * backup when it is a v3-shaped save — a non-array object with a
+ * numeric schemaVersion in [1, SCHEMA_VERSION] and sane core fields.
+ * A parseable array, a malformed object ({"nonsense":true}) and a
+ * future-schema primary all fail: the good backup is left untouched.
+ * (A schemaVersion-less genuine v1 save therefore is not backed up —
+ * acceptable: the migrated v3 save becomes the new primary.) */
+function isBackupCandidate(parsed) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+  if (typeof parsed.schemaVersion !== 'number' || !isFinite(parsed.schemaVersion) ||
+      parsed.schemaVersion < 1 || parsed.schemaVersion > SCHEMA_VERSION) return false;
+  if (!Array.isArray(parsed.bestZone) || parsed.bestZone.length !== 3 ||
+      parsed.bestZone.some(function (v) { return typeof v !== 'number' || !isFinite(v); })) return false;
+  if (typeof parsed.lifetimeFish !== 'number' || !isFinite(parsed.lifetimeFish) || parsed.lifetimeFish < 0) return false;
+  if (typeof parsed.wins !== 'number' || !isFinite(parsed.wins) || parsed.wins < 0) return false;
+  return true;
+}
+
 function clampInt(v, lo, hi, fallback) {
   v = Math.floor(Number(v));
   if (!isFinite(v)) return fallback;
@@ -113,8 +166,11 @@ function defaultLevelRecord() {
   return { bestFish: 0, bestTime: 0, medal: 'none', secretsFound: [], completed: false };
 }
 
-/** Validate + clamp a parsed save object in place. Returns list of fixes applied. */
-function sanitize(data) {
+/** Validate + clamp a parsed save object in place. Returns list of fixes applied.
+ * campaignIndex (optional) is { levelIds, worldFish } — see loadCampaignIndex;
+ * without it, W4+ validation falls back to the generic rules. */
+function sanitize(data, campaignIndex) {
+  var idx = campaignIndex || defaultCampaignIndex();
   var fixes = [];
   if (!Array.isArray(data.bestZone)) { data.bestZone = [0, 0, 0]; fixes.push('bestZone reset'); }
   for (var i = 0; i < 3; i++) {
@@ -129,19 +185,34 @@ function sanitize(data) {
   if (!data.ach || typeof data.ach !== 'object' || Array.isArray(data.ach)) { data.ach = {}; fixes.push('ach reset'); }
   else Object.keys(data.ach).forEach(function (k) { if (data.ach[k] !== true) delete data.ach[k]; });
   data.unlockedWorld = clampInt(data.unlockedWorld, 1, 8, 1);
-  // PP-11: per-world challenge records — null or {time >= 0, fish 0..8};
-  // anything else is ignored (reset to null) rather than trusted.
+  // PP-11/PP-52: per-world challenge records — null or {time >= 0,
+  // fish 0..(that world's fish total)}; anything else is reset to
+  // null rather than trusted. The cap comes from level data (8/8/8/
+  // 25/26/24 today), never a hardcoded table; a world with no levels
+  // yet (7-8) cannot hold a record, so its entry is reset to null.
   if (!data.worldBest || typeof data.worldBest !== 'object' || Array.isArray(data.worldBest)) {
     data.worldBest = { 1: null, 2: null, 3: null };
   } else {
-    for (var w = 1; w <= 3; w++) {
+    for (var w = 1; w <= 8; w++) {
       var wb = data.worldBest[w];
-      if (wb && typeof wb === 'object' && typeof wb.time === 'number' && isFinite(wb.time) && wb.time >= 0 &&
-          typeof wb.fish === 'number' && isFinite(wb.fish)) {
-        data.worldBest[w] = { time: wb.time, fish: Math.max(0, Math.min(8, Math.floor(wb.fish))) };
-      } else if (wb !== null && wb !== undefined) {
-        data.worldBest[w] = null; fixes.push('worldBest[' + w + '] reset');
+      if (wb === null || wb === undefined) continue;
+      // Without an index the world may or may not exist yet (the
+      // inlined browser copy before the game passes its live index) —
+      // validate the SHAPE only and keep the record; a known-absent
+      // world (index present, world not in it) is reset to null.
+      var cap = idx ? idx.worldFish[w] : (w <= 3 ? 8 : Infinity);
+      if (cap === undefined) {
+        data.worldBest[w] = null; fixes.push('worldBest[' + w + '] reset (no such world yet)');
+        continue;
       }
+      if (!wb || typeof wb !== 'object' || typeof wb.time !== 'number' || !isFinite(wb.time) || wb.time < 0 ||
+          typeof wb.fish !== 'number' || !isFinite(wb.fish)) {
+        data.worldBest[w] = null; fixes.push('worldBest[' + w + '] reset');
+        continue;
+      }
+      var clamped = Math.max(0, Math.min(cap, Math.floor(wb.fish)));
+      if (clamped !== wb.fish) fixes.push('worldBest[' + w + '] fish clamped');
+      data.worldBest[w] = { time: wb.time, fish: clamped };
     }
   }
   if (!data.settings || typeof data.settings !== 'object') {
@@ -166,7 +237,19 @@ function sanitize(data) {
     }
   }
   if (!data.levels || typeof data.levels !== 'object' || Array.isArray(data.levels)) data.levels = {};
-  Object.keys(data.levels).slice(0, MAX_LEVELS).forEach(function (id) {
+  // PP-52: per-level records are validated generically AND against the
+  // campaign index — a record under a level id that does not exist is
+  // an orphan (the PP-44 class) and is DELETED, not left unvalidated.
+  // (The old code's .slice(0, MAX_LEVELS) also left every key past the
+  // 32nd untouched; the loop below covers all keys.) Without an index
+  // (browser copy with no game-passed index) only the generic checks
+  // run — the game always passes its live index, so orphans are
+  // dropped in practice.
+  Object.keys(data.levels).forEach(function (id) {
+    if (idx && idx.levelIds.indexOf(id) < 0) {
+      delete data.levels[id]; fixes.push('orphan level record ' + id + ' dropped');
+      return;
+    }
     var r = data.levels[id] || {};
     var rec = defaultLevelRecord();
     rec.bestFish = clampInt(r.bestFish, 0, 99, 0);
@@ -194,7 +277,8 @@ function sanitize(data) {
 }
 
 /** Migrate a v1/v2 parsed save to v3. Returns the migrated object. */
-function migrate(parsed) {
+function migrate(parsed, campaignIndex) {
+  var idx = campaignIndex || defaultCampaignIndex();
   var data = defaultSave();
   if (Array.isArray(parsed.bestZone)) {
     for (var i = 0; i < 3; i++) data.bestZone[i] = clampInt(parsed.bestZone[i], 0, 8, 0);
@@ -206,14 +290,22 @@ function migrate(parsed) {
   if (parsed.ach && typeof parsed.ach === 'object') {
     Object.keys(parsed.ach).forEach(function (k) { if (parsed.ach[k] === true) data.ach[k] = true; });
   }
-  // PP-11: per-world challenge records are a v2 field — carry them over
-  // (a null or malformed entry is left null; sanitize() re-checks).
+  // PP-11/PP-52: per-world challenge records are a v2 field — carry
+  // them over for worlds 1..8 (a null or malformed entry is left null;
+  // sanitize() re-checks). The fish cap is per-world from level data —
+  // clamping a W4 record to 8 would corrupt a legitimate 25-fish best.
   if (parsed.worldBest && typeof parsed.worldBest === 'object') {
-    for (var w = 1; w <= 3; w++) {
+    for (var w = 1; w <= 8; w++) {
       var wb = parsed.worldBest[w];
+      // Without an index, keep well-shaped records for worlds 4+ too
+      // (the inlined copy before the game passes its live index) —
+      // only a known-absent world (index present, world not in it)
+      // is dropped; sanitize() re-checks the rest.
+      var cap = idx ? idx.worldFish[w] : (w <= 3 ? 8 : Infinity);
+      if (cap === undefined) continue;
       if (wb && typeof wb === 'object' && typeof wb.time === 'number' && isFinite(wb.time) && wb.time >= 0 &&
           typeof wb.fish === 'number' && isFinite(wb.fish)) {
-        data.worldBest[w] = { time: wb.time, fish: Math.max(0, Math.min(8, Math.floor(wb.fish))) };
+        data.worldBest[w] = { time: wb.time, fish: Math.max(0, Math.min(cap, Math.floor(wb.fish))) };
       }
     }
   }
@@ -240,16 +332,19 @@ function migrate(parsed) {
       data.levels[worldFinalLevel[zi + 1]] = rec;
     }
   });
-  sanitize(data);
+  sanitize(data, idx);
   data.schemaVersion = SCHEMA_VERSION;
   return data;
 }
 
-function SaveStore(storage) {
+function SaveStore(storage, campaignIndex) {
   if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function') {
     throw new Error('SaveStore needs a storage with getItem/setItem (localStorage-compatible)');
   }
   this.storage = storage;
+  // PP-52: the campaign index the game passes (built from ALL_LEVELS);
+  // when omitted, sanitize()/migrate() fall back to the Node default.
+  this.campaignIndex = campaignIndex || null;
   this.saveError = false;
 }
 
@@ -278,10 +373,10 @@ SaveStore.prototype.load = function () {
     return { status: 'future', data: null, fixes: [], futureVersion: parsed.schemaVersion };
   }
   if (version < SCHEMA_VERSION) {
-    var migrated = migrate(parsed);
+    var migrated = migrate(parsed, this.campaignIndex);
     return { status: 'migrated', data: migrated, fixes: ['migrated v' + version + ' -> v' + SCHEMA_VERSION] };
   }
-  var fixes = sanitize(parsed);
+  var fixes = sanitize(parsed, this.campaignIndex);
   parsed.schemaVersion = SCHEMA_VERSION;
   return { status: 'ok', data: parsed, fixes: fixes };
 };
@@ -299,8 +394,8 @@ SaveStore.prototype._recover = function (badRaw) {
         var version = parsed.schemaVersion;
         if (typeof version !== 'number' || !isFinite(version)) version = 1;
         if (version <= SCHEMA_VERSION) {
-          var data = version < SCHEMA_VERSION ? migrate(parsed) : parsed;
-          if (version === SCHEMA_VERSION) sanitize(data);
+          var data = version < SCHEMA_VERSION ? migrate(parsed, this.campaignIndex) : parsed;
+          if (version === SCHEMA_VERSION) sanitize(data, this.campaignIndex);
           return { status: 'recovered', data: data, fixes: ['primary corrupt, restored backup'] };
         }
       }
@@ -320,22 +415,23 @@ SaveStore.prototype.save = function (data) {
   try {
     var copy = JSON.parse(JSON.stringify(data));
     copy.schemaVersion = SCHEMA_VERSION;
-    sanitize(copy);
+    sanitize(copy, this.campaignIndex);
     var previous = null;
     try { previous = this.storage.getItem(SAVE_KEY); } catch (e) { /* no previous */ }
     var text = JSON.stringify(copy);
     if (previous) {
-      /* PP-23: only back up a previous primary that actually parses, so
-         a corrupt primary never clobbers the good backup (the game
-         parse-checked here before the migration; the module must too —
-         after a recovery the primary is corrupt and the backup is the
-         only good copy). */
+      /* PP-61: only back up a previous primary that validates as a
+         v3-shaped save (isBackupCandidate). A parseable array, a
+         malformed object, or a future-schema primary must NOT replace
+         the last known good backup — the recovery side refuses those
+         shapes, so the save side must never install one. When the
+         previous primary fails the check the good backup is left
+         untouched and the new primary still writes. */
       try {
-        var prevParsed = JSON.parse(previous);
-        if (prevParsed && typeof prevParsed === 'object') {
+        if (isBackupCandidate(JSON.parse(previous))) {
           try { this.storage.setItem(BACKUP_KEY, previous); } catch (e) { /* backup best-effort */ }
         }
-      } catch (e) { /* corrupt previous: leave the backup alone */ }
+      } catch (e) { /* unparseable previous: leave the backup alone */ }
     }
     this.storage.setItem(SAVE_KEY, text);
     this.saveError = false;
@@ -346,18 +442,24 @@ SaveStore.prototype.save = function (data) {
   }
 };
 
-/** Record a finished level run. Practice/invalid runs never overwrite a valid best. */
+/** Record a finished level run. Practice/invalid runs never overwrite a valid best.
+ * PP-50: bestFish, medal and secretsFound are competitive records like
+ * bestTime — an invalid run (stalled clock, pause abuse, practice)
+ * improves none of them. `completed` stays ungated: the level WAS
+ * genuinely completed, only the competitive records are protected. */
 SaveStore.prototype.recordLevelRun = function (data, levelId, run) {
   // run: { fish, time, medal, secretsFound, completed, valid }
   if (!data.levels[levelId]) data.levels[levelId] = defaultLevelRecord();
   var rec = data.levels[levelId];
-  if (run.fish > rec.bestFish) rec.bestFish = run.fish;
   if (run.completed) rec.completed = true;
-  var rank = { none: 0, bronze: 1, silver: 2, gold: 3 };
-  if ((rank[run.medal] || 0) > (rank[rec.medal] || 0)) rec.medal = run.medal;
-  (run.secretsFound || []).forEach(function (s) {
-    if (rec.secretsFound.indexOf(s) < 0) rec.secretsFound.push(s);
-  });
+  if (run.valid) {
+    if (run.fish > rec.bestFish) rec.bestFish = run.fish;
+    var rank = { none: 0, bronze: 1, silver: 2, gold: 3 };
+    if ((rank[run.medal] || 0) > (rank[rec.medal] || 0)) rec.medal = run.medal;
+    (run.secretsFound || []).forEach(function (s) {
+      if (rec.secretsFound.indexOf(s) < 0) rec.secretsFound.push(s);
+    });
+  }
   if (run.valid && run.time > 0 && (rec.bestTime === 0 || run.time < rec.bestTime)) {
     rec.bestTime = run.time;
     data.bestRuns[levelId] = { time: run.time, valid: true, fish: run.fish };
@@ -371,6 +473,6 @@ if (typeof module !== 'undefined' && module.exports) {
     BACKUP_KEY: BACKUP_KEY, CORRUPT_KEY: CORRUPT_KEY,
     defaultSave: defaultSave, defaultSettings: defaultSettings,
     defaultLevelRecord: defaultLevelRecord, migrate: migrate, sanitize: sanitize,
-    isValidKeyCode: isValidKeyCode, sanitizeBindings: sanitizeBindings
+    isBackupCandidate: isBackupCandidate, isValidKeyCode: isValidKeyCode, sanitizeBindings: sanitizeBindings
   };
 }
