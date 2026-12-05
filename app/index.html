@@ -1729,7 +1729,10 @@ function migrate(parsed) {
   }
   // Seed v3 per-level records from the v2 per-world bests, so existing
   // players keep their progress: world N's best maps to its final level.
-  var worldFinalLevel = { 1: 'world1-level3', 2: 'world2-level3', 3: 'world3-level3' };
+  // WS-M4QUAL (PP-44): Worlds 1-3 ship ONE level each (worldN-level1);
+  // the old map seeded records under worldN-level3, ids that do not
+  // exist — orphaned records nothing ever reads. Seed the real ids.
+  var worldFinalLevel = { 1: 'world1-level1', 2: 'world2-level1', 3: 'world3-level1' };
   [0, 1, 2].forEach(function (zi) {
     var best = data.bestZone[zi];
     if (best > 0) {
@@ -2712,7 +2715,12 @@ function renderLevelSelect(){
   }
 }
 function startGameAtWorld(n){
-  if(n>saveData.unlockedWorld)return;
+  /* WS-M4QUAL (PP-43): validate the world number — startGameAtWorld(0),
+     a non-integer, or any out-of-range value used to start a broken
+     world-0 run (mode 'world', no spawn/moves set, win condition
+     unreachable). The UI only ever passes 1-4, but a console or future
+     caller must not reach a broken run. */
+  if(!Number.isInteger(n)||n<1||n>4||n>saveData.unlockedWorld)return;
   resetGame(false);
   /* PP-11: this is a per-world challenge, not a full adventure — the
      victory condition is this world's 8 fish + its end, and the run
