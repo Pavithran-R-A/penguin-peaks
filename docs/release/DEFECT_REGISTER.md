@@ -49,7 +49,7 @@ Do not re-open without fresh evidence. WS-A spot-check 2026-12-04: suite still 1
 | PP-23 | High | Save integrity and recovery: versioned migration, backup, recovery. Never silently overwrite future-schema saves or recoverable corrupted data. Test interrupted writes, malformed data, denied storage, upgrades. | RESOLVED — persist() keeps the last parseable save as penguinPeaksSaveV1.bak (corrupt raws never clobber it); corrupt primary recovers from the backup (G.saveRecovered + visible note, recovery persisted) or is quarantined as penguinPeaksSaveV1.corrupt when no backup exists; numeric schemaVersion > 2 is refused — never loaded, never overwritten (persist() no-op, G.saveFutureSchema + visible newer-version note); v1 migration + malformed-schemaVersion normalization preserved; test test-pp23.js. Denied-storage behaviour was already covered by existing tests. **WS-A CONFIRMED (pre-fix)**: corrupt save is overwritten by the next `persist()` with no backup key (only `penguinPeaksSaveV1` remains); a schemaVersion-99 save with an unknown field is silently rewritten as v2 with the field dropped. Repro `tests/test-pp23-evidence.js` (2/2 fail). |
 | PP-24 | Low | Misleading collectible presentation: separate mandatory objectives from optional collectibles; clamp progress indicators; every HUD/results/collection surface must show correct targets. | RESOLVED — world-mode objective line was already correct from PP-11; the remaining defect was the HUD bar: 24 fish against a 20 target drove #fishBar to 120%, now clamped to 100% (win collection bar was already capped via collPct()); HUD/objective/toast/pause/win all verified to name the correct per-mode target (20 required / 8 in this world) with collection surfaces staying /24; test test-pp24.js **WS-A CONFIRMED (pre-fix)**: a World 3 run's objective line reads "World 3 — Flag Peak: reach the flag · 🐟 0/20" although only 8 fish exist in World 3. Repro `tests/test-pp24-evidence.js` (1/1 fail). |
 | PP-25 | High | Unsafe HTML interpolation: validate saved input-binding data; safe text rendering; eliminate unnecessary HTML injection surfaces. | RESOLVED — bindings validated against a real-KeyboardEvent.code allowlist (regex + 15-char cap, max 4 codes/action) on load (hostile codes dropped, action falls back to its default) and in setBinding() (rejects); prettyKey() HTML-escapes its output as a second layer at the single choke point feeding both innerHTML sinks (controls help + settings panel); SEC-01 payload verified dropped with no markup reaching either surface; valid custom bindings and keyboard rebind still work; test test-pp25.js **WS-A CONFIRMED (pre-fix)**: `loadSave()` accepts any string as a binding code; `bindingLabel()` output flows unescaped into `innerHTML` in `renderControlsHelp()` (945) and `renderSettingsPanel()` (958) — a saved binding of `<img src=x onerror=alert(1)>` lands raw in both. Caveat: exploiting it needs write access to the local save; the sandboxed renderer bounds the impact. Repro `tests/test-pp25-evidence.js` (2/2 fail). |
-| PP-26 | Medium | Production debug hooks: remove/compile-out mutable `window.__game` interfaces from production builds; testing instrumentation only in designated test builds. | RESOLVED — window.__game is exposed only when window.__PP_TEST_BUILD__===true; production loads have no hook and still boot/play; harness sets the flag by default (loadGame({testBuild:false, requireGame:false}) proves the negative); live-electron-check.cjs injects the flag via Page.addScriptToEvaluateOnNewDocument + reload so it keeps working; main.js hardening alongside (SEC-03 setWindowOpenHandler deny + will-navigate preventDefault; SEC-04/SEC-07 permission-request handler denying all); THIRD_PARTY_NOTICES.md licence pointer corrected (SEC-10: the Three.js licence is a trailer notice, not a header); test test-pp26.js. A live Electron re-run of the updated check is still needed (parent/coordinator) — it is not in run-all.js. **WS-A CONFIRMED (pre-fix)**: `window.__game` (1733) is exposed unconditionally; `winGame()` called from the console grants a win (state `won`, wins 1) with no gameplay, `unlockAch('ACH_COMPLETIONIST')` grants the achievement, and the live `save` object is directly mutable (`lifetimeFish = 999` sticks). Repro `tests/test-pp26-evidence.js` (3/3 fail). |
+| PP-26 | Medium | Production debug hooks: remove/compile-out mutable `window.__game` interfaces from production builds; testing instrumentation only in designated test builds. | RESOLVED — window.__game is exposed only when window.__PP_TEST_BUILD__===true; production loads have no hook and still boot/play; harness sets the flag by default (loadGame({testBuild:false, requireGame:false}) proves the negative); live-electron-check.cjs injects the flag via Page.addScriptToEvaluateOnNewDocument + reload so it keeps working; main.js hardening alongside (SEC-03 setWindowOpenHandler deny + will-navigate preventDefault; SEC-04/SEC-07 permission-request handler denying all); THIRD_PARTY_NOTICES.md licence pointer corrected (SEC-10: the Three.js licence is a trailer notice, not a header); test test-pp26.js. LIVE-CONFIRMED by WS-M3REVAL 2026-12-05 (Linux VM Electron 45.6.1): production launch — `typeof window.__game === 'undefined'`; test-build launch (flag injected + reload) — `window.__game` is an object with `winGame` + `G`, 0 console errors (`tests/evidence/m3reval-live-probe.json`, `tests/evidence/m3reval-testbuild-check.json`). **WS-A CONFIRMED (pre-fix)**: `window.__game` (1733) is exposed unconditionally; `winGame()` called from the console grants a win (state `won`, wins 1) with no gameplay, `unlockAch('ACH_COMPLETIONIST')` grants the achievement, and the live `save` object is directly mutable (`lifetimeFish = 999` sticks). Repro `tests/test-pp26-evidence.js` (3/3 fail). |
 
 ## New — PP-27..PP-42 (Phase A forensic audit, WS-A, 2026-12-04)
 
@@ -130,7 +130,7 @@ All repro scripts fail on base `98ddc0e` and must pass after the fix. None is wi
 - **Proposed fix:** Add a CSP meta tag (or `session.webRequest` header in `main.js`) appropriate for a local-only page, and verify the game still loads (no inline-script breakage — note the game itself is an inline `<script>`, so the policy must allow it, e.g. `'unsafe-inline'` for `script-src` with a tight remainder, or move the game JS to a local file). Note: `main.js` registers no window-open/navigation guard either, but there is currently no `window.open`/navigation surface in the game, so that part is defence-in-depth only.
 - **Regression test (suggested):** `tests/test-pp33.js` — assert a CSP meta tag exists in both HTML files and still permits the game to load in the harness.
 - **Verification evidence:** `tests/test-pp33.js` fails on `98ddc0e` (no CSP in either file).
-- **Status:** RESOLVED — WS-B — CSP meta tag added to app/index.html (synced to the root demo): default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; media-src 'none'. Honest limit, stated in the tag's comment: 'unsafe-inline' is required while the game JS is inline, so this alone would NOT neutralise an injected inline event handler — PP-25's allowlist + escaping is the real fix; a full script-src 'self' needs the JS moved to an external file first. `tests/test-pp33.js` passes; wired into run-all.js. A live Electron run is still needed to confirm the CSP does not block the bundled three.min.js — WS-D/owner.
+- **Status:** RESOLVED — WS-B — CSP meta tag added to app/index.html (synced to the root demo): default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; media-src 'none'. Honest limit, stated in the tag's comment: 'unsafe-inline' is required while the game JS is inline, so this alone would NOT neutralise an injected inline event handler — PP-25's allowlist + escaping is the real fix; a full script-src 'self' needs the JS moved to an external file first. `tests/test-pp33.js` passes; wired into run-all.js. LIVE-CONFIRMED by WS-M3REVAL 2026-12-05 (Linux VM Electron 45.6.1, SwiftShader): production launch with the CSP meta tag present — `three.min.js` loads (`typeof THREE === 'object'`), canvas present, title visible, 0 console errors (`tests/evidence/m3reval-live-probe.json`).
 
 ### PP-34 — Low — Build provenance is not wired into packaging
 
@@ -152,7 +152,7 @@ All repro scripts fail on base `98ddc0e` and must pass after the fix. None is wi
 - **Proposed fix:** Validate with `Number.isFinite` and clamp to a sane range (e.g. 320–7680), falling back to 1280×720 on invalid input.
 - **Regression test (suggested):** `tests/test-pp35.js` — assert a validation guard exists between parsing and use; live Electron confirmation (one launch with a garbage value) still needed.
 - **Verification evidence:** `tests/test-pp35.js` fails on `98ddc0e` (code-path proof only; `BrowserWindow` reaction to `NaN` not yet observed live).
-- **Status:** RESOLVED — WS-B — main.js now parses PP_WIDTH/PP_HEIGHT through a parseWindowSize(value, fallback) helper (module level, before createWindow): non-numeric/unset falls back to 1280×720, values clamp to 320..7680. `tests/test-pp35.js` passes; wired into run-all.js. TEST CORRECTION (documented): WS-A's check 1 asserted Number.isFinite(parseInt('abc', 10)), which is false by construction — no main.js change could ever pass it. Replaced with a behavioural check that extracts the helper from main.js and proves the fallback/clamp (abc→1280, -5→320, 0→320, 100000→7680, 900→900). Live Electron confirmation still needed (WS-A's note). (live confirmation pending)
+- **Status:** RESOLVED — WS-B — main.js now parses PP_WIDTH/PP_HEIGHT through a parseWindowSize(value, fallback) helper (module level, before createWindow): non-numeric/unset falls back to 1280×720, values clamp to 320..7680. `tests/test-pp35.js` passes; wired into run-all.js. TEST CORRECTION (documented): WS-A's check 1 asserted Number.isFinite(parseInt('abc', 10)), which is false by construction — no main.js change could ever pass it. Replaced with a behavioural check that extracts the helper from main.js and proves the fallback/clamp (abc→1280, -5→320, 0→320, 100000→7680, 900→900). LIVE-CONFIRMED by WS-M3REVAL 2026-12-05 (Linux VM Electron 45.6.1): launched with `PP_WIDTH=abc PP_HEIGHT=-5` — window inner size observed 1280×320, i.e. width fell back to 1280 and the negative height clamped to the 320 floor (`tests/evidence/m3reval-live-probe.json`).
 
 ### PP-36 — Low — stallSeconds under-reports stalls over 1 s per frame
 
@@ -174,7 +174,7 @@ All repro scripts fail on base `98ddc0e` and must pass after the fix. None is wi
 - **Proposed fix:** Bump the lockfile to ≥45.6.1, re-run the full regression suite + live Electron checks; re-run `npm audit` on a machine/CI where the registry is reachable.
 - **Regression test (suggested):** `tests/test-pp37.js` — assert lockfile Electron ≥45.6.1 (dated assertion; update the floor when a newer stable ships).
 - **Verification evidence:** `tests/test-pp37.js` fails on `98ddc0e` (45.5.0 vs 45.6.1, 2026-12-03). Web check 2026-12-04: 45.6.1/44.12.1 stable released 2026-12-03.
-- **Status:** OPEN — WS-B/WS-N
+- **Status:** RESOLVED — WS-P37 (`f9b4e31`, merged `28ee961`): lockfile bumped to 45.6.1. REVALIDATED 2026-12-05 by WS-M3REVAL on `01811af`: `tests/test-pp37.js` passes; 45.6.1 is STILL the latest stable (`npm view electron version` → 45.6.1; 46.0.0 is alpha, stable 2027-01-05 per the Electron release schedule; 45.x supported until 2027-04-27). No further bump needed at this time. `npm audit` still 403 in this sandbox (see RC-09 in `M3_REVALIDATION.md`).
 
 ### PP-38 — Medium — No CI pipeline exists
 
@@ -185,7 +185,7 @@ All repro scripts fail on base `98ddc0e` and must pass after the fix. None is wi
 - **Proposed fix:** Add a GitHub Actions workflow (checkout, Node, `npm ci`, `npm test`) on push/PR to the mission branch, and require it green on the release commit.
 - **Regression test (suggested):** `tests/test-pp38.js` — assert a workflow exists and runs `npm test` (or `node tests/run-all.js`).
 - **Verification evidence:** `tests/test-pp38.js` fails on `98ddc0e` (no `.github/workflows`).
-- **Status:** OPEN — WS-B/WS-N (blocks a §24 release gate)
+- **Status:** RESOLVED (defect) / BLOCKED (gate) — WS-MIG Step 0 (`0736fcd`, merged `24dd07a`): `.github/workflows/ci.yml` landed. REVALIDATED 2026-12-05 by WS-M3REVAL on `01811af`: `tests/test-pp38.js` passes; YAML parses; steps reference real files (`npm ci`, `scripts/validate-levels.js`, `tests/run-all.js`, `tests/run-arch.js`); `run-all.js` exits non-zero on failure so the step fails. No Actions run has ever executed — the account's Actions allowance is exhausted (billing block, do NOT touch billing). The §24 CI gate therefore stays BLOCKED, as a billing restriction, not a code defect. WS-M3REVAL also found the workflow lacked a lockfile-install step (PP-45, fixed in this workstream).
 
 ### PP-39 — Low — Mission ledger documents required by §25 are missing
 
@@ -196,7 +196,7 @@ All repro scripts fail on base `98ddc0e` and must pass after the fix. None is wi
 - **Proposed fix:** Create the missing documents (starting with `TEST_MATRIX.md`, `SECURITY_REPORT.md`, `RELEASE_CHECKLIST.md`, `CHANGELOG.md` for this mission phase) and keep them current.
 - **Regression test (suggested):** `tests/test-pp39.js` — assert all 12 §25 documents exist.
 - **Verification evidence:** `tests/test-pp39.js` fails on `98ddc0e` (9 missing).
-- **Status:** OPEN — coordinator
+- **Status:** RESOLVED — WS-P39 (`267e59e`, merged `004bce2`): all 12 §25 docs created. REVALIDATED 2026-12-05 by WS-M3REVAL on `01811af`: `tests/test-pp39.js` passes; all 12 docs exist. Currency fixes made in this workstream (see `M3_REVALIDATION.md` PP-39): TEST_MATRIX/CHANGELOG/RELEASE_MISSION updated to the M4 push (`913e98e`) and 57/57; REQUIREMENTS_TRACEABILITY/RELEASE_CHECKLIST/RELEASE_VERIFICATION corrected where they still described World 4 as data-only or PP-37/38 as open.
 
 ### PP-40 — Low — Status changes are not announced to assistive technology
 
@@ -229,7 +229,84 @@ All repro scripts fail on base `98ddc0e` and must pass after the fix. None is wi
 - **Proposed fix:** Don't rebuild the panel from slider input: update only the value label + apply the renderer/audio change, and re-render the panel only when its structure actually changes (quality preset, rebind start/finish). (Same pattern as the PP-17 fix: render on state change, not on every event.)
 - **Regression test (suggested):** `tests/test-pp42.js` — assert slider `input` handlers do not trigger a full panel re-render; live confirmation is one drag in a real browser (harness DOM does not model `innerHTML` replacement).
 - **Verification evidence:** `tests/test-pp42.js` fails on `98ddc0e` (both checks); live-drag confirmation still needed (WS-D/owner).
-- **Status:** RESOLVED — WS-B — applySettings() no longer rebuilds the panel; slider input handlers now update the setting + value label and call a new applyLiveSettings() (renderer/audio only, no DOM rebuild), so a drag runs to completion; quality clicks re-render the panel themselves (a click, not a drag); the panel body is populated once at boot instead (m2c depended on that side effect — kept, not weakened). `tests/test-pp42.js` passes; m2c + PP-17 + PP-18 re-verified green; wired into run-all.js. Live-drag confirmation in a real browser still needed (the harness cannot model element detachment) — WS-D/owner. (live-drag confirmation pending)
+- **Status:** RESOLVED — WS-B — applySettings() no longer rebuilds the panel; slider input handlers now update the setting + value label and call a new applyLiveSettings() (renderer/audio only, no DOM rebuild), so a drag runs to completion; quality clicks re-render the panel themselves (a click, not a drag); the panel body is populated once at boot instead (m2c depended on that side effect — kept, not weakened). `tests/test-pp42.js` passes; m2c + PP-17 + PP-18 re-verified green; wired into run-all.js. LIVE-CONFIRMED by WS-M3REVAL 2026-12-05 (Linux VM Electron 45.6.1, real CDP mouse drag): Music slider dragged 80→91, same DOM element throughout (`sameElement: true`, probe marker intact), value label updated to 91%, settings panel stayed open, 0 console errors (`tests/evidence/m3reval-live-probe.json`, screenshot `tests/evidence/m3reval-settings-drag.png`).
+
+## New — PP-45 (M3 revalidation, WS-M3REVAL, 2026-12-05)
+
+### PP-45 — Low — CI workflow has no lockfile-install step
+
+- **File:** `.github/workflows/ci.yml`
+- **Lines:** steps list (checkout → setup-node → validate-levels → run-all → run-arch; no install step)
+- **Reproduction:** Read the workflow: no step runs `npm ci` (or `npm install`), so on a fresh runner the suite steps execute against whatever the checkout contains — the workflow never verifies that the lockfile installs cleanly, although mission §13 requires "Dependency installation from the lockfile". The tests themselves need no installed deps (pure Node + local files), so the suite would still run — but a broken lockfile would pass CI silently.
+- **Root cause:** WS-MIG Step 0 landed the workflow without an install step.
+- **Proposed fix:** Add an `npm ci` step after `setup-node`, before validation.
+- **Regression test:** `tests/test-pp38.js` (workflow runs the suite) — extended by inspection: YAML parses and the step list contains `npm ci` (verified by WS-M3REVAL, see `M3_REVALIDATION.md` PP-38).
+- **Verification evidence:** Workflow step list before the fix: `actions/checkout@v4, actions/setup-node@v4, node scripts/validate-levels.js, node tests/run-all.js, node tests/run-arch.js` (no install). After the fix the list includes `npm ci` between setup-node and validation; YAML still parses.
+- **Status:** RESOLVED — WS-M3REVAL — `npm ci` step added in this workstream (same commit as the pp37/38/39 wiring). No Actions run exists to observe it (allowance exhausted — RC-07 BLOCKED), so the step is validated locally only, like the rest of the workflow.
+
+## New — PP-43..PP-44 (M4 qualification, WS-M4QUAL, 2026-12-05)
+
+Both found by the M4 qualification workstream (brief §7) while proving
+production integration of the migration. Both fixed in the same
+workstream; both have failing-before / passing-after regression tests
+wired into `tests/run-all.js`.
+
+### PP-43 — Low — startGameAtWorld() accepts invalid world numbers and starts a broken run
+
+- **File:** `app/index.html`
+- **Lines:** 2717 (`function startGameAtWorld(n){ if(n>saveData.unlockedWorld)return; ...`)
+- **Reproduction:** `startGameAtWorld(0)` (harness): `G.state` becomes
+  `'playing'`, `G.mode` `'world'`, `G.world` 0 — no branch sets a spawn
+  or grants moves, and the world-end check can never win the run.
+  Same for `startGameAtWorld('x')` (world `'x'`), `2.5`, `null`,
+  `undefined`, `NaN`. `startGameAtWorld(5)` was already rejected by the
+  `unlockedWorld` check when unlocked is 4. `tests/test-m4qual-recovery.js`
+  (m4q2 check 1) fails on `01811af`, passes after the fix.
+- **Root cause:** the only guard was `n > saveData.unlockedWorld` —
+  no range or type check. The UI only ever passes 1–4 (level-select
+  buttons, locked-gated), so the entry is console / future-caller only.
+- **Proposed fix:** `if(!Number.isInteger(n)||n<1||n>4||n>saveData.unlockedWorld)return;`
+- **Regression test:** `tests/test-m4qual-recovery.js` — all invalid
+  values rejected with no run started; valid world 2 still starts.
+- **Verification evidence:** m4q2 green on the workstream tip; full
+  suite 63/63 green (see `docs/release/M4_QUALIFICATION.md` §9).
+- **Status:** RESOLVED — WS-M4QUAL — guard added at `app/index.html:2717`
+  (root `index.html` re-synced, byte-identical).
+
+### PP-44 — Low — v1/v2→v3 save migration seeds per-level records under level ids that do not exist
+
+- **File:** `src/saveStore.js` (canonical) + inlined copy in `app/index.html`
+- **Lines:** `src/saveStore.js:231` (`var worldFinalLevel = { 1:
+  'world1-level3', 2: 'world2-level3', 3: 'world3-level3' };`),
+  inlined `app/index.html:1735`
+- **Reproduction:** migrate a v2 save with `bestZone [8,5,0]` — the
+  migrated save has `levels['world1-level3'].bestFish === 8` and
+  `levels['world2-level3'].bestFish === 5`, but there are no levels
+  `world1-level3` / `world2-level3` / `world3-level3` (Worlds 1–3 ship
+  one level each: `world1-level1`, `world2-level1`, `world3-level1`).
+  Nothing reads the seeded keys (`renderPanels` reads only
+  `world4-level*`; `recordLevelRun` writes real ids), so the records
+  are orphaned — a per-level display for Worlds 1–3 would show
+  nothing despite the migration. Exposed live: the WS-M4QUAL Electron
+  probe seeded a v2 save and found `levels['world1-level1']` null
+  after migration. `tests/test-m4qual-records.js` (m4q3 PP-44 check)
+  fails on `01811af`, passes after the fix.
+- **Root cause:** the map was written assuming three levels per world;
+  the shipped campaign has one level per world for Worlds 1–3, and
+  the map was never corrected when the level ids landed.
+- **Proposed fix:** seed the real final-level ids:
+  `{ 1: 'world1-level1', 2: 'world2-level1', 3: 'world3-level1' }`,
+  in both `src/saveStore.js` and the inlined copy (arch5 enforces the
+  sync). Already-migrated saves keep their orphaned keys — inert,
+  `sanitize()` preserves unknown level ids — deliberately not cleaned
+  up (deleting user save data to tidy a harmless key is worse).
+- **Regression test:** `tests/test-m4qual-records.js` (m4q3) + updated
+  assertions in `tests/test-arch-save.js` and
+  `tests/test-arch-save-live.js` (arch3/arch7) now assert the real ids
+  and the absence of orphan keys.
+- **Verification evidence:** arch3/arch7/m4q3 green; full suite 63/63
+  green (see `docs/release/M4_QUALIFICATION.md` §9).
+- **Status:** RESOLVED — WS-M4QUAL.
 
 ## Investigated and cleared (no defect filed)
 

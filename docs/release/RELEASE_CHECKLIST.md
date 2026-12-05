@@ -17,18 +17,26 @@ WORK REMAINS** (mission §27) — see `REQUIREMENTS_TRACEABILITY.md`.
   in `DEFECT_REGISTER.md`. DONE.
 - [x] **High-severity defects: zero unresolved** — PP-11, PP-12, PP-23,
   PP-25 resolved by WS-B; SEC-01/PP-25 closed. DONE.
-- [ ] **Release-blocking medium defects: zero unresolved** — PP-38 (no
-  CI) is open and blocks the §24 CI gate. OPEN (PP-38).
+- [x] **Release-blocking medium defects: zero unresolved** — PP-38 (no
+  CI) closed in M4: `.github/workflows/ci.yml` landed (`0736fcd`,
+  merged `24dd07a`); revalidated by WS-M3REVAL 2026-12-05
+  (`tests/test-pp38.js` green, workflow validated locally). The CI
+  *gate* stays BLOCKED on the exhausted Actions allowance — see the CI
+  row below. DONE as a defect.
 - [x] **Original regression tests all passing** — `node tests/run-all.js`
-  47/47 green, re-run by WS-P39 2026-12-05 (log
-  `tests/logs/run-all-2026-12-04T19-16-04-837Z.log`). DONE at this tip.
+  57/57 green at `01811af`, re-run by WS-M3REVAL 2026-12-05 (log
+  `tests/logs/run-all-2026-12-05T11-43-18-262Z.log`; 268 PASS lines,
+  0 FAIL). DONE at this tip.
 - [x] **New regression tests all passing** — arch prototype 40/40 green
-  (`node tests/run-arch.js`); World 4 levels 17/17 green. DONE at this tip.
-- [ ] **CI passing on exact release commit** — no CI pipeline exists
-  (PP-38). A workflow exists only on unmerged branch `ws-mig`
-  (`0736fcd`). OPEN.
-- [ ] **Arch tests wired into `run-all.js`** — ARCHITECTURE.md Step 0;
-  wiring exists only on `ws-mig` `0736fcd`, unmerged. OPEN.
+  (`node tests/run-arch.js`); World 4 levels 17/17 green; pp37/38/39
+  wired into `run-all.js` by WS-M3REVAL (3/3 via the runner filter;
+  full 60/60 run in `TEST_MATRIX.md` §1B). DONE at this tip.
+- [ ] **CI passing on exact release commit** — workflow
+  `.github/workflows/ci.yml` exists on the mission branch and is
+  validated locally (YAML parses; `npm ci` + validate-levels +
+  `run-all.js` + `run-arch.js`; a failing test fails the step), but no
+  Actions run has ever executed: the account's Actions allowance is
+  exhausted (billing block — do NOT touch billing). BLOCKED.
 
 ## 2. Campaign (§9 Phase F; GDD §4/§12)
 
@@ -74,22 +82,27 @@ WORK REMAINS** (mission §27) — see `REQUIREMENTS_TRACEABILITY.md`.
 - [x] **SEC-01/PP-25 stored XSS fixed** — binding allowlist + escaping;
   `tests/test-pp25.js` green. DONE.
 - [x] **SEC-06/PP-26 `window.__game` test-build gated** — production
-  loads have no hook; `tests/test-pp26.js` green. DONE (harness proof;
-  live Electron re-run of the updated check still needed — coordinator).
+  loads have no hook; `tests/test-pp26.js` green. DONE (harness proof
+  + live Electron confirmation by WS-M3REVAL 2026-12-05, both
+  directions — see §7 item 1).
 - [x] **CSP meta tag added** (SEC-02/PP-33) — defence in depth;
   `tests/test-pp33.js` green. DONE with the honest limit recorded:
   `'unsafe-inline'` is required while the game JS is inline, so the
   CSP alone would NOT neutralise an injected inline handler; PP-25's
   allowlist + escaping is the real fix. Live Electron confirmation
-  still needed.
+  DONE by WS-M3REVAL 2026-12-05 (see §7 item 3).
 - [x] **Navigation / window guards + permission handler** (SEC-03/SEC-07,
   PP-26) — `main.js` `setWindowOpenHandler` deny + `will-navigate`
   preventDefault + permission-request handler denying all. DONE.
 - [x] **THIRD_PARTY_NOTICES.md licence pointer corrected** (SEC-10) —
   licence is in the bundle trailer, not a header. DONE.
-- [ ] **Electron bump to ≥45.6.1** — pinned 45.5.0 (PP-37). OPEN.
-- [ ] **`npm audit` re-run outside the sandbox** — registry 403 here.
-  OPEN (PP-37).
+- [x] **Electron bump to ≥45.6.1** — pinned 45.6.1 (PP-37, `f9b4e31`);
+  revalidated by WS-M3REVAL 2026-12-05: 45.6.1 is still the latest
+  stable (46.0.0 is alpha, stable 2027-01-05; `npm view electron
+  version` → 45.6.1); no bump needed. DONE.
+- [ ] **`npm audit` re-run outside the sandbox** — registry 403 here,
+  re-confirmed by WS-M3REVAL 2026-12-05 (`403 policy_denied` on the
+  audit endpoint; see `M3_REVALIDATION.md` RC-09). OPEN (PP-37/RC-09).
 - [ ] **SEC-04 custom protocol / fuse flips** (SEC-05) — deferred to
   Phase Q packaging. OPEN.
 - [ ] **SEC-08 packaging hygiene** — asar on, tests/docs/scripts
@@ -150,12 +163,31 @@ WORK REMAINS** (mission §27) — see `REQUIREMENTS_TRACEABILITY.md`.
 These are small, named, live checks — not new features. Each needs one
 real run, not a code change:
 
-1. PP-26 live Electron re-run of the updated check (test-build flag).
-2. PP-42 live drag of a Settings slider in a real browser.
+1. PP-26 live Electron re-run of the updated check (test-build flag) —
+   DONE by WS-M3REVAL 2026-12-05 (Linux VM Electron 45.6.1): production
+   load has no `window.__game`; test-build load (flag injected) has it
+   with `winGame` + `G`; 0 console errors in both
+   (`tests/evidence/m3reval-live-probe.json`,
+   `tests/evidence/m3reval-testbuild-check.json`).
+2. PP-42 live drag of a Settings slider in a real browser — DONE by
+   WS-M3REVAL 2026-12-05 (Linux VM Electron 45.6.1, real CDP mouse
+   drag): Music slider 80→91, same DOM element throughout, label
+   91%, panel stayed open, 0 console errors
+   (`tests/evidence/m3reval-live-probe.json`,
+   `tests/evidence/m3reval-settings-drag.png`).
 3. PP-33 live Electron run confirming the CSP does not block
-   `three.min.js`.
-4. PP-35 live Electron launch with a garbage `PP_WIDTH`.
-5. PP-40 real screen-reader pass.
+   `three.min.js` — DONE by WS-M3REVAL 2026-12-05 (same production
+   launch as item 1): CSP meta present, `THREE` loaded, canvas
+   present, title visible, 0 console errors.
+4. PP-35 live Electron launch with a garbage `PP_WIDTH` — DONE by
+   WS-M3REVAL 2026-12-05 (same production launch):
+   `PP_WIDTH=abc PP_HEIGHT=-5` → inner size 1280×320 (width fell back
+   to 1280, height clamped to the 320 floor).
+5. PP-40 real screen-reader pass — STILL OPEN (owner territory: needs
+   a real screen reader + human listening; the test asserts the
+   regions exist, and WS-M3REVAL confirmed them in the live DOM:
+   `#toast`/`#achToast` `role="status" aria-live="polite"`,
+   `#teach` `aria-live="polite"`).
 6. Full 20-fish live win on the mission branch (WS-D best 5/20;
    WS-D2 chain at CP1, 8/8 fish, 2 hearts).
 7. Live save close/reopen comparison (COMPLETABILITY_PROOF.md mode (i)).

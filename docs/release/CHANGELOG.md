@@ -19,6 +19,48 @@ separate versioning scheme beyond `package.json` + `build-info.json`.
 
 ## Unreleased (M4 — in progress, base `07b7662`, merged tip `24dd07a`)
 
+- **WS-W4 + WS-W4FIX (2026-12-05):** World 4 (Crystal Caverns) wired
+  into the live game — slippery friction + collapsing-ice state
+  machine, 3 levels with goal chaining, per-level evidence
+  (WS-W4 commits `36d81c1`…`b87864c`, base `c13324a`; WS-W4FIX
+  commits `3f69548`, `0d75a69`, `b4cf0e2`, `d15f6da`, `edb8e9a`).
+  Suite 57/57 + arch green on the merged tip; live prover 9/9
+  sections PASS, 5/5 chained completionist runs 25/25 fish; all
+  three collapsing gates hold live; 12/12 screenshots retaken on the
+  redesigned geometry. Merged into the mission branch by fast-forward
+  to `edb8e9a`.
+- **M4 push (2026-12-05 ~17:07 IST):** 58 files pushed to remote
+  `release/penguin-peaks-commercial-v1` in 10 website commits, remote
+  tip `913e98e3b4ea347c6b249b1a8f00dc23f1ba2473` (parent-verified by
+  blob SHA). Local record commit `01811af` ("M4: record WS-W4/WS-W4FIX
+  completion + recovery").
+- **WS-M3REVAL (2026-12-05):** M3 revalidation on `01811af` — full
+  suite re-run 57/57 green (268 PASS, 0 FAIL; log
+  `tests/logs/run-all-2026-12-05T11-43-18-262Z.log`); PP-01..PP-42
+  all still fixed, 0 regressions; PP-37 re-determined (45.6.1 still
+  latest stable, no bump); PP-38 workflow validated locally
+  (`npm ci` step added — new defect PP-45, fixed; recorded as PP-43
+  by the worker, renumbered at integration); PP-39 doc-currency
+  fixes (TEST_MATRIX/CHANGELOG/RELEASE_MISSION to the M4 push;
+  REQUIREMENTS_TRACEABILITY/RELEASE_CHECKLIST/RELEASE_VERIFICATION
+  corrected); pp37/38/39 wired into `run-all.js`; live Electron
+  probe verified PP-26/33/35/42 + PP-40 regions + Tab focus order on
+  the Linux VM (see `docs/release/M3_REVALIDATION.md`).
+- **WS-M4QUAL (2026-12-05):** M4 qualification on `01811af`
+  (commits `6ba2c03`, `42cc63b`) — 12 integration areas in the
+  shipping app; suite 63/63 (was 57/57; +pp37/38/39 wired + new
+  m4q1/2/3 lifecycle/recovery/records tests); key finding — `src/`
+  modules inlined verbatim into `app/index.html` (sync-enforced by
+  arch5), manifest not read at runtime; new defects PP-43
+  (world-number guard) + PP-44 (migration seeded orphaned level
+  ids), both fixed; 16 WS-A evidence repros documented stale; RC-02/
+  03/06/11/13 all PARTIAL (see `docs/release/M4_QUALIFICATION.md`).
+- **Integration (2026-12-05, coordinator, `08d404f`):** merged
+  `ws-m4qual` + `ws-m3reval` onto the mission branch; PP-43
+  collision resolved (CI defect renumbered PP-45); TEST_MATRIX.md
+  §1B/§1C harmonized; integrated suite 63/63 re-run by the
+  coordinator (see TEST_MATRIX.md §1D).
+
 - **WS-MIG Steps 0–4 (2026-12-05):** ARCHITECTURE.md migration Steps
   0–4 executed in order, suite green at every step. Step 0
   (`0736fcd`): arch tests wired into `run-all.js`,

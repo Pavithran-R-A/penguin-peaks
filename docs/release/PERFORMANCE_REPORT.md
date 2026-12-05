@@ -46,7 +46,7 @@ anything about the game on a GPU.
 
 | Measurement | Value | Source |
 |---|---|---|
-| Full regression suite, `node tests/run-all.js` (47 files) | **~276 s wall** (4.6 min) on this VM | WS-P39 run 2026-12-05, log `tests/logs/run-all-2026-12-04T19-16-04-837Z.log` (timestamp UTC) |
+| Full regression suite, `node tests/run-all.js` (57 files) | **~347 s wall** (5.8 min) on this VM | WS-M3REVAL run 2026-12-05 at `01811af`, log `tests/logs/run-all-2026-12-05T11-43-18-262Z.log` (timestamp UTC); earlier WS-P39 run at `07b7662`: 47 files, ~276 s, log `tests/logs/run-all-2026-12-04T19-16-04-837Z.log` |
 | Arch prototype suite, `node tests/run-arch.js` (3 files, 40 checks) | Seconds (not separately timed; part of the same session) | WS-P39 run 2026-12-05, `run-arch` log output |
 | Deterministic sim, 24-fish route (System 1) | **51.98–55.52 s game time** (3119–3331 frames at fixed 60 Hz) on 3 seeds | `COMPLETABILITY_PROOF.md` §1a; `tests/evidence/proof-system1.json` |
 | November live win (M2 tree, Linux Electron) | **20/20 fish, 0:52** game time (attempt 1; earlier 0:50 run also recorded) | `VERIFICATION.md` §2; `RELEASE_MISSION.md` M2 definition |
@@ -99,7 +99,7 @@ These are simulation correctness numbers, not frame-rate numbers.
 | Memory footprint (renderer + main process) | Electron dist is ~358 MB-class concern in sibling projects; never measured here | Measure on the Windows candidate |
 | 320 px / small-window playability | A 320×200 window was tried and rejected live (start button rect y=468 falls outside a 200 px window — `COMPLETABILITY_PROOF.md` §3) | Owner decision / responsive-layout work; not a perf number, recorded here because it was measured |
 | Soak / long-session stability | §24 "Soak testing: No unresolved failures" — no soak test recorded | Schedule a soak run once the Windows candidate exists |
-| Per-world render cost (Worlds 4–8) | New mechanics (collapsing ice, wind, runes) add per-frame work; Worlds 4–8 are not built | Measure when the first data-driven world ships (World 4 is the art-pipeline pilot) |
+| Per-world render cost (Worlds 4–8) | New mechanics (collapsing ice, wind, runes) add per-frame work; World 4 is wired into the live game (WS-W4/WS-W4FIX) but no per-world render cost has been measured anywhere | Measure per-world cost on the Windows candidate; World 4 is the first data-driven world |
 
 ## 3. Performance-related design decisions (recorded, not measured)
 

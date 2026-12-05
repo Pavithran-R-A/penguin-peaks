@@ -55,12 +55,73 @@ After merging WS-P39 (`004bce2`), WS-P37 (`28ee961`) and WS-MIG
   exhausted, so CI is a documented verified-local step) are closed by
   the merges recorded here.
 
+## 1B. Results observed by WS-M4QUAL at tip (branch `ws-m4qual`, base `01811af` + this workstream's changes)
+
+- `node tests/run-all.js` — **exit 0, 63/63 test files passed, ALL GREEN.**
+  Combined log: `tests/logs/run-all-2026-12-05T11-58-22-837Z.log`
+  (timestamp is UTC; 2026-12-05 17:28 IST). **286 individual `PASS`
+  lines, 0 `FAIL` lines** in the combined log. Wall time ~387 s
+  (6.4 min) on this VM. The 6 additions since the 57/57 baseline at
+  `01811af` (re-run by WS-M4QUAL first: 57/57 green, log
+  `tests/logs/run-all-2026-12-05T11-43-26-740Z.log`) are pp37/38/39
+  (wired in — they pass now) and the new m4q1/m4q2/m4q3 tests.
+- `node tests/run-arch.js` — **exit 0, ALL ARCH TESTS GREEN (8 files).**
+  (Was 3 files; WS-M4QUAL extended the runner to all 8 arch files.)
+- Full qualification write-up: `docs/release/M4_QUALIFICATION.md`
+  (per-area verdicts, duplicate-legacy table, live Electron evidence,
+  RC-02/03/06/11/13 dispositions). New defects PP-43/PP-44 found and
+  fixed here; see `DEFECT_REGISTER.md`.
+
+## 1C. Results observed by WS-M3REVAL at base `01811af` (re-run, not copied)
+
+
+After the M4 push (`913e98e`, remote tip; local record `01811af`),
+WS-M3REVAL re-ran the suite on the unmodified base tree, then again
+after wiring pp37/38/39 into `run-all.js`:
+
+- `node tests/run-all.js` on the unmodified tree — **exit 0, 57/57
+  test files passed, ALL GREEN.** Combined log:
+  `tests/logs/run-all-2026-12-05T11-43-18-262Z.log` (timestamp is
+  UTC; 2026-12-05 17:13 IST). **268 individual `PASS` lines, 0
+  `FAIL` lines.** Wall time ~347 s (5.8 min) on this VM. The 2 new
+  files since §1A are the WS-W4FIX additions: `test-w4-mechanics.js`
+  (`w4mech`) and `test-w4-wiring.js` (`w4wire`).
+- `node tests/run-all.js pp37 pp38 pp39` (runner filter, after the
+  wiring change) — **exit 0, 3/3 test files passed, ALL GREEN.**
+- `node tests/run-all.js` after the wiring change (full run) —
+  **exit 0, 60/60 test files passed, ALL GREEN.** Combined log:
+  `tests/logs/run-all-2026-12-05T11-53-53-530Z.log`. **271
+  individual `PASS` lines, 0 `FAIL` lines.** Wall time ~370 s
+  (6.2 min). The wiring change adds only the 3 already-passing
+  files (pp37/38/39); no game code changed between the 57/57 and
+  60/60 runs.
+- `node tests/run-arch.js` — **exit 0, ALL ARCH PROTOTYPE TESTS
+  GREEN (3 files)** (re-run by WS-M3REVAL at `01811af`).
+- Separately run (NOT in `run-all.js`): the live Electron probe
+  (`tests/m3reval-live-probe.cjs` + `tests/m3reval-testbuild-check.cjs`)
+  — PP-26 (both directions), PP-33, PP-35, PP-42 verified live on
+  the Linux VM; see `docs/release/M3_REVALIDATION.md` §5 and
+  `tests/evidence/m3reval-live-probe.json`.
+## 1D. Results on the integrated tip (coordinator, branch `release/penguin-peaks-commercial-v1`)
+
+After merging `ws-m4qual` (`42cc63b`) + `ws-m3reval` (`08d404f`) and the
+ledger fixes (`38be9f4`), the coordinator re-ran the full suite on the
+integrated tip:
+
+- `node tests/run-all.js` — **exit 0, 63/63 test files passed, ALL GREEN.**
+  Combined log: `tests/logs/run-all-2026-12-05T13-36-56-115Z.log`
+  (timestamp is UTC; 2026-12-05 19:06 IST). The merged tree is the union
+  of the two workstreams (pp37/38/39 wired + new m4q1/2/3); the PP-43
+  collision was resolved by renumbering the CI defect to PP-45 (docs
+  only — no test or game-code change between `08d404f` and `38be9f4`
+  beyond `RELEASE_MISSION.md` + `CHANGELOG.md`).
+
 **Per-file check counts below are the `  PASS` lines per file section
 in the WS-P39 run-all log.** A file that prints a single summary line
 (e.g. `PP-27: ALL PASS`) has 1 counted line but may run several
 assertions inside; the count is what the log shows, nothing more.
 
-## 2. Files wired into `tests/run-all.js` (47 files at `07b7662`; 55 at `24dd07a` — the 8 additions are listed in §1A)
+## 2. Files wired into `tests/run-all.js` (47 files at `07b7662`; 55 at `24dd07a` — the 8 additions are listed in §1A; 57 at `01811af` — the 2 additions are `w4mech` + `w4wire`; **63 at the integrated WS-M4QUAL + WS-M3REVAL tip** — pp37/38/39 wired plus new m4q1/2/3; see §1B/§1C)
 
 ### 2a. PP-01..PP-10 — M1 audit defects (base suite)
 
@@ -134,29 +195,54 @@ assertions inside; the count is what the log shows, nothing more.
 |---|---|---|---|
 | `tests/test-world4-levels.js` | World 4 levels 1–3 validate under schema v1 (zero errors/warnings); geometric/reachability BFS with 0.92 safety factor; collapsing-gate proofs; 8 sabotage tests; 25 fish / 6 checkpoints / 3 goals | 17 | PASS |
 
-## 3. Arch prototype tests (`tests/run-arch.js` — NOT wired into `run-all.js` at this tip)
+### 2f. M4 qualification (WS-M4QUAL, 2026-12-05)
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-pp37.js` | Lockfile Electron ≥ 45.6.1 (was FAIL at `07b7662`, PASS standalone at `24dd07a`) — **wired into `run-all.js` by WS-M4QUAL** | 1 | PASS |
+| `tests/test-pp38.js` | A CI workflow exists that runs the regression suite (was FAIL at `07b7662`, PASS standalone at `24dd07a`) — **wired into `run-all.js` by WS-M4QUAL** | 1 | PASS |
+| `tests/test-pp39.js` | All 12 §25 ledger documents exist (was FAIL before WS-P39) — **wired into `run-all.js` by WS-M4QUAL** | 1 | PASS |
+| `tests/test-m4qual-lifecycle.js` | Lifecycle: build-once entity counts, repeated restarts/world starts (no rebuild/leak), restart resets (fish/bridges/checkpoints), successive world spawns, pause freezes sim + resume, W4 chain restart (new, m4q1) | 6 | PASS |
+| `tests/test-m4qual-recovery.js` | Error recovery: PP-43 invalid-world rejection, unknown level ids, corrupt level JSON refused, manifest completeness, unknown saved level records sanitized, corrupt-save quarantine (new, m4q2) | 6 | PASS |
+| `tests/test-m4qual-records.js` | Campaign records: PP-44 migration onto real level ids, W4 record survives reload, full W4 win records + worldBest[4] survive reload, slower replay never overwrites bests (new, m4q3) | 3 | PASS |
+
+## 3. Arch prototype tests (`tests/run-arch.js` — wired into `run-all.js` since WS-MIG Step 0; WS-M4QUAL extended `run-arch.js` from 3 files to all 8)
 
 | File | Covers | Checks | Status |
 |---|---|---|---|
 | `tests/test-arch-level-format.js` | Schema v1: `parseLevel` validation, normalization, worked-example fixture | 15 | PASS |
 | `tests/test-arch-input.js` | `src/input.js` InputState (PP-03/15/16/21 abstractions) | 12 | PASS |
 | `tests/test-arch-save.js` | `src/saveStore.js` save v3: migration, backup/corruption/future-schema, valid-run rule | 13 | PASS |
+| `tests/test-arch-levels-w123.js` | Worlds 1–3 JSON == the former hard-coded world (Step 1 cross-check) | — | PASS |
+| `tests/test-arch-inline-sync.js` | Inline copies in `app/index.html` byte-identical to `src/*.js` + `src/levels/*.json` (Step 2) | — | PASS |
+| `tests/test-arch-input-live.js` | InputState adopted in the live game (Step 2) | — | PASS |
+| `tests/test-arch-save-live.js` | SaveStore adopted in the live game: v1/v2→v3, corrupt, future-schema (Step 3) | 7 | PASS |
+| `tests/test-arch-level-loader.js` | `buildLevel` contract + live-game diff per world, W1–W4 (Step 4) | 11 | PASS |
 
-**Wiring gap:** `ARCHITECTURE.md` Step 0 requires these three files to
-be wired into `run-all.js` at integration time. A wiring commit exists
-on unmerged branch `ws-mig` (`0736fcd`, "Step 0 (M4): wire arch
-prototype tests into run-all.js; add CI workflow") — it is **not** an
-ancestor of `07b7662` and was not merged by WS-P39 (docs-only scope).
-Until it lands, `npm test` (= `node tests/run-all.js`) does **not**
-run the arch tests; run both runners.
+**Wiring (corrected 2026-12-05, WS-M4QUAL):** all 8 arch files ARE
+wired into `run-all.js` (arch1–arch8) since WS-MIG Step 0–4, and
+`tests/run-arch.js` now runs all 8 as the focused subset (it
+previously ran only the 3 prototype files — a stale list fixed by
+WS-M4QUAL). The "wiring gap" paragraph that used to sit here referred
+to tip `07b7662` and is obsolete.
 
-## 4. Test files that exist but are NOT wired into `run-all.js`
+## 4. Test files that were NOT wired into `run-all.js` (historical — closed by WS-M3REVAL)
+
+(Corrected 2026-12-05, WS-M4QUAL: pp37/38/39 are now wired — see §2f.
+The remaining unwired files are the WS-A evidence repros and the
+manual live drivers; see `docs/release/M4_QUALIFICATION.md` §9 for the
+per-file stale-vs-live analysis.)
 
 | File | Covers | Status when run standalone at `07b7662` | Why unwired |
 |---|---|---|---|
-| `tests/test-pp37.js` | Lockfile Electron ≥ 45.6.1 | **FAIL** (pinned 45.5.0, behind 45.6.1 released 2026-12-03) — observed by WS-P39 | Open defect PP-37; fails by design until the bump lands |
-| `tests/test-pp38.js` | A CI workflow exists that runs the regression suite | **FAIL** (no `.github/workflows` directory) — observed by WS-P39 | Open defect PP-38; fails by design until CI lands |
-| `tests/test-pp39.js` | All 12 §25 ledger documents exist under `docs/release/` | **FAIL before WS-P39** (7 of 12 missing — the count in the test's own header comment, "9 missing", is stale: GDD + SECURITY_REPORT landed with WS-C/WS-N). **Re-run after this workstream — see §5** | Open defect PP-39; this workstream closes it |
+| `tests/test-pp11-evidence.js` … `test-pp26-evidence.js` (16 files) | WS-A pre-fix repro scripts | 5 still "fail" on the current tree (pp11/12/16/22/26 — stale repros encoding pre-fix behaviour, NOT live defects), 11 pass (duplicating the wired `test-ppNN.js` tests) | Superseded by the wired regression tests; see M4_QUALIFICATION.md §9 |
+| `tests/proof-*.cjs`, `tests/live-electron-check.cjs`, `tests/shot-w4.cjs` | Manual live provers / Electron drivers | Run on demand, not in CI | Slow (minutes) / need Xvfb + display; `run-all.js` stays headless |
+
+**Update (WS-M3REVAL, 2026-12-05):** all three now PASS standalone
+at `01811af` and are WIRED into `run-all.js` (60/60 full run, §1B).
+The table above is retained as the historical record of why they
+were unwired. Note: `test-pp37.js` is a dated assertion (floor
+45.6.1) — update its floor when a newer stable ships.
 
 ## 5. PP-39 re-check (after this workstream)
 
@@ -171,13 +257,9 @@ PP-39 — missing §25 ledger documents
 ALL CHECKS PASSED
 ```
 
-Exit code 0. **PP-39's test now PASSES.** Note: the test is still
-**not wired into `run-all.js`** (it asserts a state that is now true,
-so wiring it in is a coordinator integration step — the same Step 0
-class of work as the arch tests, §3 above; a wiring commit exists on
-unmerged branch `ws-mig` `0736fcd` for the arch tests only, not for
-pp39). Until it is wired, `npm test` does not check the ledger; run
-`node tests/test-pp39.js` directly. The test file's own header comment
+Exit code 0. **PP-39's test now PASSES.** (Corrected 2026-12-05,
+WS-M4QUAL: the test IS now wired into `run-all.js` — see §2f. The
+"not wired" note above is obsolete.) The test file's own header comment
 still says "9 missing" — that comment describes the state at WS-A's
 base `98ddc0e` and is now stale; the count correction is recorded in
 `RELEASE_MISSION.md` (WS-P39 record).
@@ -220,11 +302,11 @@ and repro scripts; do not merge their results into the suite counts.
 ## 8. How to run
 
 ```sh
-node tests/run-all.js     # 55 files; exit 0 only when all pass; log in tests/logs/
+node tests/run-all.js     # 60 files (57 + pp37/38/39, wired by WS-M3REVAL); exit 0 only when all pass; log in tests/logs/
 node tests/run-arch.js    # 3 prototype files, 40 checks; exit 0 only when all pass
-node tests/test-pp37.js   # PASS at 24dd07a (Electron 45.6.1); do not wire until PP-37 is fixed — now fixed, still unwired
-node tests/test-pp38.js   # PASS at 24dd07a (workflow landed); see PP-38 note — Actions allowance exhausted
-node tests/test-pp39.js   # PASS once all 12 §25 docs exist
+node tests/test-pp37.js   # PASS at 01811af (Electron 45.6.1); now wired into run-all.js
+node tests/test-pp38.js   # PASS at 01811af (workflow landed); now wired into run-all.js — see PP-38 note: Actions allowance exhausted
+node tests/test-pp39.js   # PASS once all 12 §25 docs exist; now wired into run-all.js
 npm test                  # == node tests/run-all.js (package.json)
 ```
 

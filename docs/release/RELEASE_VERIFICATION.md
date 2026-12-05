@@ -18,11 +18,11 @@ evidence; where a check needs Windows, it says so.
 
 | Claim | Command | Expected output | Evidence location | Status at `07b7662` |
 |---|---|---|---|---|
-| Full regression suite green | `node tests/run-all.js` | Exit 0; `47/47 test files passed`, `ALL GREEN` | `tests/logs/run-all-<timestamp>.log` | **VERIFIED** — WS-P39 run 2026-12-05: exit 0, 47/47, 247 PASS lines, 0 FAIL; log `tests/logs/run-all-2026-12-04T19-16-04-837Z.log` |
+| Full regression suite green | `node tests/run-all.js` | Exit 0; `57/57 test files passed`, `ALL GREEN` | `tests/logs/run-all-<timestamp>.log` | **VERIFIED** — WS-M3REVAL run 2026-12-05 at `01811af`: exit 0, 57/57, 268 PASS lines, 0 FAIL; log `tests/logs/run-all-2026-12-05T11-43-18-262Z.log` |
 | Arch prototype tests green | `node tests/run-arch.js` | Exit 0; `ALL ARCH PROTOTYPE TESTS GREEN (3 files)` | stdout (no log file is written) | **VERIFIED** — WS-P39 run 2026-12-05: exit 0, 15+12+13 = 40 checks |
 | `npm test` runs the suite | `npm test` | Same as `node tests/run-all.js` (`package.json` script `test`) | `tests/logs/` | **VERIFIED** — `npm test` is defined as `node tests/run-all.js`; WS-P39 ran the underlying command directly |
-| PP-37 Electron currency | `node tests/test-pp37.js` | Exit 0; `ALL CHECKS PASSED` | stdout | **NOT VERIFIED — FAILS**: pinned 45.5.0 vs 45.6.1 (observed by WS-P39) |
-| PP-38 CI exists | `node tests/test-pp38.js` | Exit 0; `ALL CHECKS PASSED` | stdout | **NOT VERIFIED — FAILS**: no `.github/workflows` (observed by WS-P39) |
+| PP-37 Electron currency | `node tests/test-pp37.js` | Exit 0; `ALL CHECKS PASSED` | stdout | **VERIFIED** — WS-M3REVAL 2026-12-05 at `01811af`: lockfile Electron 45.6.1, still the latest stable (`npm view electron version` → 45.6.1; 46.0.0 alpha, stable 2027-01-05) |
+| PP-38 CI exists | `node tests/test-pp38.js` | Exit 0; `ALL CHECKS PASSED` | stdout | **VERIFIED** — WS-M3REVAL 2026-12-05 at `01811af`: `.github/workflows/ci.yml` exists and runs `node tests/run-all.js`; workflow validated locally (see `M3_REVALIDATION.md` PP-38). No Actions run has executed (allowance exhausted — BLOCKED, not a test failure) |
 | PP-39 ledger complete | `node tests/test-pp39.js` | Exit 0; `ALL CHECKS PASSED` | stdout | **VERIFIED after this workstream** — see `TEST_MATRIX.md` §5 for the observed output |
 
 ## 2. Completability (Phase D)
