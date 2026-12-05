@@ -227,7 +227,7 @@ wiring, the prover-derived par updates, and the docs:
 | `tests/test-pp21.js` | Touch + gamepad jump releases cut the jump like keyboard | 6 | PASS |
 | `tests/test-pp22.js` | Controller navigation for all menus with focus states | 9 | PASS |
 | `tests/test-pp23.js` | Save backup/recovery/quarantine; future-schema saves refused, never overwritten | 5 | PASS |
-| `tests/test-pp24.js` | HUD fish bar clamped to 100%; per-mode targets named correctly everywhere | 4 | PASS |
+| `tests/test-pp24.js` | HUD fish bar clamped to 100%; per-level targets named correctly everywhere; collection is the campaign total (/99), never capped at 24 | 4 | PASS |
 | `tests/test-pp25.js` | Binding allowlist + escaped labels close stored XSS (SEC-01) | 5 | PASS |
 | `tests/test-pp26.js` | `window.__game` gated on `__PP_TEST_BUILD__`; production loads have no hook; `main.js` nav/permission guards | 5 | PASS |
 
@@ -275,7 +275,7 @@ wiring, the prover-derived par updates, and the docs:
 | `tests/test-pp38.js` | A CI workflow exists that runs the regression suite (was FAIL at `07b7662`, PASS standalone at `24dd07a`) — **wired into `run-all.js` by WS-M4QUAL** | 1 | PASS |
 | `tests/test-pp39.js` | All 12 §25 ledger documents exist (was FAIL before WS-P39) — **wired into `run-all.js` by WS-M4QUAL** | 1 | PASS |
 | `tests/test-m4qual-lifecycle.js` | Lifecycle: build-once entity counts, repeated restarts/world starts (no rebuild/leak), restart resets (fish/bridges/checkpoints), successive world spawns, pause freezes sim + resume, W4 chain restart (new, m4q1) | 6 | PASS |
-| `tests/test-m4qual-recovery.js` | Error recovery: PP-43 invalid-world rejection, unknown level ids, corrupt level JSON refused, manifest completeness, unknown saved level records sanitized, corrupt-save quarantine (new, m4q2) | 6 | PASS |
+| `tests/test-m4qual-recovery.js` | Error recovery: PP-43 invalid-world rejection, unknown level ids, corrupt level JSON refused, manifest completeness, unknown saved level records dropped (PP-52), corrupt-save quarantine (new, m4q2) | 6 | PASS |
 | `tests/test-m4qual-records.js` | Campaign records: PP-44 migration onto real level ids, W4 record survives reload, full W4 win records + worldBest[4] survive reload, slower replay never overwrites bests (new, m4q3) | 3 | PASS |
 
 ### 2g. World 5 level data + wind mechanic + wiring (WS-W5, 2026-12-05)
@@ -284,7 +284,7 @@ wiring, the prover-derived par updates, and the docs:
 |---|---|---|---|
 | `tests/test-world5-levels.js` | World 5 levels 1–3 validate under schema v1 + W5 delta (zero errors/warnings); geometric/reachability BFS with 0.92 safety factor; wind rules (lull ≥ 2.5 s, 1-second drift, checkpoint/enemy shelter, fish ≥ 1.5u from edge in wind direction, updraft target band); cross-file chain incl. L1 entry == W4L3 goal; 14 sabotage tests; 26 fish / 6 checkpoints / 3 goals | 25 | PASS |
 | `tests/test-w5-mechanics.js` | Wind prototype arena: push magnitude = strength for all four directions, zero in shelter (control drifts 0.97u), updraft lift + vy cap, tailwind +1.02u / headwind −1.02u on the same jump, telegraph window + signal + tilt + blade spin, pause (KeyP) and focus-loss (blur) freeze with resume | 13 | PASS |
-| `tests/test-w5-wiring.js` | World 5 wiring: geometry (26 fish, 6 checkpoints, 31 platforms, 6 crabs, 1 spike, 8 shelter platforms, 12 wind zones), lock, start state, pickup/objective, L1→L2 chain (6/7 no advance, 7/7 advances, L2 teach toast), L2→L3→win + `worldBest[5]` + `ACH_BLIZZARD_RIDGE` + save round-trip, `ACH_RIDGE_SECRETS`, theme bands, restart, Collection panel (26/26), W4-win unlocks W5, gameOver "World 5 of 5" | 12 | PASS |
+| `tests/test-w5-wiring.js` | World 5 wiring: geometry (26 fish, 6 checkpoints, 31 platforms, 6 crabs, 1 spike, 8 shelter platforms, 12 wind zones), lock, start state, pickup/objective, L1→L2 chain (6/7 no advance, 7/7 advances, L2 teach toast), L2→L3→win + `worldBest[5]` + `ACH_BLIZZARD_RIDGE` + save round-trip, `ACH_RIDGE_SECRETS`, theme bands, restart returns to the World 5 start (PP-51), Collection panel (50/99 campaign total), W4-win unlocks W5, gameOver "World 5 of 6" | 12 | PASS |
 
 Separately run (NOT in `run-all.js`): `tests/proof-w5.cjs` — the
 input-driven World 5 prover (7 sections: gust, par, zero, death,
@@ -301,7 +301,7 @@ Par times from the prover's 5-seed run (2026-12-05): L1 18.10–19.03 s
 |---|---|---|---|
 | `tests/test-world6-levels.js` | World 6 levels 1–3 validate under schema v1.1 + W6 delta (zero errors/warnings); geometric/reachability BFS over (platform, litMask) states with 0.92 safety factor; rune rules (order gate scoped per level, `lights`/`litBy` completeness, wisp patrol never overlaps a checkpoint rect, fish ≥ 1.5u from edge, moving-platform fish stays over platform at every phase); cross-file chain incl. L1 entry == W5L3 goal; 14 sabotage tests (incl. full order reversal + self-hosted rune deadlock); 24 fish / 6 checkpoints / 3 goals / 7 runes / 8 lit segments | 25 | PASS |
 | `tests/test-w6-mechanics.js` | Rune prototype arena: step order, relighting, respawn reset, PP-62 order-gate scoping (per-level, not global), wisp drift (never enters a checkpoint island); 6-1 prototype review verdict KEEP runes (GDD §13 Q4 fallback not needed) | 11 | PASS |
-| `tests/test-w6-wiring.js` | World 6 wiring: geometry (24 fish, 6 checkpoints, 31 platforms, 6 wisps, 0 crabs, 7 runes), lock, start state, pickup/objective, L1→L2 chain (5/6 no advance, 6/6 advances, L2 teach toast), L2→L3→win + `worldBest[6]` + `ACH_AURORA_ISLES` + save round-trip, `ACH_AURORA_SECRETS`, theme bands, restart, Collection panel (24/24), W5-win unlocks W6, W6-win does NOT unlock 7, gameOver "World 6 of 6" | 12 | PASS |
+| `tests/test-w6-wiring.js` | World 6 wiring: geometry (24 fish, 6 checkpoints, 31 platforms, 6 wisps, 0 crabs, 7 runes), lock, start state, pickup/objective, L1→L2 chain (5/6 no advance, 6/6 advances, L2 teach toast), L2→L3→win + `worldBest[6]` + `ACH_AURORA_ISLES` + save round-trip, `ACH_AURORA_SECRETS`, theme bands, restart returns to the World 6 start (PP-51), Collection panel (48/99 campaign total), W5-win unlocks W6, W6-win does NOT unlock 7, gameOver "World 6 of 6" | 12 | PASS |
 
 Separately run (NOT in `run-all.js`): `tests/proof-w6.cjs` — the
 input-driven World 6 prover (8 sections: rune, mp, par, zero, death,
@@ -316,6 +316,13 @@ order gate was global across all built levels; scoped per level —
 see `DEFECT_REGISTER.md`). One finding, not a defect: the secret
 ledges are single-jumpable (knife-edge, via the 0.55 landing
 tolerance) — see `WORLD6_MECHANICS.md` §6.
+
+### 2i. PP-47–PP-64 fix wave — generic runtime + PP-63 (WS-PPFIX-ENGINE, 2026-12-05)
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-pp63.js` | PP-63: World 6 entry pad safe for 10 s where the W5 crab patrols (hearts stay 3); no W5 fish taken during a W6 L1 completion (incl. the secret fish above the pad); generality — no enemy from any other world moves during World 6 play while the sim runs (new, pp63) | 3 | PASS |
+| `tests/test-pp55-runtime.js` | PP-55 generic runtime: registry IS the manifest (12 levels / 6 worlds, manifest order), per-world functions gone from the runtime surface (compat aliases only), totals/names from level data (99 fish, 8/8/8/25/26/24), next/prev/isFinalLevel/worldOfLevel, medalFor gold/silver/bronze (incl. default par), themeFor + levelAtZ (incl. gap null and overlap current-level-wins) (new, pp55runtime) | 6 | PASS |
 
 ## 3. Arch prototype tests (`tests/run-arch.js` — wired into `run-all.js` since WS-MIG Step 0; WS-M4QUAL extended `run-arch.js` from 3 files to all 8)
 

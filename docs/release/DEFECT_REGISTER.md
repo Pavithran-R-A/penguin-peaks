@@ -364,7 +364,7 @@ fixes for PP-56/58/59/60 are in this workstream (WS-PPFIX-DOCS).
 - **Proposed fix:** fish ownership derives from level/world metadata (`levelId`); collecting W4/W5 fish never moves `bestZone[2]`; `bestZone` in-memory and on-disk agree; proof evidence regenerated shows `[8,8,8]`. Shares a root cause with PP-48/PP-54 — fix together.
 - **Regression test:** `tests/test-pp47-repro.js` (standalone, not wired into `run-all.js`).
 - **Verification evidence:** repro fails on `d310b59` (`world 4 fish zones are [3] (expected [4])`; `zoneFish[2] is 25 after W4-only collection`; `in-memory bestZone[2] is 51`).
-- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+- **Status:** RESOLVED — WS-PPFIX-ENGINE (`2b05132` generic runtime): fish ownership from level/world metadata; `zoneFish`/`bestZone` W1–3 only. Coordinator-verified 2026-12-06: `tests/test-pp47-repro.js` 4/4 pass (check 3 pinned value 51 → 0, check 4 proof values updated); `proof-w4.json`/`proof-w5.json` regenerated on the fixed game — bestZone [8,8,8] / [8,8,8,8], leak values gone; `proof-w4.cjs` 9/9 sections PASS.
 
 ### PP-48 — Medium — W4 awards legacy 24-fish completionist achievements
 
@@ -375,7 +375,7 @@ fixes for PP-56/58/59/60 are in this workstream (WS-PPFIX-DOCS).
 - **Proposed fix:** FEAST/COMPLETIONIST award only on genuine adventure (W1–3) fish; W4/W5 runs award only their scoped achievements (`ACH_BLIZZARD_RIDGE`, `ACH_RIDGE_SECRETS` pattern); existing wrongly-awarded achievements handled (decision at fix time).
 - **Regression test:** `tests/test-pp48-repro.js` (standalone).
 - **Verification evidence:** repro fails on `d310b59` (fresh save, adventure mode, collect 8 W4 fish → `ACH_WORLD_FEAST unlocked`; collect all 25 → `ACH_COMPLETIONIST unlocked (G.fish=25, zero W1-3 fish)`).
-- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+- **Status:** RESOLVED — WS-PPFIX-ENGINE: FEAST/COMPLETIONIST scoped to genuine W1–3 adventure fish. Coordinator-verified 2026-12-06: `tests/test-pp48-repro.js` passes.
 
 ### PP-49 — Medium — Invalid runs update `worldBest` (no guard in `winWorld`)
 
@@ -386,7 +386,7 @@ fixes for PP-56/58/59/60 are in this workstream (WS-PPFIX-DOCS).
 - **Proposed fix:** `winWorld()` records `worldBest` only when `!G.runInvalid` (win display unchanged); regression tests for W1/W4/W5. Shares a root cause with PP-50 — fix together.
 - **Regression test:** `tests/test-pp49-repro.js` (standalone).
 - **Verification evidence:** repro fails on `d310b59` (invalid W4 run, 5 s, prior `{time:100,fish:25}` → `worldBest[4].time is 5`; same for World 1; control passes — invalid adventure run leaves `bestTime` 100).
-- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+- **Status:** RESOLVED — WS-PPFIX-ENGINE: `winWorld()` records `worldBest` only when `!G.runInvalid` (`app/index.html`, winWorld). Coordinator-verified 2026-12-06: `tests/test-pp49-repro.js` passes.
 
 ### PP-50 — Medium — Invalid runs improve time-dependent medals
 
@@ -397,7 +397,7 @@ fixes for PP-56/58/59/60 are in this workstream (WS-PPFIX-DOCS).
 - **Proposed fix:** when `run.valid` is false, `bestFish`/`medal`/`secrets` do not improve either; `bestTime` protection stays; game-path test for W4 + W5.
 - **Regression test:** `tests/test-pp50-repro.js` (standalone).
 - **Verification evidence:** repro fails on `d310b59` (invalid run, fish 8, time 1 s, gold → `bestFish became 8`, `medal became gold`; game path W4 L1, `runInvalid=true`, 5 s < gold par 20 s → `stored medal=gold (bestTime 0)`; control passes).
-- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+- **Status:** RESOLVED — WS-PPFIX-ENGINE: `recordLevelRun()` gates `bestFish`, `medal`, `secretsFound` on `run.valid`. Coordinator-verified 2026-12-06: `tests/test-pp50-repro.js` passes.
 
 ### PP-51 — Medium — Restart / Play Again resets world challenge to W1 adventure
 
@@ -408,7 +408,7 @@ fixes for PP-56/58/59/60 are in this workstream (WS-PPFIX-DOCS).
 - **Proposed fix:** Restart / Play Again re-starts the CURRENT mode+world (same world challenge); only an explicit menu action switches mode.
 - **Regression test:** `tests/test-pp51-repro.js` (standalone).
 - **Verification evidence:** repro fails on `d310b59` (`startGameAtWorld(4)` then `resetGame(true)` → `mode after resetGame is adventure (expected world)`, `world ... is 1 (expected 4)`; same after winning W5 then Play Again).
-- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+- **Status:** RESOLVED — WS-PPFIX-ENGINE: `resetGame()` preserves the selected mode/world and restarts at the current mode/world start. Coordinator-verified 2026-12-06: `tests/test-pp51-repro.js` passes.
 
 ### PP-52 — Medium — SaveStore validates W1–3 records, not W4+
 
@@ -419,7 +419,7 @@ fixes for PP-56/58/59/60 are in this workstream (WS-PPFIX-DOCS).
 - **Proposed fix:** `sanitize()`+`migrate()` validate `worldBest[1..8]` with per-world fish caps (8/8/8/25/26, future worlds from level data); malformed entries reset to null; unknown level ids dropped/flagged.
 - **Regression test:** `tests/test-pp52-repro.js` (standalone).
 - **Verification evidence:** repro fails on `d310b59` (control passes — W1 corrupt entry clamped/reset; `worldBest[4] survived sanitize unvalidated: {"time":-3,"fish":999}`; `load()` returns `worldBest[4].fish=999`, `worldBest[5].time=-5`; orphan `world9-level9` / `world1-level3` records kept verbatim).
-- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+- **Status:** RESOLVED — WS-PPFIX-ENGINE: `sanitize()`/`migrate()` validate `worldBest[1..8]` against live campaign-index caps; orphan level records deleted. Coordinator-verified 2026-12-06: `tests/test-pp52-repro.js` passes.
 
 ### PP-53 — Medium — Adventure victory terminates at World 3
 
@@ -430,7 +430,7 @@ fixes for PP-56/58/59/60 are in this workstream (WS-PPFIX-DOCS).
 - **Proposed fix:** adventure victory requires the complete intended campaign, OR the campaign scope is formally revised and the win screen/copy says the adventure ends at World 3 (decision at fix time).
 - **Regression test:** `tests/test-pp53-repro.js` (standalone).
 - **Verification evidence:** repro fails on `d310b59` (adventure, `G.fish=20`, zero W4/W5 fish, place at flag → `adventure run WON at the World 3 flag (state=won, wins=1)`; control passes — all 51 W4/W5 fish north of the flag).
-- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+- **Status:** RESOLVED — WS-PPFIX-ENGINE: adventure is the 12-level manifest campaign; the W3 flag is a level goal; W6 L3 wins the campaign. Coordinator-verified 2026-12-06: `tests/test-pp53-repro.js` passes; pp12/pp13/pp14 campaign-win drives pass.
 
 ### PP-54 — Medium — Collection totals hardcoded to 24
 
@@ -441,7 +441,7 @@ fixes for PP-56/58/59/60 are in this workstream (WS-PPFIX-DOCS).
 - **Proposed fix:** totals derive from authoritative level data (sum of fish across levels/manifest); HUD, pause, win screen, collection panel and achievements all agree on the same total. Shares a root cause with PP-47/PP-48 — fix together.
 - **Regression test:** `tests/test-pp54-repro.js` (standalone).
 - **Verification evidence:** repro fails on `d310b59` (75-fish count passes; collect exactly the 24 legacy fish → `collPct() is 100% after 24/75 fish (expected 32%)`; collect all 75 → `totalBest() is 24 (capped at 24)`; HUD reads `Collection 1/24 · 4%`).
-- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+- **Status:** RESOLVED — WS-PPFIX-ENGINE: collection totals derive from authoritative level data (99 fish, not 24). Coordinator-verified 2026-12-06: `tests/test-pp54-repro.js` 4/4 pass after coordinator update (75 → 99).
 
 ### PP-55 — Low — W4-specific progression functions must be generalized
 
@@ -452,7 +452,7 @@ fixes for PP-56/58/59/60 are in this workstream (WS-PPFIX-DOCS).
 - **Proposed fix:** one `LEVELS` registry + generic `completeLevel(id)` / `medalFor(level)` / `themeFor(level)`; `winWorld()`/`renderPanels()`/`startGameAtWorld()` compute from level data; no new per-world function for W6–W8. Do NOT generalize as a side effect of the PP-47–PP-54 fixes without a separate plan — the surface is 10 duplicated functions + 26 world branches + 44 hardcoded id references.
 - **Regression test:** `tests/test-pp55-repro.js` (standalone).
 - **Verification evidence:** repro fails on `d310b59` (`per-world progression copies still present (10/10)`).
-- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE; separate plan, not a side effect of PP-47–PP-54).
+- **Status:** RESOLVED — WS-PPFIX-ENGINE: single generic runtime (`ALL_LEVELS`/`BUILT_LEVELS`/`completeLevel`/`medalFor`/`themeFor`/`levelAtZ`); per-world progression functions removed (compat aliases only). Coordinator-verified 2026-12-06: `tests/test-pp55-repro.js` passes; new `tests/test-pp55-runtime.js` 6/6.
 
 ### PP-56 — Low — Profile startup level-construction cost (PARTIAL)
 
@@ -473,7 +473,7 @@ fixes for PP-56/58/59/60 are in this workstream (WS-PPFIX-DOCS).
 - **Proposed fix:** one manifest the game actually reads (or a documented decision it stays metadata); uniform `prev`/`next`/`level`/`unlocks` on every level; filename↔id mapping stated and checked; unlock chain validated end-to-end; 24-level target tracked (9/24 at `d310b59`, 12/24 at `96c4bb7`).
 - **Regression test:** `tests/test-pp57-repro.js` (standalone).
 - **Verification evidence:** repro fails on `d310b59` (all 6 checks fail).
-- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+- **Status:** PARTIAL — engine part RESOLVED by WS-PPFIX-ENGINE: the manifest is the campaign source of truth (6 worlds, 12 levels, `targetLevels: 24`), validated by `levelFormat.js` + `validate-levels.js`. Content gap remains: only 12/24 levels exist (Worlds 7–8 + Worlds 1–3 levels 2–3 are campaign work, not engine work) — `tests/test-pp57-repro.js` check 1 still fails on that count alone.
 
 ### PP-58 — Low — Build provenance from clean release commit
 
@@ -517,7 +517,7 @@ premise, and the repro control asserts the honest statement survives.
 - **Proposed fix:** `save()` copies the previous primary to `.bak` ONLY after it validates as a v3-shaped save (object, non-array, numeric schemaVersion ≤ 3, required fields sane — reuse `sanitize()` / load-shape validation); otherwise the good backup is left untouched.
 - **Regression test:** `tests/test-pp61-repro.js` (standalone).
 - **Verification evidence:** repro fails on `d310b59` (array primary `'[]'` → backup overwritten with `'[]'`; malformed object → backup overwritten with `'{"nonsense":true}'`; future-schema primary (v99) → backup overwritten; CONTROL passes — `_recover()` refuses an array backup → status `corrupt`).
-- **Status:** OPEN — engine fix (WS-PPFIX-ENGINE).
+- **Status:** RESOLVED — WS-PPFIX-ENGINE: the backup slot is overwritten only if the previous primary passes `isBackupCandidate` (object + numeric `schemaVersion` in [1, SCHEMA_VERSION] + valid `bestZone`/`lifetimeFish`/`wins`). Coordinator-verified 2026-12-06: `tests/test-pp61-repro.js` passes.
 
 ## New — PP-62 (World 6, WS-W6, 2026-12-05)
 
@@ -604,7 +604,7 @@ premise, and the repro control asserts the honest statement survives.
   true, hearts 3→1; W5 secret fish taken=true from W6 L1);
   `tests/evidence/shot-w6-world6-level1-first-light-entry.png`
   shows the W5 windmill hut + crab 3 on the W6 entry pad.
-- **Status:** OPEN — COORDINATOR DECISION 2026-12-05 ~22:15 IST: deferred to the PP-47..61 fix wave. The fix wave must first determine whether this is W5-data-only or a general "enemies from inactive levels are live during world-mode play" engine defect (check whether other levels' enemies are active during other levels' play), then fix at the right layer + add the regression test specified above (10 s entry-pad stand, hearts stay 3; no W5 fish taken during a W6 L1 completion). World 6 is still shippable as built: the intended route never touches the crab.
+- **Status:** RESOLVED — WS-PPFIX-ENGINE: a GENERAL engine defect, not W5-data-only — `entityLive()` gates enemies/hazards/fish/wind by world in world mode; `buildLevel` tags `world` on every built entity. New `tests/test-pp63.js` 3/3 (fails 3/3 on base `96c4bb7`); W6 entry pad untouched. Coordinator-verified 2026-12-06.
 
 ## New — PP-64 (found by WS-PPFIX-DOCS, 2026-12-05)
 
@@ -616,7 +616,7 @@ premise, and the repro control asserts the honest statement survives.
 - **Proposed fix:** diagnose which mesh produces the NaN sphere (bisect W5/W6 level geometry), fix the degenerate data or the geometry construction, then re-run `live-electron-check.cjs` to 0 console errors.
 - **Regression test:** a live-Electron console-error assertion (0 errors on boot) once the geometry is fixed; do not add it while it fails.
 - **Verification evidence:** WS-PPFIX-DOCS report (2026-12-05 ~23:26 IST); `live-electron-check.cjs` exit 1 on tip `e4e4c85`.
-- **Status:** OPEN — assigned to the resumed WS-PPFIX-ENGINE worker (added to its scope 2026-12-05 ~23:30 IST).
+- **Status:** RESOLVED — WS-PPFIX-ENGINE (`04ad3e7`): `addPine` was the only scale-taking decor builder missing the guard — it multiplied every dimension by `undefined` (35 NaN geometries per viewport); fixed with `s=s||1` in `addPine` + `addMound` and `"scale": 1` on the five scaleless W5 pines + one mound. Coordinator-verified 2026-12-06: `node tests/live-electron-check.cjs` exit 0, `errorCount: 0`, `errors: []`.
 
 ## Investigated and cleared (no defect filed)
 
