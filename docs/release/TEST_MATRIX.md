@@ -116,6 +116,32 @@ integrated tip:
   only — no test or game-code change between `08d404f` and `38be9f4`
   beyond `RELEASE_MISSION.md` + `CHANGELOG.md`).
 
+## 1I. Results on the PP-65..69 fix-wave-2 integrated tip (coordinator, branch `release/penguin-peaks-commercial-v1`)
+
+After merging `ws-ppfix2` (`30db5e9`, merged `41b6da8`) into the audit-integration tip (`f0e621b`), the coordinator re-ran the full suite on the merged tip:
+
+- `node tests/run-all.js` — **exit 0, 71/71 test files passed, ALL GREEN.**
+  Combined log: `tests/logs/run-all-2026-12-05T20-04-15-485Z.log`
+  (timestamp is UTC; 2026-12-06 01:39 IST). Same 71 files as the 71/71
+  tip (no new test files — the wave adds checks inside existing files:
+  `pp63` +2, `w4wire` +3, `m4qual-records` +2, `pp55runtime` +4).
+  Wall time ~5.6 min.
+- `node tests/test-pp63.js` (standalone, on the worker tip) — **5/5
+  PASS** (PP-65 cases: W5 start; W6 start + 5 units north — no foreign
+  checkpoint active, `G.spawn` unchanged).
+- `node scripts/validate-levels.js` — **all 12 level files + manifest
+  OK** (PP-66 manifest change re-inlined; `app/index.html` ==
+  `index.html` byte-identical).
+- Worker probe (`/tmp/probe-ppfix2.cjs`, 8 checks, not committed):
+  **8 FAIL on base `4b55530` → 8 PASS on the fixed tip.**
+- Standalone repros still green on the worker tip: `test-pp49-repro.js`
+  3/3, `test-pp51-repro.js` 2/2, `test-pp54-repro.js` PASS,
+  `test-pp11.js` PASS.
+- Register: PP-65/66/67/69 RESOLVED (69 scoped — `startGameAtWorld`
+  spawns + goal-flag placement left for the Worlds 1–3 expansion);
+  PP-63 now fully RESOLVED (all five live-entity loops gated). No new
+  defects found by the worker (no candidate PP-71+).
+
 ## 1H. Results on the PP-47..61 fix-wave integrated tip (coordinator, branch `release/penguin-peaks-commercial-v1`)
 
 After merging `ws-ppfix-engine` (`c4cf496`, merged `555d609`) + the

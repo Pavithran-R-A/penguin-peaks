@@ -604,7 +604,7 @@ premise, and the repro control asserts the honest statement survives.
   true, hearts 3→1; W5 secret fish taken=true from W6 L1);
   `tests/evidence/shot-w6-world6-level1-first-light-entry.png`
   shows the W5 windmill hut + crab 3 on the W6 entry pad.
-- **Status:** RESOLVED for enemies/hazards/fish/wind — WS-PPFIX-ENGINE (see above). **NOT FIXED for checkpoints** — WS-AUDIT 2026-12-06 found the checkpoint loop ungated (PP-65 below); PP-63 stays open on that part only.
+- **Status:** RESOLVED — WS-PPFIX-ENGINE (enemies/hazards/fish/wind) + WS-PPFIX2 (checkpoints, PP-65 below — `30db5e9`). All five live-entity loops are now gated by `entityLive()` in world mode. Coordinator-verified 2026-12-06 (code review + suite re-run on the merged tip).
 
 ## New — PP-64 (found by WS-PPFIX-DOCS, 2026-12-05)
 
@@ -661,7 +661,14 @@ PARTIAL (content gap only), and found these six new defects.
 - **Regression test:** add the PP-65 case to `tests/test-pp63.js`.
 - **Verification evidence:** `INDEPENDENT_AUDIT_2026-12-06.md` §PP-65
   (auditor probe, `/tmp/probe-cp.js` — not committed).
-- **Status:** OPEN — assigned to WS-PPFIX2 (fix wave 2).
+- **Status:** RESOLVED — WS-PPFIX2 (`30db5e9`): checkpoint loop now
+  starts with `if(!entityLive(c))return;`, exactly as the
+  enemy/hazard/fish/wind loops are gated. Regression: `tests/
+  test-pp63.js` +2 checks (W5 start; W6 start + 5 units north on the
+  normal route — no foreign checkpoint active, `G.spawn` unchanged),
+  5/5 PASS in that file. Worker probe reproduced the defect on base
+  `4b55530` (8 FAIL) and confirmed the fix (8 PASS). Coordinator-verified
+  2026-12-06 (code review + suite re-run on the merged tip).
 
 ### PP-66 — Low — World 4 has no win or secret achievement while Worlds 5–6 have both
 
@@ -689,7 +696,18 @@ PARTIAL (content gap only), and found these six new defects.
 - **Regression test:** win World 4 → `ACH_CRYSTAL_HEART` unlocked;
   collect all 4 W4 secret fish → `ACH_CRYSTAL_SECRETS` unlocked.
 - **Verification evidence:** `INDEPENDENT_AUDIT_2026-12-06.md` §PP-66.
-- **Status:** OPEN — assigned to WS-PPFIX2 (fix wave 2).
+- **Status:** RESOLVED — WS-PPFIX2 (`30db5e9`): World 4 manifest now
+  carries `winAch: ACH_CRYSTAL_HEART` + `secretAch:
+  ACH_CRYSTAL_SECRETS`; both added to the `ACHIEVEMENTS` list (💎
+  Crystal Heart / "Complete World 4 — Crystal Caverns."; 🔎 Crystal
+  Secret Hunter / "Find all 4 secret fish in Crystal Caverns.").
+  Manifest re-inlined (`inline-levels.cjs` + `sync:web`);
+  `validate-levels.js` — all 12 files + manifest OK. Regression:
+  `tests/test-w4-wiring.js` +3 checks (manifest/list parity with
+  W5–6; W4 win unlocks + persists ACH_CRYSTAL_HEART; 4th secret fish
+  with 3 in saved records unlocks ACH_CRYSTAL_SECRETS via real pickup).
+  Coordinator-verified 2026-12-06 (code review + suite re-run on the
+  merged tip).
 
 ### PP-67 — Low — Worlds 1–3 world-mode wins store no per-level record (no medal/time/completed)
 
@@ -716,7 +734,18 @@ PARTIAL (content gap only), and found these six new defects.
   assert `levels['world1-level1']` has bestFish/medal/completed).
 - **Verification evidence:** `INDEPENDENT_AUDIT_2026-12-06.md` §PP-67
   (auditor probe, `/tmp/probe-w1win2.js` — not committed).
-- **Status:** OPEN — assigned to WS-PPFIX2 (fix wave 2).
+- **Status:** RESOLVED — WS-PPFIX2 (`30db5e9`): the single-level-world
+  end block now gates on the current level's `fishRequired` vs its live
+  per-level count (never the legacy `zoneFish` array) and routes through
+  `completeLevel()` — which records the per-level run and wins the world
+  (the level is final in a single-level world; `isFinalLevel` is true
+  exactly when the level JSON's `next` is null) — with a direct
+  `winWorld()` fallback if the level was already recorded, so the win is
+  never lost. Regression: `tests/test-m4qual-records.js` +2 checks (W1
+  checkpoint-end win and W3 flag-end win; both assert completed/bestFish
+  8/medal gold/bestTime>0, W1 also asserts reload persistence).
+  Coordinator-verified 2026-12-06 (code review + suite re-run on the
+  merged tip).
 
 ### PP-68 — Medium — Committed `proof-w6.json` is stale: it still records the pre-fix PP-47/PP-48 leak
 
@@ -769,7 +798,34 @@ PARTIAL (content gap only), and found these six new defects.
   `test-pp55-runtime.js` (or a new runtime test) proving the fish-count
   derivations read level data, not `zoneFish`.
 - **Verification evidence:** `INDEPENDENT_AUDIT_2026-12-06.md` §PP-69.
-- **Status:** OPEN — assigned to WS-PPFIX2 (fix wave 2, scoped as above).
+- **Status:** RESOLVED (scoped) — WS-PPFIX2 (`30db5e9`):
+  `worldBestFish()` now sums per-level max(record, live) over
+  `worldLevels(w)` in every world; `objectiveFish()` returns `levelFish`
+  always; `winWorld()` sums `levelFish` over the world's levels;
+  `goalName()` derives the flag from `goalData` (the actual flag pole's
+  goal) instead of the hardcoded `'world3-level1'`; `winGame()` text
+  derives from the campaign-final level (`ALL_LEVELS` last — "Pebbles
+  reached The Long Night in Aurora Isles"). `objectiveFish`/`goalName`/
+  `worldWinAch`/`worldSecretAch` exported on `__game` for testability.
+  Regression: `tests/test-pp55-runtime.js` +4 checks (level-data
+  sourcing + per-level sum incl. W4 8+7+9=24; `winWorld` W1 fish from
+  `levelFish` with `zoneFish` 0; `goalName` for W1/W2/W3/W4/W6/null;
+  `winGame` text names the final level/world, no "Aurora Arch").
+  **Judgement call (accepted by the coordinator):** `worldBestFish`
+  keeps `bestZone` as a compat max for W1–3 only — a genuine v3 save can
+  hold `bestZone` 8 with no per-level record (8 fish collected in a run
+  that never reached the goal), and dropping it would under-report that
+  player's collection (the suite caught this: the W4 wiring collection
+  panel expected 49/99). Safe: `migrate()` clamps `bestZone` to [0,8]
+  (`saveStore.js:178,284`), so a pre-fix leaked value (e.g. 25) cannot
+  re-enter through a migrated save, and the PP-47 fix gates legacy arrays
+  on `f.zone<=3`, so W4+ fish can never enter `bestZone[0..2]` in the
+  current game. **Left for the Worlds 1–3 expansion (brief step 9), as
+  scoped:** `startGameAtWorld()` W2/W3 spawns still use
+  `checkpoints[0]`/`checkpoints[1]` and `LEVELS[1]`/`LEVELS[2]`; the
+  goal-flag placement still sits at `LEVELS[2].goal`; the world-end
+  block still uses `checkpoints[G.world-1]`. Coordinator-verified
+  2026-12-06 (code review + suite re-run on the merged tip).
 
 ### PP-70 — Low — Release docs never re-based from 69/69 to the 71/71 tip
 
