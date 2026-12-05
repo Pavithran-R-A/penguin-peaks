@@ -8,6 +8,45 @@
 # tests/logs/. This workflow is landed now so it runs automatically on
 # every push as soon as the allowance returns — no workflow change is
 # needed then.
+#
+# PP-60 NOTE (2026-12-05, WS-PPFIX-DOCS): this workflow now covers
+# dependency installation, security checks, production build, Windows
+# packaging, packaging verification, and an application smoke test —
+# not just the harness suite. Validation status per step (all verified
+# locally first; YAML parses; each step references a real file or
+# command; the suite steps fail on test failure):
+#   1. `npm audit` has never run successfully in this sandbox (the
+#      registry audit endpoint returns 403 policy_denied — PP-37 /
+#      RC-09); the step is expected to work on the GitHub runner,
+#      where the registry is reachable. The first real run may fail
+#      on pre-existing advisories — that is the step working, and
+#      the advisories must then be triaged, not silenced.
+#   2. Windows packaging runs on a `windows-latest` job, NOT on
+#      Linux: `npm run pack:win32` was run locally on Linux and
+#      FAILS without Wine ("Wrapper command 'wine64' not found") —
+#      electron-packager needs Wine for win32metadata even when no
+#      --version-string flags are passed (it stamps appVersion /
+#      appCopyright from package.json by default). Verified locally
+#      2026-12-05, both with and without the flags. On Windows no
+#      Wine is needed, so the pack job runs there. The Windows job
+#      itself is validated for YAML + step/command correctness only
+#      (no Windows machine is available locally); its first real run
+#      is its validation — and no run will happen until the billing
+#      block lifts.
+#   3. The smoke step asserts BOOT ONLY (the real Electron app
+#      launches and serves its start page). It does NOT assert zero
+#      console errors: `node tests/live-electron-check.cjs` fails on
+#      this tree (exit 1, 105 identical THREE
+#      `computeBoundingSphere(): Computed radius is NaN` console
+#      errors, 35 per viewport, reproduced 2026-12-05 — a new defect
+#      signal for the engine workstream, follow-up to PP-60). Until
+#      that is fixed, no console-clean smoke step can pass locally,
+#      so none is claimed. Tighten this step to assert zero console
+#      errors once the NaN geometry is fixed.
+#   4. Packaging verification asserts the packaged exe + game files
+#      exist in dist/. It does NOT assert asar / fuse flips /
+#      exclusion of tests+docs+scripts: `pack:win32` does not enable
+#      asar or exclusions yet (SEC-08, OPEN — Phase Q packaging work).
 name: CI
 
 on:
@@ -31,3 +70,62 @@ jobs:
         run: node tests/run-all.js
       - name: Architecture prototype suite
         run: node tests/run-arch.js
+      - name: Security audit (fail on high-or-worse advisories)
+        # Never ran in the sandbox (registry 403 — see header note 1).
+        # Fails the job on any high/critical advisory; triage real
+        # findings, never silence the step.
+        run: npm audit --audit-level=high
+      - name: Production build info
+        # Regenerates build-info.json from this exact commit (PP-58):
+        # provenance is stamped at packaging time, never hand-edited.
+        run: npm run build:info
+      - name: Application smoke test (Electron boot)
+        # Boot-only smoke test (PP-60): the real Electron app must
+        # launch under Xvfb and serve its start page. Asserts boot,
+        # not console cleanliness (see header note 3). xvfb-run and
+        # curl are preinstalled on ubuntu-latest runners.
+        env:
+          PP_SOFTWARE_RENDERING: '1'
+        run: |
+          xvfb-run -a node_modules/.bin/electron . --remote-debugging-port=9333 --no-sandbox > /tmp/electron-smoke.log 2>&1 &
+          ELECTRON_PID=$!
+          ok=""
+          for i in $(seq 1 45); do
+            sleep 2
+            if curl -fsS http://localhost:9333/json 2>/dev/null | grep -q "Penguin Peaks"; then ok=1; break; fi
+          done
+          kill $ELECTRON_PID 2>/dev/null || true
+          pkill -f "remote-debugging-port=9333" 2>/dev/null || true
+          if [ -z "$ok" ]; then echo "smoke FAILED: start page never served"; cat /tmp/electron-smoke.log; exit 1; fi
+          echo "smoke: Electron booted and served the Penguin Peaks start page"
+
+  package-win:
+    # Windows packaging runs on Windows (see header note 2): the
+    # win32 pack needs Wine on Linux and fails there without it.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies from the lockfile
+        run: npm ci
+      - name: Production build info
+        run: npm run build:info
+      - name: Production build (Windows package)
+        # Full pack:win32 with version-string stamping — native on
+        # Windows, no Wine needed. Validated for YAML + command
+        # correctness only (header note 2); the first real run is
+        # the validation.
+        run: npm run pack:win32
+      - name: Packaging verification
+        # Asserts the packaged output exists and contains the game
+        # (dist/PenguinPeaks-win32-x64/...). Does NOT assert asar /
+        # fuses / exclusions (see header note 4).
+        shell: pwsh
+        run: |
+          if (-not (Test-Path dist/PenguinPeaks-win32-x64/PenguinPeaks.exe)) { throw "PenguinPeaks.exe missing from dist/" }
+          if (-not (Test-Path dist/PenguinPeaks-win32-x64/resources/app/app/index.html)) { throw "app/index.html missing from packaged app" }
+          if (-not (Test-Path dist/PenguinPeaks-win32-x64/resources/app/package.json)) { throw "package.json missing from packaged app" }
+          Get-ChildItem dist/ | Format-Table Name
+          Get-ChildItem dist/PenguinPeaks-win32-x64/resources/app/ | Select-Object -First 30 Name
