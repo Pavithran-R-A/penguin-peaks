@@ -251,11 +251,19 @@ function startWind(ac){
    never depends on frame rate. */
 var MUSIC_NOTES=[440,0,523.25,659.25,0,587.33,523.25,0,392,0,440,523.25,587.33,0,659.25,0];
 var MUSIC_BASS=[110,110,130.81,110,98,98,146.83,110,110,110,130.81,110,98,98,146.83,110];
+/* W4 crystal-caverns track (WORLD4_MECHANICS §6): sparse bell-like
+   arpeggios over a low A-minor drone — same tone-based architecture as
+   the sunset loop, no sampled audio, no new audio engine work. */
+var MUSIC_NOTES_CRYSTAL=[880,0,0,659.25,0,0,1046.5,0,783.99,0,0,659.25,0,0,523.25,0];
+var MUSIC_BASS_CRYSTAL=[55,55,55,55,49,49,49,49,55,55,55,55,65.41,65.41,49,49];
 function musicTick(){
   if(G.state!=='playing')return;
-  var n=MUSIC_NOTES[G.musicStep%MUSIC_NOTES.length];
-  if(n)tone(n,0.4,'triangle',0.11,0,0,'music');
-  if(G.musicStep%4===0)tone(MUSIC_BASS[G.musicStep%MUSIC_BASS.length],0.55,'sine',0.07,0,0,'music');
+  var crystal=G.musicTrack==='crystal-caverns';
+  var notes=crystal?MUSIC_NOTES_CRYSTAL:MUSIC_NOTES;
+  var bass=crystal?MUSIC_BASS_CRYSTAL:MUSIC_BASS;
+  var n=notes[G.musicStep%notes.length];
+  if(n)tone(n,crystal?0.55:0.4,'triangle',0.11,0,0,'music');
+  if(G.musicStep%4===0)tone(bass[G.musicStep%bass.length],0.55,'sine',0.07,0,0,'music');
   G.musicStep++;
 }
 /* M2: toneCalls counts audio actually attempted after the mute/volume
@@ -340,6 +348,35 @@ var sea=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMa
 sea.rotation.x=-Math.PI/2; sea.position.set(0,-8,-70); scene.add(sea);
 var seaGlow=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshBasicMaterial({color:0xff9e64,transparent:true,opacity:0.16}));
 seaGlow.rotation.x=-Math.PI/2; seaGlow.position.set(0,-7.8,-70); scene.add(seaGlow);
+
+/* W4: per-level palette / lighting (WORLD4_MECHANICS §6). The game has
+   one scene, so the theme is applied when the player enters a world —
+   the values come from the level JSON (normalizeLevel defaults are the
+   sunset theme). The cavern theme dims the sun, raises the ambient and
+   adds a cool fill so the cavern reads as enclosed. Every assignment
+   is guarded: the logic harness stubs THREE lights without .color, and
+   a palette must never throw there. */
+var SUNSET_THEME={fog:0xf2824f,skyTop:0xff9e64,skyBottom:0x51386e,sunColor:0xffb066,hemiSky:0xffd9a0,hemiGround:0x3a5a8c,sunIntensity:2.0,hemiIntensity:0.85,fillIntensity:0.45,sea:0x51386e,seaGlow:0.16};
+function applyTheme(theme){
+  if(!theme)return;
+  try{
+    if(scene.fog&&scene.fog.color&&scene.fog.color.set)scene.fog.color.set(theme.fog);
+    if(sun&&sun.color&&sun.color.set)sun.color.set(theme.sunColor);
+    if(theme.sunIntensity!==undefined&&sun)sun.intensity=theme.sunIntensity;
+    if(hemi&&hemi.color&&hemi.color.set)hemi.color.set(theme.hemiSky);
+    if(hemi&&hemi.groundColor&&hemi.groundColor.set)hemi.groundColor.set(theme.hemiGround);
+    if(theme.hemiIntensity!==undefined&&hemi)hemi.intensity=theme.hemiIntensity;
+    if(theme.fillIntensity!==undefined&&fill)fill.intensity=theme.fillIntensity;
+    if(sea&&sea.material&&sea.material.color&&sea.material.color.set)sea.material.color.set(theme.sea!==undefined?theme.sea:0x51386e);
+    if(seaGlow&&seaGlow.material)seaGlow.material.opacity=theme.seaGlow!==undefined?theme.seaGlow:0.16;
+    if(document&&document.body&&document.body.style&&theme.skyTop!==undefined&&theme.skyBottom!==undefined){
+      document.body.style.background='linear-gradient(#'+('000000'+theme.skyTop.toString(16)).slice(-6)+',#'+('000000'+theme.skyBottom.toString(16)).slice(-6)+')';
+    }
+  }catch(e){ /* theme is cosmetic: never break the game for a palette */ }
+  if(theme.music)G.musicTrack=theme.music;
+  else G.musicTrack='sunset';
+  G.musicStep=0;
+}
 
 var distantMat=new THREE.MeshStandardMaterial({color:0x8a5f8e,roughness:1});
 var snowCapMat=new THREE.MeshStandardMaterial({color:0xf4f9ff,roughness:0.7});
@@ -427,11 +464,23 @@ function makeIceTexture(){
   var tex=new THREE.CanvasTexture(c); tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.repeat.set(2,2); return tex;
 }
 var iceTopMat=new THREE.MeshStandardMaterial({color:0xf2faff,map:makeIceTexture(),roughness:0.35,metalness:0.05});
+/* W4: slippery crystal — brighter, glossier, faint blue sheen, so the
+   surface reads as slippery at a glance (WORLD4_MECHANICS §1). */
+var iceSlipperyTopMat=new THREE.MeshStandardMaterial({color:0xc8f4ff,map:makeIceTexture(),roughness:0.12,metalness:0.15,emissive:0x1a4a66,emissiveIntensity:0.35});
 var iceSideMat=new THREE.MeshStandardMaterial({color:0x7fb8dd,roughness:0.6});
 var iceUnderMat=new THREE.MeshStandardMaterial({color:0x4a7ba6,roughness:0.8});
 var woodMat=new THREE.MeshStandardMaterial({color:0xa06a35,roughness:0.85});
 var spikeMat=new THREE.MeshStandardMaterial({color:0xbfe9ff,roughness:0.25,metalness:0.1});
 var rockMat=new THREE.MeshStandardMaterial({color:0x6b5a72,roughness:0.95});
+/* W4 Crystal Caverns materials (WORLD4_MECHANICS §3-5): glowing cyan
+   crystal, warm lantern light, crystal-shell crabs. All original
+   procedural geometry — no external assets. */
+var crystalMat=new THREE.MeshStandardMaterial({color:0x59e6ff,roughness:0.2,metalness:0.1,emissive:0x18b8d8,emissiveIntensity:0.55});
+var lanternMat=new THREE.MeshStandardMaterial({color:0xffc46b,roughness:0.4,emissive:0xff9a1f,emissiveIntensity:0.9});
+var crystalCrabMat=new THREE.MeshStandardMaterial({color:0x2fb9d8,roughness:0.4,emissive:0x0e6a84,emissiveIntensity:0.35});
+/* Materials with a pulsing emissive (crystal spikes, the Crystal Heart):
+   {mat, phase, speed} — advanced in step()'s ambient section. */
+var crystalPulseMats=[];
 
 /* ============ PLATFORMS ============ */
 /* Each: x,z = centre, w,d = size, y = TOP surface height */
@@ -440,7 +489,8 @@ function addPlatform(x,z,w,d,top,opts){
   opts=opts||{};
   var h=2.2;
   var geo=new THREE.BoxGeometry(w,h,d);
-  var mesh=new THREE.Mesh(geo,[iceSideMat,iceSideMat,iceTopMat,iceUnderMat,iceSideMat,iceSideMat]);
+  var topMat=opts.slippery?iceSlipperyTopMat:iceTopMat;
+  var mesh=new THREE.Mesh(geo,[iceSideMat,iceSideMat,topMat,iceUnderMat,iceSideMat,iceSideMat]);
   mesh.position.set(x,top-h/2,z);
   mesh.castShadow=true; mesh.receiveShadow=true;
   scene.add(mesh);
@@ -448,37 +498,37 @@ function addPlatform(x,z,w,d,top,opts){
   var tip=new THREE.Mesh(new THREE.ConeGeometry(Math.min(w,d)*0.28,2.6,6),iceUnderMat);
   tip.rotation.x=Math.PI; tip.position.set(x,top-h-1.2,z); scene.add(tip);
   var p={mesh:mesh,tip:tip,x:x,z:z,w:w,d:d,top:top,baseX:x,baseZ:z,baseTop:top,
-         moveAxis:opts.moveAxis||null,moveRange:opts.moveRange||0,moveSpeed:opts.moveSpeed||1,phase:Math.random()*6.28,dx:0,dz:0,dtop:0};
+         moveAxis:opts.moveAxis||null,moveRange:opts.moveRange||0,moveSpeed:opts.moveSpeed||1,phase:Math.random()*6.28,dx:0,dz:0,dtop:0,
+         slippery:!!opts.slippery,collapse:null,crackGroup:null};
   platforms.push(p); return p;
 }
-/* LEVEL 1 — Sunset Shallows */
-addPlatform(0,2,16,15,0);
-addPlatform(0,-9.5,6,5,0);
-addPlatform(-3.5,-17,5,5,0.6);
-addPlatform(3.5,-24,5,5,1.1);
-addPlatform(0,-32,11,9,1.2);            /* checkpoint 1 island */
-/* LEVEL 2 — Crab Crossing */
-addPlatform(0,-42,6,5,1.7);
-addPlatform(0,-51,5,5,2.2,{moveAxis:'x',moveRange:3.4,moveSpeed:1.1}); /* moving */
-addPlatform(-4,-60,5,5,2.6);
-addPlatform(4,-67,5,5,3.0);
-addPlatform(0,-75,11,9,3.1);            /* checkpoint 2 island */
-/* LEVEL 3 — Flag Peak */
-addPlatform(0,-85,5,5,3.6);
-addPlatform(0,-93,5,5,4.1,{moveAxis:'x',moveRange:3.8,moveSpeed:1.35}); /* moving */
-addPlatform(-3.5,-101,5,5,4.6);
-addPlatform(3,-108,5,5,5.1);
-addPlatform(0,-117,13,11,5.2);          /* flag island */
-/* World 2 high route — reached with the double jump taught at Checkpoint 1.
-   Ledge tops sit 3.3+ above the route below; a single jump gains ~2.1 and the
-   landing tolerance is 0.6, so these ledges cannot be reached without the
-   second jump. One bonus fish moved up here (total stays 24). */
-addPlatform(0,-47,5,4,5.0);
-addPlatform(0,-55,5,4,5.4);
-/* World 3 dash spur — a 7.5-wide gap west of the first Flag Peak platform.
-   A plain jump carries ~5.8; the dash burst is the way across. One bonus
-   fish moved onto the spur (total stays 24). */
-addPlatform(-12,-85,4,5,3.6);
+/* W4 collapsing ice (WORLD4_MECHANICS §2, GDD §5): fixed state machine
+   idle -> cracking 0.8s -> fallen -> respawn 3s. The hazard marks WHICH
+   platform collapses; the loader resolves it and calls this. The
+   platform itself carries the state (no separate solid), so step() can
+   advance it and platformAt() can skip it while fallen. Crack decals
+   (thin dark shards on the surface) are the mandatory warning state. */
+var CRACK_TIME=0.8, COLLAPSE_RESPAWN=3.0;
+function markCollapsing(p){
+  if(!p||p.collapse)return p;
+  p.collapse={state:'idle',t:0,sink:0};
+  var g=new THREE.Group();
+  var crackMat=new THREE.MeshBasicMaterial({color:0x0a1a26});
+  [[0,0,0.3],[0.7,0.4,-0.5],[-0.8,-0.3,0.9]].forEach(function(c){
+    var shard=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.02,0.09),crackMat);
+    shard.position.set(c[0],0.02,c[1]); shard.rotation.y=c[2]; g.add(shard);
+  });
+  g.position.set(p.x,p.top+0.02,p.z); g.visible=false; scene.add(g);
+  p.crackGroup=g;
+  return p;
+}
+function sfxCrack(){ tone(180,0.5,'sawtooth',0.10,0,60); }
+function sfxCollapse(){ tone(90,0.35,'sine',0.20,0,40); }
+/* M4 Step 4: the platforms now come from the level data (LEVELS, below)
+   via buildLevel — the 18 addPlatform calls used to live here, 1:1 with
+   src/levels/world1..3-level1-*.json (see those files' notes for the
+   high-route ledges and the dash spur). The decorative mini islets
+   below stay hard-coded: pure scenery with no format-v1 decor type. */
 
 /* Decorative mini islets */
 [[-14,-20],[13,-38],[-15,-58],[14,-80],[-13,-98],[16,-112]].forEach(function(d,i){
@@ -498,11 +548,11 @@ function addPine(x,top,z,s){
     var cap=new THREE.Mesh(new THREE.ConeGeometry((0.5-i*0.13)*s,0.3*s,8),pineSnow);
     cap.position.y=(0.95+i*0.42)*s; g.add(cap);
   }
-  g.position.set(x,top,z); scene.add(g);
+  g.position.set(x,top,z); scene.add(g); return g;
 }
 function addMound(x,top,z,s){
   var m=new THREE.Mesh(new THREE.SphereGeometry(s,12,8),pineSnow);
-  m.scale.y=0.45; m.position.set(x,top,z); m.receiveShadow=true; scene.add(m);
+  m.scale.y=0.45; m.position.set(x,top,z); m.receiveShadow=true; scene.add(m); return m;
 }
 function addSnowman(x,top,z){
   var g=new THREE.Group();
@@ -513,30 +563,82 @@ function addSnowman(x,top,z){
   [-0.11,0.11].forEach(function(ex){ var eye=new THREE.Mesh(new THREE.SphereGeometry(0.045,6,6),new THREE.MeshBasicMaterial({color:0x14100a})); eye.position.set(ex,1.16,0.3); g.add(eye); });
   var scarf=new THREE.Mesh(new THREE.TorusGeometry(0.26,0.08,8,16),new THREE.MeshStandardMaterial({color:0x2e9e6e,roughness:0.8}));
   scarf.rotation.x=Math.PI/2; scarf.position.y=0.82; g.add(scarf);
-  g.position.set(x,top,z); scene.add(g);
+  g.position.set(x,top,z); scene.add(g); return g;
 }
-addSnowman(-6.2,0,6.2);
-addPine(6.8,0,7.6,1.1); addPine(-7,0,-3.5,0.9); addMound(5.5,0,-4,0.9);
-addPine(-4.5,1.2,-35.3,1.0); addPine(4.5,1.2,-35.3,0.85); addMound(-4.6,1.2,-28.6,0.7);
-addPine(4.5,3.1,-78.2,1.0); addMound(-4.6,3.1,-71.8,0.8);
-addMound(1.9,5.4,-56.6,0.5); addPine(-13.2,3.6,-87.6,0.85);
-addPine(-5.2,5.2,-121.5,1.15); addPine(5.4,5.2,-113,0.95); addSnowman(4.9,5.2,-121); addMound(-5.4,5.2,-112.8,0.8);
+/* W4 decor (WORLD4_MECHANICS §5): crystal clusters/columns, arches and
+   lanterns — all non-solid, all original procedural geometry. A crystal
+   with scale >= 2.0 is the Crystal Heart landmark: warm gold emissive
+   (not cyan, so it reads as the landmark) with a slow pulsing glow. */
+function addCrystal(x,top,z,s){
+  var g=new THREE.Group(); s=s||1;
+  var isHeart=s>=2.0;
+  var mat=crystalMat;
+  if(isHeart){
+    mat=new THREE.MeshStandardMaterial({color:0xffd166,roughness:0.25,metalness:0.1,emissive:0xff9a1f,emissiveIntensity:0.7});
+    crystalPulseMats.push({mat:mat,phase:0,speed:1.2});
+  }
+  var n=isHeart?5:3+Math.floor(Math.random()*3);
+  for(var i=0;i<n;i++){
+    var sz=(isHeart&&i===0?1.1:0.4+Math.random()*0.5)*s;
+    var c=new THREE.Mesh(new THREE.OctahedronGeometry(sz,0),mat);
+    c.scale.y=1.6;
+    c.position.set((Math.random()-0.5)*1.2*s,sz*0.9,(Math.random()-0.5)*1.2*s);
+    c.castShadow=true; g.add(c);
+  }
+  g.position.set(x,top,z); scene.add(g); return g;
+}
+function addArch(x,top,z,s){
+  var g=new THREE.Group(); s=s||1;
+  [-1.3,1.3].forEach(function(off){
+    var col=new THREE.Mesh(new THREE.CylinderGeometry(0.28*s,0.38*s,2.6*s,6),iceSideMat);
+    col.position.set(off*s,1.3*s,0); col.castShadow=true; g.add(col);
+  });
+  var lintel=new THREE.Mesh(new THREE.OctahedronGeometry(0.7*s,0),crystalMat);
+  lintel.scale.set(2.6,0.7,0.7); lintel.position.y=2.9*s; g.add(lintel);
+  g.position.set(x,top,z); scene.add(g); return g;
+}
+function addLantern(x,top,z,s){
+  var g=new THREE.Group(); s=s||1;
+  var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.06*s,0.06*s,1.1*s,6),woodMat);
+  pole.position.y=0.55*s; g.add(pole);
+  var lamp=new THREE.Mesh(new THREE.SphereGeometry(0.22*s,10,8),lanternMat);
+  lamp.position.y=1.15*s; g.add(lamp);
+  var cap=new THREE.Mesh(new THREE.ConeGeometry(0.3*s,0.25*s,6),woodMat);
+  cap.position.y=1.4*s; g.add(cap);
+  g.position.set(x,top,z); scene.add(g); return g;
+}
+/* M4 Step 4: decor now comes from the level data (LEVELS, below) via
+   buildLevel — the addPine/addMound/addSnowman calls used to live here. */
 
 /* ============ HAZARDS (ice spikes) ============ */
 var hazards=[];
-function addSpikes(x,z,top){
+function addSpikes(x,z,top,opts){
+  opts=opts||{};
   var g=new THREE.Group();
-  for(var i=0;i<3;i++){
-    var c=new THREE.Mesh(new THREE.ConeGeometry(0.32,1.0,6),spikeMat);
-    c.position.set((i-1)*0.55,0.5,(i%2?0.2:-0.15)); c.castShadow=true; g.add(c);
+  if(opts.crystal){
+    /* W4 crystal spikes (WORLD4_MECHANICS §3): identical trigger to ice
+       spikes (the hazards[] entry below is unchanged), glowing cyan
+       crystal cluster with a faint emissive pulse so it reads as
+       dangerous in the dark cavern. */
+    var cmat=new THREE.MeshStandardMaterial({color:0x59e6ff,roughness:0.2,metalness:0.1,emissive:0x18b8d8,emissiveIntensity:0.55});
+    crystalPulseMats.push({mat:cmat,phase:Math.random()*6.28,speed:2.2});
+    for(var i=0;i<4;i++){
+      var c=new THREE.Mesh(new THREE.OctahedronGeometry(0.42,0),cmat);
+      c.scale.y=1.7; c.position.set((i-1.5)*0.5,0.55,(i%2?0.18:-0.15)); c.castShadow=true; g.add(c);
+    }
+  }else{
+    for(var j=0;j<3;j++){
+      var s=new THREE.Mesh(new THREE.ConeGeometry(0.32,1.0,6),spikeMat);
+      s.position.set((j-1)*0.55,0.5,(j%2?0.2:-0.15)); s.castShadow=true; g.add(s);
+    }
   }
   g.position.set(x,top,z); scene.add(g);
-  hazards.push({x:x,z:z,top:top,r:1.0});
+  var hz={x:x,z:z,top:top,r:1.0};
+  hazards.push(hz); return hz; /* WS-W4: the loader tags the returned object with its levelId */
 }
-addSpikes(1.2,-24,1.1); /* D4: was (2.2,-24) — ~0.9 from the straight line (-3.5,-17)->(3.5,-24); 1 unit west clears the obvious route (now 1.63 from the line) */
-addSpikes(-1.8,-60,2.6);
-addSpikes(1.8,-101,4.6);
-addSpikes(-3,-117,5.2);
+/* M4 Step 4: spikes now come from the level data (LEVELS, below) via
+   buildLevel — the addSpikes calls used to live here. (D4: the (1.2,-24)
+   strip sits 1 unit west of the straight line, clearing the route.) */
 
 /* ============ FISH (collectibles) ============ */
 var fishes=[];
@@ -559,13 +661,481 @@ function makeFish(x,y,z){
   var f={mesh:g,glow:glow,baseY:y,taken:false,phase:Math.random()*6.28,zone:(z<=-79.5?3:(z<=-36.5?2:1))};
   fishes.push(f); return f;
 }
-var fishSpots=[
- [0,1.0,-9.5],[-3.5,1.6,-17],[3.5,2.1,-24],[-2,2.2,-31],[2.5,2.2,-34],
- [0,2.7,-42],[0,3.2,-51],[-4,3.6,-60],[4,4.0,-67],[-2.5,4.1,-74],[3,4.1,-77],
- [0,4.6,-85],[0,5.1,-93],[-3.5,5.6,-101],[3,6.1,-108],[-3,6.2,-115],[3.5,6.2,-119],
- [-5,1.0,4],[5,1.0,0],[0,1.0,-4],[0,6.4,-55],[-12,4.6,-85],[-2,6.2,-113],[-2,3.6,-62]
-];
-fishSpots.forEach(function(s){ makeFish(s[0],s[1],s[2]); });
+/* M4 Step 4: fish now come from the level data (LEVELS, below) via
+   buildLevel — the fishSpots array used to live here. NOTE: the global
+   fishes[] order changes (world-grouped: W1, then W2, then W3, instead
+   of course-first with the spawn/high-route extras last). Per-world
+   and per-zone order is unchanged, and nothing indexes fishes[] by
+   position (it is only iterated), so play is unaffected. */
+
+/* ============ LEVEL DATA (M4 Step 4) ============
+   Worlds 1–3 as data, inlined verbatim from src/levels/*.json (a
+   <script src> or fetch() cannot work from both app/index.html and
+   the root web-demo copy, and the harness has no fetch). The loader
+   below builds the world from these; test-arch-inline-sync.js fails
+   if any inline copy drifts from its file. Worlds 4+ are NOT loaded
+   here — World 4 wiring is a separate workstream. */
+/* ==== BEGIN src/levelFormat.js ==== */
+'use strict';
+/**
+ * Penguin Peaks — data-driven level format (Phase C prototype).
+ *
+ * Pure logic, no THREE / DOM / Electron dependency, so it runs unchanged in
+ * Node (tests, tooling, level validation in CI) and in the browser (level
+ * loading in the game). This file is the canonical definition of the level
+ * format; ARCHITECTURE.md §5 is the human-readable spec and must stay in
+ * sync with the constants and checks here.
+ *
+ * A level is a plain JSON object:
+ *
+ *   {
+ *     "formatVersion": 1,
+ *     "id": "world4-level1",          // kebab-case, unique per level
+ *     "world": 4,                     // 1..8
+ *     "name": "Crystal Entry",
+ *     "theme": { "sky": 167370... }, // optional, defaults in normalizeLevel
+ *     "spawn": { "x": 0, "y": 0, "z": 2 },
+ *     "fishRequired": 6,              // <= fish.length, default fish.length
+ *     "par": { "goldTime": 90, "silverTime": 150 },
+ *     "mechanics": ["doubleJump"],    // mechanics this level teaches/uses
+ *     "platforms": [ { "x":0, "z":2, "w":16, "d":15, "top":0,
+ *                      "move": { "axis":"x", "range":3.4, "speed":1.1 } } ],
+ *     "fish":      [ { "x":0, "y":1.0, "z":-9.5 } ],
+ *     "enemies":   [ { "type":"crab", "x":0, "z":-32, "top":1.2,
+ *                      "range":3.2, "axis":"x", "speed":1.5 } ],
+ *     "hazards":   [ { "type":"spikes", "x":1.2, "z":-24, "top":1.1 } ],
+ *     "checkpoints": [ { "x":3.8, "z":-29, "top":1.2 } ],
+ *     "goal":      { "x":0, "z":-120, "top":5.2 },
+ *     "decor":     [ { "type":"pine", "x":6.8, "z":7.6, "top":0, "scale":1.1 } ],
+ *     "secrets":   [ { "id":"w4l1-hidden-ledge", "fishIndex": 7,
+ *                      "hint":"Behind the tall crystal, west of the flag island." } ]
+ *   }
+ *
+ * Coordinate convention (matches app/index.html today): +x east, +z south
+ * (the course runs toward -z), y up, `top` is the platform surface height.
+ * All distances are in world units; the penguin runs at SPEED 7.2 u/s and
+ * jumps with JUMP 10.5 u/s against GRAV 26 u/s^2 (see ARCHITECTURE.md §2).
+ *
+ * Validation policy: structural problems are ERRORS (level must not load);
+ * suspicious-but-loadable content is a WARNING (level loads, CI fails on
+ * warnings until a designer signs them off). Reachability (can the penguin
+ * actually jump between two platforms) is NOT decided here — that belongs
+ * to the deterministic simulation verifier (Phase D), which runs the real
+ * physics. This loader only guarantees the data is well-formed.
+ */
+
+var FORMAT_VERSION = 1;
+var MAX_WORLD = 8;
+var ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+var ENEMY_TYPES = ['crab'];
+var HAZARD_TYPES = ['spikes', 'wind', 'collapsing-ice'];
+var DECOR_TYPES = ['pine', 'mound', 'snowman', 'crystal', 'lantern', 'arch', 'pillar'];
+var MECHANICS = ['walk', 'jump', 'doubleJump', 'dash', 'slide', 'movingPlatform',
+  'wind', 'collapsingIce', 'slippery', 'vertical', 'puzzle'];
+
+function isNum(v) { return typeof v === 'number' && isFinite(v); }
+function isVec3(o) { return !!o && isNum(o.x) && isNum(o.y) && isNum(o.z); }
+
+function defaultTheme() {
+  return {
+    fog: 0xf2824f, skyTop: 0xff9e64, skyBottom: 0x51386e,
+    sunColor: 0xffb066, hemiSky: 0xffd9a0, hemiGround: 0x3a5a8c,
+    music: 'sunset', ambience: 'wind'
+  };
+}
+
+/**
+ * Validate a parsed level object.
+ * Returns { ok, errors: string[], warnings: string[] }.
+ * Never throws on malformed input — every defect is reported as an error.
+ */
+function validateLevel(data) {
+  var errors = [];
+  var warnings = [];
+  function err(msg) { errors.push(msg); }
+  function warn(msg) { warnings.push(msg); }
+
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return { ok: false, errors: ['level must be a JSON object'], warnings: warnings };
+  }
+  if (data.formatVersion !== FORMAT_VERSION) {
+    err('formatVersion must be ' + FORMAT_VERSION + ' (got ' +
+      JSON.stringify(data.formatVersion) + ')');
+  }
+  if (typeof data.id !== 'string' || !ID_RE.test(data.id)) {
+    err('id must be kebab-case (e.g. "world4-level1"), got ' + JSON.stringify(data.id));
+  }
+  if (!isNum(data.world) || Math.floor(data.world) !== data.world ||
+      data.world < 1 || data.world > MAX_WORLD) {
+    err('world must be an integer 1..' + MAX_WORLD + ', got ' + JSON.stringify(data.world));
+  }
+  if (typeof data.name !== 'string' || !data.name.trim()) {
+    err('name must be a non-empty string');
+  }
+  if (!isVec3(data.spawn)) {
+    err('spawn must be {x,y,z} finite numbers');
+  }
+  if (data.fishRequired !== undefined &&
+      (!isNum(data.fishRequired) || Math.floor(data.fishRequired) !== data.fishRequired ||
+       data.fishRequired < 1)) {
+    err('fishRequired must be a positive integer, got ' + JSON.stringify(data.fishRequired));
+  }
+  if (data.par !== undefined) {
+    if (!isNum(data.par.goldTime) || data.par.goldTime <= 0) err('par.goldTime must be > 0');
+    if (!isNum(data.par.silverTime) || data.par.silverTime <= 0) err('par.silverTime must be > 0');
+    if (isNum(data.par.goldTime) && isNum(data.par.silverTime) &&
+        data.par.silverTime <= data.par.goldTime) {
+      err('par.silverTime must be greater than par.goldTime');
+    }
+  }
+  if (data.mechanics !== undefined) {
+    if (!Array.isArray(data.mechanics)) err('mechanics must be an array');
+    else data.mechanics.forEach(function (m) {
+      if (MECHANICS.indexOf(m) < 0) err('unknown mechanic "' + m + '" (see MECHANICS)');
+    });
+  }
+
+  // Platforms: the ground truth every other entity is checked against.
+  if (!Array.isArray(data.platforms) || data.platforms.length === 0) {
+    err('platforms must be a non-empty array');
+  }
+  var platforms = Array.isArray(data.platforms) ? data.platforms : [];
+  platforms.forEach(function (p, i) {
+    var at = 'platforms[' + i + ']';
+    if (!isNum(p.x) || !isNum(p.z) || !isNum(p.top)) err(at + ': x, z, top must be finite numbers');
+    if (!isNum(p.w) || p.w <= 0 || !isNum(p.d) || p.d <= 0) err(at + ': w and d must be > 0');
+    if (p.w > 40 || p.d > 40) warn(at + ': unusually large platform (' + p.w + 'x' + p.d + ')');
+    if (p.move !== undefined) {
+      if (p.move.axis !== 'x' && p.move.axis !== 'z') err(at + '.move.axis must be "x" or "z"');
+      if (!isNum(p.move.range) || p.move.range <= 0 || p.move.range > 12) {
+        err(at + '.move.range must be in (0, 12]');
+      }
+      if (!isNum(p.move.speed) || p.move.speed <= 0 || p.move.speed > 4) {
+        err(at + '.move.speed must be in (0, 4]');
+      }
+    }
+    if (p.slippery !== undefined && typeof p.slippery !== 'boolean') {
+      err(at + '.slippery must be a boolean');
+    }
+  });
+
+  function checkOnPlatform(list, label, yField) {
+    (Array.isArray(list) ? list : []).forEach(function (e, i) {
+      var at = label + '[' + i + ']';
+      if (!isNum(e.x) || !isNum(e.z)) { err(at + ': x, z must be finite numbers'); return; }
+      if (yField && !isNum(e[yField])) { err(at + ': ' + yField + ' must be a finite number'); return; }
+      // Warn (don't fail) when an entity floats far from any platform top:
+      // the level may legitimately place a fish mid-jump arc, but a fish
+      // 10 units above the nearest surface is almost certainly a typo.
+      var nearest = null;
+      platforms.forEach(function (p) {
+        if (Math.abs(e.x - p.x) <= p.w / 2 + 1 && Math.abs(e.z - p.z) <= p.d / 2 + 1) {
+          if (nearest === null || p.top > nearest) nearest = p.top;
+        }
+      });
+      if (nearest === null) {
+        warn(at + ': no platform within 1 unit — check it is reachable');
+      } else if (yField && e[yField] - nearest > 6) {
+        warn(at + ': ' + e[yField] + ' is ' + (e[yField] - nearest).toFixed(1) +
+          ' above the nearest platform top (' + nearest + ') — likely unreachable');
+      }
+    });
+  }
+
+  if (!Array.isArray(data.fish)) err('fish must be an array');
+  else {
+    if (data.fish.length === 0) warn('fish is empty — a level with nothing to collect');
+    checkOnPlatform(data.fish, 'fish', 'y');
+    data.fish.forEach(function (f, i) {
+      if (!isNum(f.y) || f.y < -5) err('fish[' + i + '].y must be a finite number >= -5');
+    });
+  }
+  if (data.fishRequired !== undefined && Array.isArray(data.fish) &&
+      data.fishRequired > data.fish.length) {
+    err('fishRequired (' + data.fishRequired + ') exceeds fish placed (' + data.fish.length + ')');
+  }
+
+  if (data.enemies !== undefined) {
+    if (!Array.isArray(data.enemies)) err('enemies must be an array');
+    else data.enemies.forEach(function (e, i) {
+      var at = 'enemies[' + i + ']';
+      if (ENEMY_TYPES.indexOf(e.type) < 0) err(at + ': unknown enemy type ' + JSON.stringify(e.type));
+      if (!isNum(e.x) || !isNum(e.z) || !isNum(e.top)) err(at + ': x, z, top must be finite numbers');
+      if (!isNum(e.range) || e.range <= 0) err(at + ': range must be > 0');
+      if (e.axis !== 'x' && e.axis !== 'z') err(at + ': axis must be "x" or "z"');
+      if (!isNum(e.speed) || e.speed <= 0 || e.speed > 4) err(at + ': speed must be in (0, 4]');
+    });
+  }
+  if (data.hazards !== undefined) {
+    if (!Array.isArray(data.hazards)) err('hazards must be an array');
+    else data.hazards.forEach(function (h, i) {
+      var at = 'hazards[' + i + ']';
+      if (HAZARD_TYPES.indexOf(h.type) < 0) err(at + ': unknown hazard type ' + JSON.stringify(h.type));
+      if (!isNum(h.x) || !isNum(h.z)) err(at + ': x, z must be finite numbers');
+      if (h.type === 'wind' && (h.direction === undefined || !isNum(h.strength))) {
+        err(at + ': wind hazards need direction (degrees) and strength');
+      }
+    });
+  }
+  if (!Array.isArray(data.checkpoints)) err('checkpoints must be an array');
+  else checkOnPlatform(data.checkpoints, 'checkpoints', 'top');
+  if (!data.goal || !isNum(data.goal.x) || !isNum(data.goal.z) || !isNum(data.goal.top)) {
+    err('goal must be {x,z,top} finite numbers');
+  } else {
+    // The goal must sit on (or just above) a platform, like a checkpoint.
+    var onPlat = platforms.some(function (p) {
+      return Math.abs(data.goal.x - p.x) <= p.w / 2 &&
+        Math.abs(data.goal.z - p.z) <= p.d / 2 &&
+        Math.abs(data.goal.top - p.top) < 0.01;
+    });
+    if (!onPlat) err('goal does not sit on any platform top — the flag would float in the void');
+  }
+  if (data.decor !== undefined) {
+    if (!Array.isArray(data.decor)) err('decor must be an array');
+    else data.decor.forEach(function (d, i) {
+      var at = 'decor[' + i + ']';
+      if (DECOR_TYPES.indexOf(d.type) < 0) err(at + ': unknown decor type ' + JSON.stringify(d.type));
+      if (!isNum(d.x) || !isNum(d.z) || !isNum(d.top)) err(at + ': x, z, top must be finite numbers');
+      if (d.scale !== undefined && (!isNum(d.scale) || d.scale <= 0)) err(at + ': scale must be > 0');
+    });
+  }
+  if (data.secrets !== undefined) {
+    if (!Array.isArray(data.secrets)) err('secrets must be an array');
+    else data.secrets.forEach(function (s, i) {
+      if (typeof s.id !== 'string' || !s.id) err('secrets[' + i + '].id must be a non-empty string');
+      if (s.fishIndex !== undefined &&
+          (!isNum(s.fishIndex) || s.fishIndex < 0 ||
+           (Array.isArray(data.fish) && s.fishIndex >= data.fish.length))) {
+        err('secrets[' + i + '].fishIndex is out of range');
+      }
+    });
+  }
+  return { ok: errors.length === 0, errors: errors, warnings: warnings };
+}
+
+/**
+ * Fill defaults and freeze the shape a level consumer can rely on.
+ * Throws on invalid input (use validateLevel first for user-facing errors).
+ */
+function normalizeLevel(data) {
+  var v = validateLevel(data);
+  if (!v.ok) throw new Error('invalid level "' + (data && data.id) + '": ' + v.errors.join('; '));
+  var level = JSON.parse(JSON.stringify(data)); // deep copy: caller's object is never mutated
+  level.theme = Object.assign(defaultTheme(), level.theme || {});
+  level.fishRequired = level.fishRequired !== undefined ? level.fishRequired : level.fish.length;
+  level.par = level.par || { goldTime: 120, silverTime: 180 };
+  level.mechanics = level.mechanics || [];
+  level.enemies = level.enemies || [];
+  level.hazards = level.hazards || [];
+  level.decor = level.decor || [];
+  level.secrets = level.secrets || [];
+  level.warnings = v.warnings;
+  return level;
+}
+
+/**
+ * Parse level JSON text (or accept an already-parsed object).
+ * Returns { ok, level|null, errors: string[], warnings: string[] }.
+ */
+function parseLevel(input) {
+  var data = input;
+  if (typeof input === 'string') {
+    try { data = JSON.parse(input); }
+    catch (e) { return { ok: false, level: null, errors: ['invalid JSON: ' + e.message], warnings: [] }; }
+  }
+  var v = validateLevel(data);
+  if (!v.ok) return { ok: false, level: null, errors: v.errors, warnings: v.warnings };
+  return { ok: true, level: normalizeLevel(data), errors: [], warnings: v.warnings };
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    FORMAT_VERSION: FORMAT_VERSION, MAX_WORLD: MAX_WORLD,
+    ENEMY_TYPES: ENEMY_TYPES, HAZARD_TYPES: HAZARD_TYPES,
+    DECOR_TYPES: DECOR_TYPES, MECHANICS: MECHANICS,
+    validateLevel: validateLevel, normalizeLevel: normalizeLevel,
+    parseLevel: parseLevel, defaultTheme: defaultTheme
+  };
+}
+/* ==== END src/levelFormat.js ==== */
+/* ==== BEGIN src/levelLoader.js ==== */
+'use strict';
+/**
+ * Penguin Peaks — level loader (Phase C, M4 Step 4; extended WS-W4).
+ *
+ * Builds a level from parsed level data by calling the game's existing
+ * builder functions (addPlatform, makeFish, makeCrab, addSpikes, the
+ * decor builders, makeCheckpoint). Pure mapping, no THREE / DOM / I/O:
+ * the caller supplies the builders, so the same code runs in Node tests
+ * (recording stubs) and in the game (the real builders).
+ *
+ * Contract: `level` must already be normalized (normalizeLevel /
+ * parseLevel from src/levelFormat.js) — the loader trusts the normalized
+ * shape but still fails loudly (throws) on structurally invalid input
+ * rather than building half a level. The game normalizes the embedded
+ * level data and then calls buildLevel once per world.
+ *
+ * The GOAL is validated and returned in the summary but NOT materialized
+ * here: the goal flag is a game-level singleton (one flag, one
+ * flagPos), built by the game from the final level's goal. Worlds 1-2
+ * goals are their end checkpoints, not separate flags — routing them
+ * through a goal builder would build three flags.
+ *
+ * The caller owns the shared arrays: each builder is expected to push
+ * into the game's platforms / fishes / enemies / hazards arrays (as the
+ * existing builders do) and return the created object; buildLevel
+ * collects the return values into the summary so tests can diff them.
+ * Call order follows the game's original construction sequence:
+ * platforms, decor, hazards, fish, checkpoints, enemies.
+ *
+ * WS-W4 additions (World 4, Crystal Caverns):
+ *  - decor types crystal / arch / lantern (addCrystal / addArch /
+ *    addLantern builders); the Heart (a crystal with scale >= 2.0) is
+ *    distinguished by the game builder, not the loader;
+ *  - hazard type collapsing-ice: the loader resolves the host platform
+ *    (the platform under the hazard's x/z at its top) and calls
+ *    markCollapsing(platform) — the hazard itself is not a separate
+ *    solid and never enters the game's damage-hazard array; the summary
+ *    records a {type:'collapsing-ice', ..., platform} descriptor;
+ *  - world-4 spikes and crabs are built with a {crystal:true} option so
+ *    the game renders the crystal visual (same trigger / patrol);
+ *  - every built entity is tagged with levelId (and fish with their
+ *    fishIndex) so the game can count per-level fish, chain goals and
+ *    tell worlds apart without z-thresholds.
+ */
+function buildLevel(level, builders) {
+  if (!level || typeof level !== 'object' || Array.isArray(level)) {
+    throw new Error('buildLevel: level must be a level object');
+  }
+  var id = level.id || '(unnamed)';
+  if (!Array.isArray(level.platforms) || level.platforms.length === 0) {
+    throw new Error('buildLevel: level "' + id + '" has no platforms');
+  }
+  if (!Array.isArray(level.fish)) {
+    throw new Error('buildLevel: level "' + id + '" has no fish array');
+  }
+  if (!Array.isArray(level.checkpoints)) {
+    throw new Error('buildLevel: level "' + id + '" has no checkpoints array');
+  }
+  if (!level.goal || typeof level.goal.x !== 'number' ||
+      typeof level.goal.z !== 'number' || typeof level.goal.top !== 'number') {
+    throw new Error('buildLevel: level "' + id + '" has no valid goal');
+  }
+  var need = ['addPlatform', 'makeFish', 'makeCrab', 'addSpikes',
+    'addPine', 'addMound', 'addSnowman', 'addCrystal', 'addArch', 'addLantern',
+    'makeCheckpoint', 'markCollapsing'];
+  need.forEach(function (name) {
+    if (!builders || typeof builders[name] !== 'function') {
+      throw new Error('buildLevel: missing builder "' + name + '"');
+    }
+  });
+
+  var out = {
+    level: level, platforms: [], fishes: [], enemies: [],
+    hazards: [], checkpoints: [], decor: [],
+    goal: level.goal, spawn: level.spawn
+  };
+
+  level.platforms.forEach(function (p) {
+    var opts = {};
+    if (p.move) opts = { moveAxis: p.move.axis, moveRange: p.move.range, moveSpeed: p.move.speed };
+    // Worlds 1-3 have no slippery platforms; the flag is passed through
+    // so a future slippery level is not silently flattened (the game
+    // has no slippery physics yet — that is World 4 work).
+    if (p.slippery) opts.slippery = true;
+    var plat = builders.addPlatform(p.x, p.z, p.w, p.d, p.top, opts);
+    plat.levelId = level.id;
+    out.platforms.push(plat);
+  });
+  (level.decor || []).forEach(function (d) {
+    var built;
+    if (d.type === 'pine') built = builders.addPine(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'mound') built = builders.addMound(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'snowman') built = builders.addSnowman(d.x, d.top, d.z);
+    else if (d.type === 'crystal') built = builders.addCrystal(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'arch') built = builders.addArch(d.x, d.top, d.z, d.scale);
+    else if (d.type === 'lantern') built = builders.addLantern(d.x, d.top, d.z, d.scale);
+    else throw new Error('buildLevel: unknown decor type "' + d.type + '" in level "' + id + '"');
+    built.levelId = level.id;
+    out.decor.push(built);
+  });
+  (level.hazards || []).forEach(function (hz) {
+    if (hz.type === 'spikes') {
+      // World 4 crystal spikes: same trigger, crystal visual.
+      var spike = builders.addSpikes(hz.x, hz.z, hz.top,
+        level.world === 4 ? { crystal: true } : undefined);
+      if (spike) { spike.levelId = level.id; out.hazards.push(spike); }
+      else out.hazards.push({ x: hz.x, z: hz.z, top: hz.top, levelId: level.id });
+    } else if (hz.type === 'collapsing-ice') {
+      var host = null;
+      out.platforms.forEach(function (p) {
+        if (Math.abs(p.x - hz.x) < 0.001 && Math.abs(p.z - hz.z) < 0.001 &&
+            Math.abs(p.top - hz.top) < 0.001) host = p;
+      });
+      if (!host) {
+        throw new Error('buildLevel: collapsing-ice at (' + hz.x + ',' + hz.z +
+          ') sits on no platform in level "' + id + '"');
+      }
+      builders.markCollapsing(host);
+      out.hazards.push({ type: 'collapsing-ice', x: hz.x, z: hz.z, top: hz.top,
+        levelId: level.id, platform: host });
+    } else {
+      throw new Error('buildLevel: unsupported hazard type "' + hz.type + '" in level "' + id + '"');
+    }
+  });
+  level.fish.forEach(function (f, i) {
+    var fish = builders.makeFish(f.x, f.y, f.z);
+    fish.levelId = level.id;
+    fish.fishIndex = i;
+    out.fishes.push(fish);
+  });
+  level.checkpoints.forEach(function (c) {
+    var cp = builders.makeCheckpoint(c.x, c.z, c.top);
+    cp.levelId = level.id;
+    out.checkpoints.push(cp);
+  });
+  (level.enemies || []).forEach(function (e) {
+    if (e.type !== 'crab') {
+      throw new Error('buildLevel: unknown enemy type "' + e.type + '" in level "' + id + '"');
+    }
+    // World 4 crystal-crabs: same patrol, crystal-shell visual.
+    var crab = builders.makeCrab(e.x, e.z, e.top, e.range, e.axis, e.speed,
+      level.world === 4 ? { crystal: true } : undefined);
+    crab.levelId = level.id;
+    out.enemies.push(crab);
+  });
+  return out;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { buildLevel: buildLevel };
+}
+/* ==== END src/levelLoader.js ==== */
+/* ==== BEGIN src/levels/world1-level1-sunset-shallows.json ==== */
+var LEVEL_WORLD1 = {"checkpoints":[{"top":1.2,"x":3.8,"z":-29}],"decor":[{"top":0,"type":"snowman","x":-6.2,"z":6.2},{"scale":1.1,"top":0,"type":"pine","x":6.8,"z":7.6},{"scale":0.9,"top":0,"type":"pine","x":-7,"z":-3.5},{"scale":0.9,"top":0,"type":"mound","x":5.5,"z":-4},{"scale":1.0,"top":1.2,"type":"pine","x":-4.5,"z":-35.3},{"scale":0.85,"top":1.2,"type":"pine","x":4.5,"z":-35.3},{"scale":0.7,"top":1.2,"type":"mound","x":-4.6,"z":-28.6}],"enemies":[{"axis":"z","range":1.2,"speed":1.5,"top":1.2,"type":"crab","x":-4.5,"z":-32}],"fish":[{"x":0,"y":1.0,"z":-9.5},{"x":-3.5,"y":1.6,"z":-17},{"x":3.5,"y":2.1,"z":-24},{"x":-2,"y":2.2,"z":-31},{"x":2.5,"y":2.2,"z":-34},{"x":-5,"y":1.0,"z":4},{"x":5,"y":1.0,"z":0},{"x":0,"y":1.0,"z":-4}],"fishRequired":8,"formatVersion":1,"goal":{"top":1.2,"x":3.8,"z":-29},"hazards":[{"top":1.1,"type":"spikes","x":1.2,"z":-24}],"id":"world1-level1","mechanics":["walk","jump"],"name":"Sunset Shallows","notes":"M4 Step 1 transcription (1:1 from app/index.html addPlatform/fishSpots/makeCrab/addSpikes/addPine/addMound/addSnowman calls, game call order preserved). World 1 ends at Checkpoint 1, so the goal IS Checkpoint 1 (same coordinates in both fields). Spawn is the adventure start (0,0,2). Theme omitted: the format defaults ARE the Sunset Shallows theme. The six decorative mini-islet cylinders in the source are pure scenery with no format-v1 decor type, so they are not transcribed (noted, not lost — see the Step 4 loader).","platforms":[{"d":15,"top":0,"w":16,"x":0,"z":2},{"d":5,"top":0,"w":6,"x":0,"z":-9.5},{"d":5,"top":0.6,"w":5,"x":-3.5,"z":-17},{"d":5,"top":1.1,"w":5,"x":3.5,"z":-24},{"d":9,"top":1.2,"w":11,"x":0,"z":-32}],"spawn":{"x":0,"y":0,"z":2},"world":1};
+/* ==== END src/levels/world1-level1-sunset-shallows.json ==== */
+/* ==== BEGIN src/levels/world2-level1-crab-crossing.json ==== */
+var LEVEL_WORLD2 = {"checkpoints":[{"top":3.1,"x":3.8,"z":-72}],"decor":[{"scale":1.0,"top":3.1,"type":"pine","x":4.5,"z":-78.2},{"scale":0.8,"top":3.1,"type":"mound","x":-4.6,"z":-71.8},{"scale":0.5,"top":5.4,"type":"mound","x":1.9,"z":-56.6}],"enemies":[{"axis":"z","range":1.4,"speed":1.2,"top":2.6,"type":"crab","x":-4,"z":-60},{"axis":"z","range":1.2,"speed":1.8,"top":3.1,"type":"crab","x":-4.5,"z":-75}],"fish":[{"x":0,"y":2.7,"z":-42},{"x":0,"y":3.2,"z":-51},{"x":-4,"y":3.6,"z":-60},{"x":4,"y":4.0,"z":-67},{"x":-2.5,"y":4.1,"z":-74},{"x":3,"y":4.1,"z":-77},{"x":0,"y":6.4,"z":-55},{"x":-2,"y":3.6,"z":-62}],"fishRequired":8,"formatVersion":1,"goal":{"top":3.1,"x":3.8,"z":-72},"hazards":[{"top":2.6,"type":"spikes","x":-1.8,"z":-60}],"id":"world2-level1","mechanics":["walk","jump","doubleJump","movingPlatform"],"name":"Crab Crossing","notes":"M4 Step 1 transcription (1:1 from app/index.html, game call order preserved). The two high-route ledges (tops 5.0/5.4) and the fish at (0,6.4,-55) are the double-jump route taught at Checkpoint 1 — a single jump cannot reach them. World 2 ends at Checkpoint 2, so the goal IS Checkpoint 2 (same coordinates in both fields). Spawn (0,1.2,-32) is the Checkpoint 1 island, matching startGameAtWorld(2).","platforms":[{"d":5,"top":1.7,"w":6,"x":0,"z":-42},{"d":5,"move":{"axis":"x","range":3.4,"speed":1.1},"top":2.2,"w":5,"x":0,"z":-51},{"d":5,"top":2.6,"w":5,"x":-4,"z":-60},{"d":5,"top":3.0,"w":5,"x":4,"z":-67},{"d":9,"top":3.1,"w":11,"x":0,"z":-75},{"d":4,"top":5.0,"w":5,"x":0,"z":-47},{"d":4,"top":5.4,"w":5,"x":0,"z":-55}],"spawn":{"x":0,"y":1.2,"z":-32},"world":2};
+/* ==== END src/levels/world2-level1-crab-crossing.json ==== */
+/* ==== BEGIN src/levels/world3-level1-flag-peak.json ==== */
+var LEVEL_WORLD3 = {"checkpoints":[],"decor":[{"scale":0.85,"top":3.6,"type":"pine","x":-13.2,"z":-87.6},{"scale":1.15,"top":5.2,"type":"pine","x":-5.2,"z":-121.5},{"scale":0.95,"top":5.2,"type":"pine","x":5.4,"z":-113},{"top":5.2,"type":"snowman","x":4.9,"z":-121},{"scale":0.8,"top":5.2,"type":"mound","x":-5.4,"z":-112.8}],"enemies":[{"axis":"x","range":4.0,"speed":2.0,"top":5.2,"type":"crab","x":0,"z":-117}],"fish":[{"x":0,"y":4.6,"z":-85},{"x":0,"y":5.1,"z":-93},{"x":-3.5,"y":5.6,"z":-101},{"x":3,"y":6.1,"z":-108},{"x":-3,"y":6.2,"z":-115},{"x":3.5,"y":6.2,"z":-119},{"x":-12,"y":4.6,"z":-85},{"x":-2,"y":6.2,"z":-113}],"fishRequired":8,"formatVersion":1,"goal":{"top":5.2,"x":0,"z":-117},"hazards":[{"top":4.6,"type":"spikes","x":1.8,"z":-101},{"top":5.2,"type":"spikes","x":-3,"z":-117}],"id":"world3-level1","mechanics":["walk","jump","doubleJump","dash","movingPlatform"],"name":"Flag Peak","notes":"M4 Step 1 transcription (1:1 from app/index.html, game call order preserved). The dash spur (-12,-85) and its fish are the World 3 dash route — a plain jump cannot cross the 7.5-wide gap. Goal is the flag position flagPos (0,5.2,-117); the flag POLE stands at z=-120 on the same island. No checkpoints in World 3 (the flag is the end). Spawn (0,3.1,-75) is the Checkpoint 2 island, matching startGameAtWorld(3).","platforms":[{"d":5,"top":3.6,"w":5,"x":0,"z":-85},{"d":5,"move":{"axis":"x","range":3.8,"speed":1.35},"top":4.1,"w":5,"x":0,"z":-93},{"d":5,"top":4.6,"w":5,"x":-3.5,"z":-101},{"d":5,"top":5.1,"w":5,"x":3,"z":-108},{"d":11,"top":5.2,"w":13,"x":0,"z":-117},{"d":5,"top":3.6,"w":4,"x":-12,"z":-85}],"spawn":{"x":0,"y":3.1,"z":-75},"world":3};
+/* ==== END src/levels/world3-level1-flag-peak.json ==== */
+/* ==== BEGIN src/levels/world4-level1-crystal-entry.json ==== */
+var LEVEL_WORLD4_1 = {"checkpoints":[{"top":6.4,"x":1.2,"z":-144.2},{"top":7.0,"x":3.8,"z":-158}],"decor":[{"scale":1.2,"top":5.2,"type":"crystal","x":4,"z":-120},{"scale":1.0,"top":5.6,"type":"arch","x":-1,"z":-127},{"scale":0.9,"top":6.0,"type":"lantern","x":-4,"z":-140},{"scale":1.0,"top":7.0,"type":"pine","x":4.5,"z":-164},{"scale":0.8,"top":7.0,"type":"mound","x":-4.5,"z":-159.5}],"enemies":[{"axis":"x","range":1.2,"speed":1.5,"top":6.0,"type":"crab","x":-4,"z":-138}],"fish":[{"x":0,"y":6.2,"z":-120},{"x":0,"y":6.6,"z":-130},{"x":-4,"y":7.0,"z":-138},{"x":3,"y":7.4,"z":-146},{"x":-2,"y":8.0,"z":-160},{"x":-5,"y":7.6,"z":-150},{"x":3,"y":8.0,"z":-165},{"x":-12,"y":9.5,"z":-163}],"fishRequired":7,"formatVersion":1,"goal":{"top":7.0,"x":0,"z":-163},"hazards":[{"top":6.4,"type":"spikes","x":4.5,"z":-146},{"top":6.8,"type":"collapsing-ice","x":0,"z":-154}],"id":"world4-level1","mechanics":["walk","jump","doubleJump","slide","slippery","collapsingIce"],"name":"Crystal Entry","notes":"WS-F handcrafted World 4 Level 1 (replaces the WS-C format fixture geometry; same id/name). Entry pad is the southern tip of the World 3 flag island. Slippery is taught on wide safe platforms (indices 1-2) before any hazard. The collapsing platform (index 5) is 3 deep so a full-speed crossing (~0.42s, ~0.52s from standstill) fits the fixed 0.8s crack time with margin; a rest ledge (index 4) gives an alternative route past it, so the bridge is a teach, not a gate. Secret ledge (index 7): gap 4.5 + rise 1.5 defeats a single jump (max 4.12) \u2014 dash or double jump required. The goal trigger radius in the current engine is 3.2; the dash path around the goal's north side stays >5 clear of it. Crystal spikes are schema spikes rendered as crystal under the World 4 theme (M4: no new enemy/hazard type).","par":{"goldTime":20,"silverTime":21},"platforms":[{"d":7,"top":5.2,"w":9,"x":0,"z":-122},{"d":5,"slippery":true,"top":5.6,"w":6,"x":0,"z":-130},{"d":5,"slippery":true,"top":6.0,"w":5,"x":-4,"z":-138},{"d":5,"top":6.4,"w":5,"x":3,"z":-146},{"d":4,"top":6.6,"w":4,"x":-5,"z":-150},{"d":3,"top":6.8,"w":6,"x":0,"z":-154},{"d":9,"top":7.0,"w":11,"x":0,"z":-161},{"d":4,"top":8.5,"w":4,"x":-12,"z":-163}],"secrets":[{"fishIndex":7,"hint":"The last fish hangs past the flag island's edge \u2014 dash off the west side onto the hidden crystal ledge.","id":"w4l1-hidden-ledge"}],"spawn":{"x":0,"y":5.2,"z":-120},"theme":{"ambience":"cave-drip","fog":1657138,"hemiGround":2301824,"hemiSky":13356032,"music":"crystal-caverns","skyBottom":3035734,"skyTop":1052685,"sunColor":16762445},"world":4};
+/* ==== END src/levels/world4-level1-crystal-entry.json ==== */
+/* ==== BEGIN src/levels/world4-level2-shard-descent.json ==== */
+var LEVEL_WORLD4_2 = {"checkpoints":[{"top":6.2,"x":1.5,"z":-168},{"top":0.5,"x":3.8,"z":-208}],"decor":[{"scale":1.5,"top":7,"type":"crystal","x":8,"z":-168},{"scale":1,"top":5.2,"type":"lantern","x":-4,"z":-179},{"scale":1,"top":0.8,"type":"crystal","x":-6,"z":-201},{"scale":1,"top":0.5,"type":"pine","x":5,"z":-214},{"scale":0.8,"top":0.5,"type":"mound","x":-4.5,"z":-208.5}],"enemies":[{"axis":"x","range":1.2,"speed":1.5,"top":5.2,"type":"crab","x":-5,"z":-177},{"axis":"x","range":1.5,"speed":1.5,"top":0.8,"type":"crab","x":-2,"z":-203}],"fish":[{"x":0,"y":7.2,"z":-170},{"x":-5,"y":6.2,"z":-177},{"x":-2,"y":1.8,"z":-203},{"x":2,"y":1.5,"z":-209},{"x":6,"y":4.4,"z":-198},{"x":-3,"y":1.5,"z":-209},{"x":4,"y":6.6,"z":-176},{"x":-8,"y":3.5,"z":-201}],"fishRequired":7,"formatVersion":1,"goal":{"top":0.5,"x":0,"z":-213},"hazards":[{"top":0.8,"type":"spikes","x":0.5,"z":-204},{"top":4.2,"type":"collapsing-ice","x":3,"z":-183},{"top":3.8,"type":"collapsing-ice","x":3,"z":-189}],"id":"world4-level2","mechanics":["walk","jump","doubleJump","slide","slippery","collapsingIce","vertical"],"name":"The Shard Descent","notes":"Vertical descent: tops fall 7.0 to 0.5. TWO collapsing bridges gate the lower half: the descent bridge (platform index 4) and the second bridge (index 9) \u2014 the validator proves the goal is unreachable without them under the live double+dash model (no alternative edge exists). The mid checkpoint sits on the first descent ledge (index 1), immediately before the first bridge, so a fall costs seconds not progress. Camera must track the drop (M4). Secret ledge (index 5): reached by a single jump west from the bottom ledge (index 7, rise 1.7, gap 1.5); it sits 20.0 from the slippery ledge above, far past live double+dash range (16.12 at drop 2.7), so the bridges really are the only way down \u2014 the validator proves the gate. A side ledge (index 3) offers a second way down to the first bridge, so the upper half is not a single-file corridor. Fish #3 sits 4.47 from the goal centre, outside the 3.4 goal radius, so it cannot auto-complete on pickup.","par":{"goldTime":19,"silverTime":22},"platforms":[{"d":9,"top":7,"w":11,"x":0,"z":-161},{"d":5,"top":6.2,"w":5,"x":0,"z":-170},{"d":4,"slippery":true,"top":5.2,"w":5,"x":-5,"z":-177},{"d":3,"top":5.6,"w":4,"x":4,"z":-176},{"d":4,"top":4.2,"w":4,"x":3,"z":-183},{"d":4,"top":2.5,"w":4,"x":-8,"z":-201},{"d":4,"top":3.4,"w":4,"x":6,"z":-198},{"d":5,"top":0.8,"w":5,"x":-2,"z":-203},{"d":9,"top":0.5,"w":11,"x":0,"z":-211},{"d":4,"top":3.8,"w":4,"x":3,"z":-189}],"secrets":[{"fishIndex":7,"hint":"A fish hides on a ledge west of the lowest descent ledge \u2014 jump from the bottom ledge and look below.","id":"w4l2-under-bridge"}],"spawn":{"x":0,"y":7,"z":-159},"theme":{"ambience":"cave-drip","fog":1657138,"hemiGround":2301824,"hemiSky":13356032,"music":"crystal-caverns","skyBottom":3035734,"skyTop":1052685,"sunColor":16762445},"world":4};
+/* ==== END src/levels/world4-level2-shard-descent.json ==== */
+/* ==== BEGIN src/levels/world4-level3-heart-of-the-crystal.json ==== */
+var LEVEL_WORLD4_3 = {"checkpoints":[{"top":4.2,"x":1.5,"z":-246.5},{"top":10.2,"x":3.8,"z":-269}],"decor":[{"scale":2,"top":10.2,"type":"crystal","x":-3,"z":-272},{"scale":1.5,"top":1.9,"type":"arch","x":-1,"z":-229},{"scale":1,"top":1.2,"type":"crystal","x":6,"z":-221},{"scale":1,"top":5.2,"type":"lantern","x":-5,"z":-253},{"scale":1,"top":10.2,"type":"pine","x":5,"z":-274}],"enemies":[{"axis":"x","range":1.2,"speed":1.5,"top":5.2,"type":"crab","x":-4,"z":-255},{"axis":"x","range":1.6,"speed":1.8,"top":3.4,"type":"crab","x":-2,"z":-240}],"fish":[{"x":0,"y":2.2,"z":-219},{"x":-2,"y":4.4,"z":-238.2},{"x":0,"y":5.2,"z":-248},{"x":-4,"y":6.2,"z":-255},{"x":-2,"y":11.2,"z":-268},{"x":-4,"y":11.2,"z":-271},{"x":3,"y":7.2,"z":-232},{"x":8,"y":7,"z":-235},{"x":9,"y":10.8,"z":-273}],"fishRequired":7,"formatVersion":1,"goal":{"top":10.2,"x":0,"z":-275},"hazards":[{"top":1.2,"type":"spikes","x":1.5,"z":-219},{"top":1.9,"type":"collapsing-ice","x":-5,"z":-226},{"top":6.2,"type":"collapsing-ice","x":3,"z":-262},{"top":3.4,"type":"spikes","x":-4.2,"z":-240},{"top":3.4,"type":"spikes","x":0.5,"z":-241}],"id":"world4-level3","mechanics":["walk","jump","doubleJump","slide","movingPlatform","slippery","collapsingIce","vertical"],"name":"Heart of the Crystal","notes":"World 4 finale: slippery + collapsing + moving platforms combined. The moving-platform fish (index 6) sits at the platform's base centre (x 3, z -232), so it stays over the platform at every patrol phase (range 2.0 <= d/2) \u2014 the loader must either parent it to the platform or the player collects it during the pass; either way it is always collectible. Both collapsing platforms are gates here (mastery level): no alternative route past either \u2014 the moving platform is raised to top 6.2, a rise of 5.0 from the slippery ledge, above the effective double-jump ceiling (4.59 = 3.99 apex + 0.6 landing tolerance), so it can only be boarded from platform index 2; the Heart island is raised to top 10.2, a rise of 5.0 from the slippery ledge, so the second collapse must be crossed \u2014 the validator proves both gates under the live double+dash model; the mid checkpoint on platform index 6 sits after the first collapse so a fall at the second costs only the climb from there. The Heart (decor crystal, scale 2.0, on the goal island) is the world landmark. Crystal hazards are schema spikes rendered as crystal under the World 4 theme (M4: no new enemy/hazard type). Gold par 28 is the best of 5 prover runs, silver 31 the slowest (M4).","par":{"goldTime":28,"silverTime":31},"platforms":[{"d":9,"top":0.5,"w":11,"x":0,"z":-211},{"d":5,"slippery":true,"top":1.2,"w":5,"x":0,"z":-219},{"d":4,"top":1.9,"w":5,"x":-5,"z":-226},{"d":4,"move":{"axis":"z","range":2,"speed":1.2},"top":6.2,"w":4,"x":3,"z":-232},{"d":5,"top":3.4,"w":6,"x":-2,"z":-240},{"d":4,"top":6,"w":4,"x":8,"z":-235},{"d":5,"top":4.2,"w":6,"x":0,"z":-248},{"d":5,"slippery":true,"top":5.2,"w":5,"x":-4,"z":-255},{"d":4,"top":6.2,"w":4,"x":3,"z":-262},{"d":10,"top":10.2,"w":12,"x":0,"z":-272},{"d":4,"top":9.8,"w":4,"x":9,"z":-273}],"secrets":[{"fishIndex":7,"hint":"A high crystal ledge east of the moving platform \u2014 double-jump from the platform at its closest pass, or from the gauntlet island.","id":"w4l3-high-ledge"},{"fishIndex":8,"hint":"Behind the Crystal Heart, a ledge climbs higher still \u2014 double-jump from the Heart island's east edge.","id":"w4l3-heart-ledge"}],"spawn":{"x":0,"y":0.5,"z":-209},"theme":{"ambience":"cave-drip","fog":1657138,"hemiGround":2301824,"hemiSky":13356032,"music":"crystal-caverns","skyBottom":3035734,"skyTop":1052685,"sunColor":16762445},"world":4};
+/* ==== END src/levels/world4-level3-heart-of-the-crystal.json ==== */
+var LEVELS=[LEVEL_WORLD1,LEVEL_WORLD2,LEVEL_WORLD3];
+/* WS-W4: World 4 (Crystal Caverns) levels, inlined verbatim from
+   src/levels/world4-level*.json (same single-file rationale as Worlds
+   1-3 above). The adventure goal flag stays at LEVELS[2].goal — World
+   4 is a world-select challenge (startGameAtWorld(4)) that chains its
+   three level goals; the adventure victory is unchanged. */
+var LEVELS_W4=[LEVEL_WORLD4_1,LEVEL_WORLD4_2,LEVEL_WORLD4_3];
 
 /* ============ CHECKPOINTS & FLAG ============ */
 function makeFlagPole(x,top,z,flagColor,scale){
@@ -580,18 +1150,34 @@ function makeFlagPole(x,top,z,flagColor,scale){
   g.position.set(x,top,z); scene.add(g);
   return {group:g,flag:flag};
 }
-var checkpoints=[
-  {x:3.8,z:-29,top:1.2,pos:new THREE.Vector3(0,1.2,-32),active:false,visual:makeFlagPole(3.8,1.2,-29,0x888899,0.85),id:1},
-  {x:3.8,z:-72,top:3.1,pos:new THREE.Vector3(0,3.1,-75),active:false,visual:makeFlagPole(3.8,3.1,-72,0x888899,0.85),id:2}
-];
-var goalFlag=makeFlagPole(0,5.2,-120,0xffffff,1.5);
+var checkpoints=[];
+/* M4 Step 4: build one checkpoint from level data. The flag stands at
+   (x,z); the respawn point is the CENTRE of the platform the flag
+   stands on (the flag is offset to the platform's edge). The loader
+   runs after the platforms are built, so the lookup always succeeds.
+   The id is the global sequence (1, 2, ...) — startGameAtWorld and
+   the checkpoint teach/unlock logic read c.id. */
+function makeCheckpoint(x,z,top){
+  var plat=null;
+  platforms.forEach(function(p){
+    if(Math.abs(x-p.x)<=p.w/2&&Math.abs(z-p.z)<=p.d/2&&Math.abs(top-p.top)<0.01)plat=p;
+  });
+  var c={x:x,z:z,top:top,pos:new THREE.Vector3(plat?plat.x:x,top,plat?plat.z:z),active:false,visual:makeFlagPole(x,top,z,0x888899,0.85),id:checkpoints.length+1};
+  c.beam=makeBeam(x,top,z,0x9fb7c9,0.13);
+  checkpoints.push(c); return c;
+}
+/* M4 Step 4: the single goal flag comes from the final level's goal
+   (Worlds 1–2 goals are their end checkpoints, not separate flags).
+   The pole stands 3 units behind the trigger point, as before. */
+var goalData=LEVELS[2].goal;
+var goalFlag=makeFlagPole(goalData.x,goalData.top,goalData.z-3,0xffffff,1.5);
 /* checkered pattern on goal flag via canvas */
 (function(){
   var c=document.createElement('canvas'); c.width=64; c.height=40; var g=c.getContext('2d');
   for(var y=0;y<5;y++)for(var x=0;x<8;x++){ g.fillStyle=(x+y)%2?'#111':'#fff'; g.fillRect(x*8,y*8,8,8); }
   goalFlag.flag.material.map=new THREE.CanvasTexture(c); goalFlag.flag.material.color.set(0xffffff); goalFlag.flag.material.needsUpdate=true;
 })();
-var flagPos=new THREE.Vector3(0,5.2,-117);
+var flagPos=new THREE.Vector3(goalData.x,goalData.top,goalData.z);
 
 /* Light beams so checkpoints and the goal read from far down the course */
 var beamGeo=new THREE.CylinderGeometry(0.32,0.5,15,10,1,true);
@@ -599,17 +1185,26 @@ function makeBeam(x,top,z,hex,opacity){
   var b=new THREE.Mesh(beamGeo,new THREE.MeshBasicMaterial({color:hex,transparent:true,opacity:opacity,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
   b.position.set(x,top+7.5,z); scene.add(b); return b;
 }
-checkpoints.forEach(function(c){ c.beam=makeBeam(c.x,c.top,c.z,0x9fb7c9,0.13); });
-var goalBeam=makeBeam(0,5.2,-120,0xffd166,0.22);
+var goalBeam=makeBeam(goalData.x,goalData.top,goalData.z-3,0xffd166,0.22);
 
 /* ============ ENEMIES (grumpy crabs) ============ */
 var enemies=[];
-function makeCrab(cx,cz,top,range,axis,speed){
+function makeCrab(cx,cz,top,range,axis,speed,opts){
+  opts=opts||{};
   var g=new THREE.Group();
-  var mat=new THREE.MeshStandardMaterial({color:0xe64533,roughness:0.5});
+  /* W4 crystal-crab (WORLD4_MECHANICS §4): identical patrol behaviour,
+     crystal-shell visual (cyan-tinted body, small crystal shards on the
+     shell) when opts.crystal is set. */
+  var mat=opts.crystal?crystalCrabMat:new THREE.MeshStandardMaterial({color:0xe64533,roughness:0.5});
   var dark=new THREE.MeshStandardMaterial({color:0x8c1f14,roughness:0.6});
   var body=new THREE.Mesh(new THREE.SphereGeometry(0.55,14,10),mat);
   body.scale.set(1.25,0.62,1); body.position.y=0.42; body.castShadow=true; g.add(body);
+  if(opts.crystal){
+    [-0.25,0.25].forEach(function(ox){
+      var shard=new THREE.Mesh(new THREE.OctahedronGeometry(0.16,0),crystalMat);
+      shard.scale.y=1.8; shard.position.set(ox,0.85,0); g.add(shard);
+    });
+  }
   [-0.75,0.75].forEach(function(sx){
     var claw=new THREE.Mesh(new THREE.SphereGeometry(0.26,10,8),dark);
     claw.position.set(sx,0.4,0.42); claw.scale.set(1,0.8,1.2); g.add(claw);
@@ -628,15 +1223,31 @@ function makeCrab(cx,cz,top,range,axis,speed){
   var e={mesh:g,cx:cx,cz:cz,top:top,range:range,axis:axis,speed:speed,t:Math.random()*6,legPhase:0};
   enemies.push(e); return e;
 }
-/* PP-29: the checkpoint crabs patrol the WEST edge of their safe
-   islands (north-south), not through the checkpoint spawn — the teach
-   copy promises a safe island to practise on, and a respawning player
-   must not be hit before they can move. The spawn, the flag approach
-   and the east edge stay clear; the west side keeps its hazard. */
-makeCrab(-4.5,-32,1.2,1.2,'z',1.5);
-makeCrab(-4,-60,2.6,1.4,'z',1.2);
-makeCrab(-4.5,-75,3.1,1.2,'z',1.8);
-makeCrab(0,-117,5.2,4.0,'x',2.0);
+/* ============ BUILD WORLDS 1–3 FROM LEVEL DATA (M4 Step 4) ============
+   One buildLevel call per world, in world order, through the existing
+   builders. The goal is NOT built here: it is the single goal flag,
+   built above from LEVELS[2].goal. (PP-29: the checkpoint crabs patrol
+   the WEST edge of their safe islands, not through the checkpoint
+   spawn — the teach copy promises a safe island to practise on, and a
+   respawning player must not be hit before they can move. The spawn,
+   the flag approach and the east edge stay clear; the west side keeps
+   its hazard. Those positions live in the level JSON now.)
+   BUILT_LEVELS is kept for the loader tests (live diff, via __game). */
+var LEVEL_BUILDERS={
+  addPlatform:addPlatform,makeFish:makeFish,makeCrab:makeCrab,
+  addSpikes:addSpikes,addPine:addPine,addMound:addMound,
+  addSnowman:addSnowman,addCrystal:addCrystal,addArch:addArch,
+  addLantern:addLantern,makeCheckpoint:makeCheckpoint,
+  markCollapsing:markCollapsing};
+var BUILT_LEVELS=LEVELS.map(function(lv){
+  return buildLevel(normalizeLevel(lv),LEVEL_BUILDERS);
+});
+/* WS-W4: build World 4 from the same loader. Its platforms continue the
+   course north from the World 3 flag island (entry pad == previous
+   level's goal platform, per the validator's cross-file chain). */
+var BUILT_LEVELS_W4=LEVELS_W4.map(function(lv){
+  return buildLevel(normalizeLevel(lv),LEVEL_BUILDERS);
+});
 
 /* ============ PENGUIN HERO ============ */
 function buildPenguin(){
@@ -738,38 +1349,30 @@ var G={
   tookDamage:false, zoneFish:[0,0,0],
   /* M2 soundtrack clock: musicT accumulates fixed-step time while
      playing; every 0.42 s musicTick() plays the next loop step. */
-  musicT:0, musicStep:0
+  musicT:0, musicStep:0,
+  /* W4: which music track is playing ('sunset' | 'crystal-caverns').
+     Switched by applyTheme when the player enters a world. */
+  musicTrack:'sunset',
+  /* WS-W4: per-level World 4 state. levelFish counts fish per level id
+     (zoneFish cannot tell W4 levels apart — all W4 fish are zone 3). */
+  levelId:'world1-level1', levelFish:{}, levelsDone:{}, levelStartTime:0,
+  levelSecrets:[], _w4ToastShown:false
 };
 var keys={forward:false,back:false,left:false,right:false};
-/* PP-03: track each PHYSICAL input source independently and derive the
-   directional action from all of them. The old code stored one boolean
-   per direction, so releasing W cleared 'forward' even while ArrowUp was
-   still held. activeCodes = keyboard codes currently down;
-   touchHeld = touch buttons currently down (gamepad sources join in PP-07). */
-var activeCodes={};
-var touchHeld={forward:false,back:false,left:false,right:false};
-var gamepadHeld={forward:false,back:false,left:false,right:false}; /* PP-07: gamepad directions (driven by M2 controller support) */
-/* PP-03 + M2: derive the directional action from all active physical
-   sources. Movement codes come from the (remappable) keyMap, so a
-   rebound forward key still drives 'forward'; touch and gamepad
-   sources join the same way. Releasing one alias never clears a
-   direction another alias still holds. */
+/* M4 Step 2: one InputState (src/input.js, inlined verbatim just above
+   the INPUT section) owns every physical input source — keyboard codes,
+   touch buttons, gamepad buttons — and merges them into logical actions
+   (PP-03: releasing one alias never clears a direction another alias
+   still holds; PP-15: focus loss clears every source; PP-21: jump/dash
+   are edge actions, slide is a held level). `keys` is now a DERIVED view
+   with the same shape as before: recomputeKeys() copies InputState's
+   directional actions into it, and the simulation reads only `keys`.
+   `input` is assigned in the INPUT section, after loadSave() has run. */
+var input=null;
 function recomputeKeys(){
-  keys.forward=false; keys.back=false; keys.left=false; keys.right=false;
-  for(var c in activeCodes){ var d=keyMap[c]; if(d)keys[d]=true; }
-  if(touchHeld.forward)keys.forward=true;
-  if(touchHeld.back)keys.back=true;
-  if(touchHeld.left)keys.left=true;
-  if(touchHeld.right)keys.right=true;
-  if(gamepadHeld.forward)keys.forward=true;
-  if(gamepadHeld.back)keys.back=true;
-  if(gamepadHeld.left)keys.left=true;
-  if(gamepadHeld.right)keys.right=true;
+  var a=input.actions();
+  keys.forward=a.forward; keys.back=a.back; keys.left=a.left; keys.right=a.right;
 }
-var jumpQueued=false;
-var dashQueued=false;
-/* M2: belly slide is level-based (held X), like movement — not an edge action. */
-var slideHeld=false;
 
 function fmtTime(s){ var m=Math.floor(s/60), ss=Math.floor(s%60); return m+':'+(ss<10?'0':'')+ss; }
 /* PP-10: tenths-precision time, so the displayed finish time and the
@@ -791,27 +1394,88 @@ function toast(msg,ms){ toastEl.textContent=msg; toastEl.style.opacity=1; clearT
 /* PP-11: how many fish count toward the CURRENT objective, and what the
    target is. Adventure counts the whole run against 20; a world
    challenge counts only that world's fish against 8. */
-function objectiveFish(){ return G.mode==='world'?G.zoneFish[G.world-1]:G.fish; }
-function objectiveTarget(){ return G.mode==='world'?8:20; }
+function objectiveFish(){ if(G.mode==='world'&&G.world===4)return G.levelFish[G.levelId]||0; return G.mode==='world'?G.zoneFish[G.world-1]:G.fish; }
+function objectiveTarget(){ if(G.mode==='world'&&G.world===4){ var lv=w4LevelById(G.levelId); return lv?lv.fishRequired:7; } return G.mode==='world'?8:20; }
+/* WS-W4: World 4 level helpers. LEVELS_W4 are the raw JSON objects; the
+   normalized copies (theme defaults filled) live on BUILT_LEVELS_W4. */
+function levelById(id){
+  var all=LEVELS.concat(LEVELS_W4);
+  for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];
+  return null;
+}
+function w4LevelById(id){
+  for(var i=0;i<LEVELS_W4.length;i++)if(LEVELS_W4[i].id===id)return LEVELS_W4[i];
+  return null;
+}
+function w4Theme(level){
+  /* The cavern theme: the level palette + a dimmed sun, raised ambient
+     and a cool fill so the cavern reads as enclosed, not open sky. */
+  var t=Object.assign({},level.theme||{});
+  t.sunIntensity=1.1; t.hemiIntensity=1.0; t.fillIntensity=0.8;
+  t.sea=0x0d2733; t.seaGlow=0.05;
+  return t;
+}
+function w4Medal(level,fish,time){
+  if(fish>=level.fish.length&&time<=level.par.goldTime)return 'gold';
+  if(fish>=level.fish.length-1&&time<=level.par.silverTime)return 'silver';
+  return 'bronze';
+}
+/* WS-W4: complete the current World 4 level (goal reached with
+   fishRequired collected). Records the per-level run (best fish / time /
+   medal / secrets persist via SaveStore.recordLevelRun — practice runs
+   never overwrite a valid best), then chains to the next level's spawn
+   (the entry pad IS the goal platform just stood on) or wins the world
+   on the final level. Called from step(), every step, while playing —
+   so arriving short of fish, collecting the rest and coming back still
+   completes the level. */
+function completeW4Level(){
+  var level=w4LevelById(G.levelId);
+  if(!level||G.levelsDone[level.id])return;
+  var fish=G.levelFish[level.id]||0;
+  var time=G.time-G.levelStartTime;
+  var secrets=(level.secrets||[]).filter(function(s){ return G.levelSecrets.indexOf(s.id)>=0; }).map(function(s){ return s.id; });
+  var medal=w4Medal(level,fish,time);
+  saveStore.recordLevelRun(saveData,level.id,{fish:fish,time:time,medal:medal,secretsFound:secrets,completed:true,valid:!G.runInvalid});
+  persist();
+  G.levelsDone[level.id]=true;
+  var idx=LEVELS_W4.indexOf(level);
+  if(idx<0||idx>=LEVELS_W4.length-1){ winWorld(); return; }
+  var next=LEVELS_W4[idx+1];
+  G.levelId=next.id; G.levelStartTime=G.time;
+  G.spawn.set(next.spawn.x,next.spawn.y,next.spawn.z);
+  toast('✅ '+level.name+' complete! '+medal.toUpperCase()+' medal — '+fish+'/'+level.fish.length+' fish in '+fmtTime1(time),3000);
+  if(next.id==='world4-level2')showTeach(TEACH_W4_L2_TITLE,TEACH_W4_L2_BODY,0);
+  updateHUD();
+}
 function updateHUD(){
   elFish.textContent=objectiveFish();
   elHearts.textContent='♥'.repeat(Math.max(0,G.hearts))+'♡'.repeat(Math.max(0,3-G.hearts));
   setTimerText(fmtTime(G.time));
-  var names=['','Sunset Shallows','Crab Crossing','Flag Peak'];
+  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns'];
   elLevel.innerHTML='LEVEL '+G.level+'<br><span style="font-size:11px;color:#d6f3ff">'+names[G.level]+'</span>';
   /* PP-24: clamp the objective bar — 24 fish against a 20 target is
      120% unclamped, a bar overflowing its track. The collection bar
      (winCollBar) is already capped by collPct()'s Math.min(24,…). */
   var bar=document.getElementById('fishBar'); if(bar)bar.style.width=Math.min(100,objectiveFish()/objectiveTarget()*100)+'%';
-  var ft=document.getElementById('fishTarget'); if(ft)ft.textContent=G.mode==='world'?' / 8 in this world':' / 20 required';
+  var ft=document.getElementById('fishTarget'); if(ft)ft.textContent=G.mode==='world'?(' / '+objectiveTarget()+' in this '+(G.world===4?'level':'world')):' / 20 required';
   /* M2: the objective line names the current world, its next goal and
      the fish count, so the player always knows what to do next. */
   var obj=document.getElementById('objective');
   if(obj){
     if(G.mode==='world'){
-      var endName=G.world<3?('Checkpoint '+G.world):'the flag';
-      if(objectiveFish()>=8)obj.textContent='World '+G.world+' challenge — all 8 fish! Now reach '+endName+'! 🏁';
-      else obj.textContent='World '+G.world+' challenge — '+names[G.world]+': collect 8 fish, then reach '+endName+' · 🐟 '+objectiveFish()+'/8';
+      if(G.world===4){
+        /* WS-W4: the objective is the CURRENT level's fishRequired +
+           its goal (the level name changes as the chain advances). */
+        var w4lv=w4LevelById(G.levelId);
+        var lvName=w4lv?w4lv.name:'Crystal Caverns';
+        var req=objectiveTarget();
+        if(objectiveFish()>=req)obj.textContent='World 4 — '+lvName+': all '+req+' fish! Now reach the goal! 🏁';
+        else obj.textContent='World 4 — '+lvName+': collect '+req+' fish, then reach the goal · 🐟 '+objectiveFish()+'/'+req;
+      }else{
+        var endName=G.world<3?('Checkpoint '+G.world):'the flag';
+        if(objectiveFish()>=8)obj.textContent='World '+G.world+' challenge — all 8 fish! Now reach '+endName+'! 🏁';
+        else obj.textContent='World '+G.world+' challenge — '+names[G.world]+': collect 8 fish, then reach '+endName+' · 🐟 '+objectiveFish()+'/8';
+      }
     }
     else if(G.fish>=20)obj.textContent='All 20 fish! Now reach the flag! 🏁';
     else obj.textContent='World '+G.level+' — '+names[G.level]+': '+(G.level<3?'reach Checkpoint '+G.level:'reach the flag')+' · 🐟 '+G.fish+'/20';
@@ -820,164 +1484,447 @@ function updateHUD(){
 }
 
 /* ============ PERSISTENT SAVE: COLLECTION + ACHIEVEMENTS (localStorage) ============ */
-var SAVE_KEY='penguinPeaksSaveV1';
-/* M2 settings (PDF §05): quality / render scale / volumes / mute /
-   reduced shake-flash / remappable controls, persisted in the save.
-   Old saves (no settings field) get these defaults on load. */
-function defaultSettings(){
+/* M4 Step 3: the SaveStore class below is src/saveStore.js inlined VERBATIM
+   between the BEGIN/END markers (same single-file rationale as the
+   InputState in Step 2 — a <script src> cannot work from both
+   app/index.html and the root web-demo copy). src/saveStore.js is the
+   source of truth; tests/test-arch-inline-sync.js fails if the inline
+   copy drifts from it. The module owns parsing, validation, migration
+   (v1/v2 -> v3), backup recovery and quarantine; the game keeps only thin
+   loadSave()/persist() wrappers that map statuses onto G flags and the
+   visible error box. Same save key, every v2 field preserved (bestZone,
+   lifetimeFish, wins, bestTime, ach, settings, unlockedWorld, worldBest);
+   new saves are written as schema v3. defaultSettings() now comes from
+   the module (it includes the pause binding); the game's old copy, its
+   SAVE_KEY/BACKUP/CORRUPT vars, its allowlist and its applySave() merge
+   are deleted — the module owns all of them now. */
+/* ==== BEGIN src/saveStore.js ==== */
+'use strict';
+/**
+ * Penguin Peaks — save storage (Phase C prototype).
+ *
+ * Extracted from the save handling that today lives inline in
+ * app/index.html (lines ~749-834): localStorage key
+ * 'penguinPeaksSaveV1', schemaVersion 2, bestZone[3], lifetimeFish,
+ * wins, bestTime, ach{}, settings, unlockedWorld.
+ *
+ * This module owns persistence and NOTHING else: it knows no DOM, no
+ * THREE, no game state. The storage backend is injected (localStorage
+ * in the game, an in-memory fake in tests), so migration, corruption
+ * recovery and quota failure are all unit-testable.
+ *
+ * Schema v3 (this prototype) extends v2 without breaking it:
+ *  - v2 fields are preserved verbatim (bestZone, lifetimeFish, wins,
+ *    bestTime, ach, settings, unlockedWorld, worldBest) so a v3 build can
+ *    still read a v2 save and a downgrade does not destroy progress.
+ *    worldBest (PP-11 per-world challenge records) was missing from the
+ *    first prototype draft and is preserved since M4 Step 3.
+ *  - Settings bindings are sanitized on load against the PP-25 key-code
+ *    allowlist (a hostile saved binding is dropped, the action keeps its
+ *    default); the default bindings include the game's pause binding.
+ *  - New: per-level records keyed by level id — { bestFish, bestTime,
+ *    medal: 'none'|'bronze'|'silver'|'gold', secretsFound: [ids],
+ *    completed: bool } — replacing the 3-slot bestZone array as the
+ *    source of truth once all 8 worlds exist (bestZone caps at 3
+ *    worlds and cannot represent 24 levels).
+ *  - New: cosmetics { owned: [], equipped: { scarf, hat, trail } }.
+ *  - New: speedrun records carry a `valid` flag; runs interrupted by a
+ *    stall, pause-abuse or practice mode are stored as practice and
+ *    never overwrite a valid best (PP-11, PP-13).
+ *
+ * Safety rules (PP-23):
+ *  - A save whose schemaVersion is NEWER than ours is NEVER overwritten
+ *    or migrated down; load() reports 'future' and the game must offer
+ *    "keep playing on the newer version" / "start fresh (explicit)".
+ *  - A corrupt primary is recovered from the backup slot when the backup
+ *    parses; only when both are corrupt do we start fresh — and we keep
+ *    the corrupt bytes under the '.corrupt' key for diagnosis instead of
+ *    silently deleting the player's data.
+ *  - Every value is validated and clamped on load (hand-edited saves
+ *    cannot report impossible progress, PP-25-adjacent hardening).
+ *  - Writes are best-effort: a denied/quota-full write sets saveError
+ *    and keeps the in-memory data, never throws into the game loop.
+ */
+
+var SCHEMA_VERSION = 3;
+var SAVE_KEY = 'penguinPeaksSaveV1';
+var BACKUP_KEY = SAVE_KEY + '.bak';
+var CORRUPT_KEY = SAVE_KEY + '.corrupt';
+var MAX_LEVELS = 8 * 4; // 8 worlds x up to 4 levels; generous upper bound
+var COSMETIC_SLOTS = ['scarf', 'hat', 'trail'];
+
+function clampInt(v, lo, hi, fallback) {
+  v = Math.floor(Number(v));
+  if (!isFinite(v)) return fallback;
+  if (v < lo) return lo;
+  if (v > hi) return hi;
+  return v;
+}
+
+function defaultSettings() {
   return {
-    quality:'high', renderScale:1, musicVol:0.8, sfxVol:0.8, muted:false,
-    reduceShake:false, reduceFlash:false,
-    bindings:{
-      forward:['KeyW','ArrowUp'], back:['KeyS','ArrowDown'],
-      left:['KeyA','ArrowLeft'], right:['KeyD','ArrowRight'],
-      jump:['Space'], dash:['ShiftLeft','ShiftRight','KeyK'],
-      slide:['KeyX'], pause:['KeyP','Escape']
+    quality: 'high', renderScale: 1, musicVol: 0.8, sfxVol: 0.8, muted: false,
+    reduceShake: false, reduceFlash: false,
+    bindings: {
+      forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'],
+      left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
+      jump: ['Space'], dash: ['ShiftLeft', 'ShiftRight', 'KeyK'], slide: ['KeyX'],
+      // M4 Step 3: the pause binding is part of the game's saved table
+      // (the prototype omitted it — the game would have lost Pause on
+      // defaults). InputState ignores it (not a gameplay action).
+      pause: ['KeyP', 'Escape']
     }
   };
 }
-var saveData={bestZone:[0,0,0],lifetimeFish:0,wins:0,bestTime:0,ach:{},settings:defaultSettings(),unlockedWorld:1,schemaVersion:2,
-  /* PP-11: per-world challenge records {time, fish} — adventure bestTime /
-     wins are never written by a world run. */
-  worldBest:{1:null,2:null,3:null}};
-/* PP-08: validate + migrate saves on load. The old code trusted the
-   parsed JSON field-by-field with no range checks, so a corrupt /
-   hand-edited save could report impossible progress (bestZone [99,-5,3]
-   counted as 24/24). Now every field is type- and range-checked:
-   bestZone is 3 ints clamped to 0..8, counters are finite ints >= 0,
-   bestTime a finite number >= 0, ach an object of true flags; anything
-   else is clamped or ignored, and missing fields keep their defaults
-   (old-schema migration). A malformed save keeps the defaults AND
-   reports visibly instead of silently wiping progress. G.saveError is
-   set whenever loading or saving fails. */
-/* PP-25/SEC-01: allowlist of real KeyboardEvent.code values. A saved
-   binding must be one of these — anything else (markup, script, junk)
-   is dropped on load and rejected by setBinding(). The set is built
-   from the UI Events code tables: letters, digits, numpad, F-keys,
-   arrows, modifiers, navigation/editing keys and common punctuation.
-   Length is capped as well (real codes are <= 15 chars). Defined here,
-   before loadSave() runs, because loadSave() sanitizes at boot. */
-var VALID_KEY_CODE_RE=/^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|F([1-9]|1[0-9]|2[0-4])|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Space|ShiftLeft|ShiftRight|ControlLeft|ControlRight|AltLeft|AltRight|MetaLeft|MetaRight|Escape|Enter|Tab|Backspace|Delete|Insert|Home|End|PageUp|PageDown|CapsLock|NumLock|ScrollLock|Pause|PrintScreen|ContextMenu|Minus|Equal|BracketLeft|BracketRight|Semicolon|Quote|Backquote|Backslash|Comma|Period|Slash|IntlBackslash|IntlRo|IntlYen|NumpadAdd|NumpadSubtract|NumpadMultiply|NumpadDivide|NumpadDecimal|NumpadEnter|NumpadEqual|AudioVolumeUp|AudioVolumeDown|AudioVolumeMute|MediaPlayPause|MediaStop|MediaTrackNext|MediaTrackPrevious|BrowserBack|BrowserForward|BrowserRefresh|BrowserHome|LaunchApplication1|LaunchApplication2)$/;
-function isValidKeyCode(code){ return typeof code==='string'&&code.length<=15&&VALID_KEY_CODE_RE.test(code); }
-function sanitizeBindings(list,fallback){
-  if(!Array.isArray(list))return fallback.slice();
-  var out=[];
-  for(var i=0;i<list.length&&out.length<4;i++)if(isValidKeyCode(list[i]))out.push(list[i]);
-  return out.length?out:fallback.slice();
+
+/* PP-25/SEC-01: allowlist of real KeyboardEvent.code values — the single
+ * copy, owned here. A saved binding must be one of these; anything else
+ * (markup, script, junk) is dropped by sanitize() on load and rejected
+ * by the game's setBinding() at rebind time. Built from the UI Events
+ * code tables; length capped (real codes are <= 15 chars). */
+var VALID_KEY_CODE_RE = /^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|F([1-9]|1[0-9]|2[0-4])|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Space|ShiftLeft|ShiftRight|ControlLeft|ControlRight|AltLeft|AltRight|MetaLeft|MetaRight|Escape|Enter|Tab|Backspace|Delete|Insert|Home|End|PageUp|PageDown|CapsLock|NumLock|ScrollLock|Pause|PrintScreen|ContextMenu|Minus|Equal|BracketLeft|BracketRight|Semicolon|Quote|Backquote|Backslash|Comma|Period|Slash|IntlBackslash|IntlRo|IntlYen|NumpadAdd|NumpadSubtract|NumpadMultiply|NumpadDivide|NumpadDecimal|NumpadEnter|NumpadEqual|AudioVolumeUp|AudioVolumeDown|AudioVolumeMute|MediaPlayPause|MediaStop|MediaTrackNext|MediaTrackPrevious|BrowserBack|BrowserForward|BrowserRefresh|BrowserHome|LaunchApplication1|LaunchApplication2)$/;
+function isValidKeyCode(code) {
+  return typeof code === 'string' && code.length <= 15 && VALID_KEY_CODE_RE.test(code);
 }
-function escHtml(s){
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+/* PP-25: keep at most 4 allowlisted codes per action; an action left
+ * with nothing keeps its default binding instead of going unbound. */
+function sanitizeBindings(list, fallback) {
+  if (!Array.isArray(list)) return fallback.slice();
+  var out = [];
+  for (var i = 0; i < list.length && out.length < 4; i++) if (isValidKeyCode(list[i])) out.push(list[i]);
+  return out.length ? out : fallback.slice();
 }
-function clampZone(v){ v=Math.floor(Number(v)); if(!(v>=0))v=0; if(v>8)v=8; return v; }
-/* PP-23: save integrity. persist() keeps the last parseable save as
-   <SAVE_KEY>.bak; a corrupt primary is recovered from that backup, or
-   quarantined under <SAVE_KEY>.corrupt when no backup exists. A save
-   stamped with a NEWER numeric schemaVersion is never loaded and never
-   overwritten (persist() is a no-op while one is present). */
-var SAVE_BAK_KEY=SAVE_KEY+'.bak';
-var SAVE_CORRUPT_KEY=SAVE_KEY+'.corrupt';
-function loadSave(){
-  var raw=null;
-  try{ raw=localStorage.getItem(SAVE_KEY); }catch(e){ G.saveError=true; return; }
-  if(!raw)return;
-  var parsed=null;
-  try{ parsed=JSON.parse(raw); }catch(e){ parsed=null; }
-  if(parsed&&typeof parsed==='object'){
-    /* PP-23: a save from a newer build — refuse it outright. Loading it
-       would misread fields this build does not know, and the next
-       persist would silently rewrite it as v2, destroying progress a
-       newer build could still use. (A MALFORMED, non-numeric
-       schemaVersion still normalizes to v2 — m2g behaviour.) */
-    if(typeof parsed.schemaVersion==='number'&&parsed.schemaVersion>2){
-      G.saveFutureSchema=true; G.saveError=true;
-      try{ errBox.style.display='block'; errBox.textContent='This save was made by a newer version of Penguin Peaks (schema v'+parsed.schemaVersion+') and cannot be loaded by this build. Your save has been left untouched — update the game to play it.'; }catch(e2){}
-      return;
-    }
-    applySave(parsed);
-    return;
-  }
-  /* Primary is corrupt (or a non-object): try the last good backup. */
-  var bakRaw=null;
-  try{ bakRaw=localStorage.getItem(SAVE_BAK_KEY); }catch(e){}
-  var bakParsed=null;
-  try{ bakParsed=bakRaw?JSON.parse(bakRaw):null; }catch(e){ bakParsed=null; }
-  if(bakParsed&&typeof bakParsed==='object'&&!(typeof bakParsed.schemaVersion==='number'&&bakParsed.schemaVersion>2)){
-    applySave(bakParsed);
-    G.saveRecovered=true;
-    try{ errBox.style.display='block'; errBox.textContent='Save data was corrupt, so your last good backup was restored. Progress may be from an earlier session.'; }catch(e2){}
-    persist(); /* make the recovery durable (persist() will not let the corrupt raw clobber the backup) */
-    return;
-  }
-  /* Nothing recoverable: quarantine the corrupt raw so it is not lost,
-     and start fresh. The next persist() replaces the primary. */
-  G.saveError=true;
-  try{ localStorage.setItem(SAVE_CORRUPT_KEY,raw); }catch(e){}
-  try{ errBox.style.display='block'; errBox.textContent='Save data is corrupt and could not be read — starting with a fresh profile. The unreadable save was kept as “penguinPeaksSaveV1.corrupt” so it is not lost.'; }catch(e2){}
+
+function defaultSave() {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    bestZone: [0, 0, 0],          // v2 compat: best fish per world 1-3
+    lifetimeFish: 0, wins: 0, bestTime: 0,
+    ach: {}, settings: defaultSettings(), unlockedWorld: 1,
+    // M4 Step 3: per-world challenge records (PP-11) are a v2 field and
+    // must survive the v3 migration — the prototype dropped them.
+    worldBest: { 1: null, 2: null, 3: null },
+    levels: {},                    // v3: levelId -> record (see below)
+    cosmetics: { owned: ['scarf-red'], equipped: { scarf: 'scarf-red', hat: null, trail: null } },
+    bestRuns: {}                   // v3: levelId -> { time, valid, fish }
+  };
 }
-/* PP-23: the field-by-field merge, shared by the primary and backup
-   load paths. */
-function applySave(parsed){
-  /* M2: versioned save schema. v1 saves (no schemaVersion, no settings,
-     no unlockedWorld) migrate by keeping their progress and taking the
-     defaults for the new fields; the migrated save is written back as
-     v2 on the next persist(). */
-  saveData.schemaVersion=2;
-  if(Array.isArray(parsed.bestZone)){
-    for(var i=0;i<3;i++)saveData.bestZone[i]=clampZone(parsed.bestZone[i]);
+
+function defaultLevelRecord() {
+  return { bestFish: 0, bestTime: 0, medal: 'none', secretsFound: [], completed: false };
+}
+
+/** Validate + clamp a parsed save object in place. Returns list of fixes applied. */
+function sanitize(data) {
+  var fixes = [];
+  if (!Array.isArray(data.bestZone)) { data.bestZone = [0, 0, 0]; fixes.push('bestZone reset'); }
+  for (var i = 0; i < 3; i++) {
+    var before = data.bestZone[i];
+    data.bestZone[i] = clampInt(data.bestZone[i], 0, 8, 0);
+    if (data.bestZone[i] !== before) fixes.push('bestZone[' + i + '] clamped');
   }
-  if(typeof parsed.lifetimeFish==='number'&&isFinite(parsed.lifetimeFish))saveData.lifetimeFish=Math.max(0,Math.floor(parsed.lifetimeFish));
-  if(typeof parsed.wins==='number'&&isFinite(parsed.wins))saveData.wins=Math.max(0,Math.floor(parsed.wins));
-  if(typeof parsed.bestTime==='number'&&isFinite(parsed.bestTime))saveData.bestTime=Math.max(0,parsed.bestTime);
-  if(typeof parsed.unlockedWorld==='number'&&isFinite(parsed.unlockedWorld))saveData.unlockedWorld=Math.max(1,Math.min(3,Math.floor(parsed.unlockedWorld)));
-  /* PP-11: per-world bests — null or {time >= 0, fish 0..8}; anything else is ignored. */
-  if(parsed.worldBest&&typeof parsed.worldBest==='object'){
-    for(var w=1;w<=3;w++){
-      var wb=parsed.worldBest[w];
-      if(wb&&typeof wb==='object'&&typeof wb.time==='number'&&isFinite(wb.time)&&wb.time>=0&&typeof wb.fish==='number'&&isFinite(wb.fish))
-        saveData.worldBest[w]={time:wb.time,fish:Math.max(0,Math.min(8,Math.floor(wb.fish)))};
-    }
-  }
-  if(parsed.ach&&typeof parsed.ach==='object'){
-    for(var k in parsed.ach)if(parsed.ach[k]===true)saveData.ach[k]=true;
-  }
-  /* M2: validate + merge saved settings; anything missing or out of
-     range keeps the default (old-schema migration). */
-  if(parsed.settings&&typeof parsed.settings==='object'){
-    var st=parsed.settings, def=defaultSettings();
-    if(['high','medium','low'].indexOf(st.quality)>=0)saveData.settings.quality=st.quality;
-    if(typeof st.renderScale==='number'&&isFinite(st.renderScale))saveData.settings.renderScale=Math.max(0.5,Math.min(1,st.renderScale));
-    if(typeof st.musicVol==='number'&&isFinite(st.musicVol))saveData.settings.musicVol=Math.max(0,Math.min(1,st.musicVol));
-    if(typeof st.sfxVol==='number'&&isFinite(st.sfxVol))saveData.settings.sfxVol=Math.max(0,Math.min(1,st.sfxVol));
-    if(typeof st.muted==='boolean')saveData.settings.muted=st.muted;
-    if(typeof st.reduceShake==='boolean')saveData.settings.reduceShake=st.reduceShake;
-    if(typeof st.reduceFlash==='boolean')saveData.settings.reduceFlash=st.reduceFlash;
-    if(st.bindings&&typeof st.bindings==='object'){
-      for(var a in def.bindings){
-        /* PP-25: allowlist + 4-code cap — a hostile or junk code is
-           dropped on load; an action left with nothing keeps its
-           default binding instead of going unbound. */
-        if(Array.isArray(st.bindings[a]))
-          saveData.settings.bindings[a]=sanitizeBindings(st.bindings[a],def.bindings[a]);
+  data.lifetimeFish = clampInt(data.lifetimeFish, 0, 1e9, 0);
+  data.wins = clampInt(data.wins, 0, 1e9, 0);
+  data.bestTime = (typeof data.bestTime === 'number' && isFinite(data.bestTime) && data.bestTime >= 0)
+    ? data.bestTime : 0;
+  if (!data.ach || typeof data.ach !== 'object' || Array.isArray(data.ach)) { data.ach = {}; fixes.push('ach reset'); }
+  else Object.keys(data.ach).forEach(function (k) { if (data.ach[k] !== true) delete data.ach[k]; });
+  data.unlockedWorld = clampInt(data.unlockedWorld, 1, 8, 1);
+  // PP-11: per-world challenge records — null or {time >= 0, fish 0..8};
+  // anything else is ignored (reset to null) rather than trusted.
+  if (!data.worldBest || typeof data.worldBest !== 'object' || Array.isArray(data.worldBest)) {
+    data.worldBest = { 1: null, 2: null, 3: null };
+  } else {
+    for (var w = 1; w <= 3; w++) {
+      var wb = data.worldBest[w];
+      if (wb && typeof wb === 'object' && typeof wb.time === 'number' && isFinite(wb.time) && wb.time >= 0 &&
+          typeof wb.fish === 'number' && isFinite(wb.fish)) {
+        data.worldBest[w] = { time: wb.time, fish: Math.max(0, Math.min(8, Math.floor(wb.fish))) };
+      } else if (wb !== null && wb !== undefined) {
+        data.worldBest[w] = null; fixes.push('worldBest[' + w + '] reset');
       }
     }
   }
+  if (!data.settings || typeof data.settings !== 'object') {
+    data.settings = defaultSettings(); fixes.push('settings reset');
+  } else {
+    var def = defaultSettings();
+    if (['high', 'medium', 'low'].indexOf(data.settings.quality) < 0) data.settings.quality = def.quality;
+    data.settings.renderScale = clampInt((data.settings.renderScale || 1) * 100, 50, 100, 100) / 100;
+    data.settings.musicVol = Math.max(0, Math.min(1, Number(data.settings.musicVol) || 0));
+    data.settings.sfxVol = Math.max(0, Math.min(1, Number(data.settings.sfxVol) || 0));
+    if (typeof data.settings.muted !== 'boolean') data.settings.muted = false;
+    if (typeof data.settings.reduceShake !== 'boolean') data.settings.reduceShake = false;
+    if (typeof data.settings.reduceFlash !== 'boolean') data.settings.reduceFlash = false;
+    // PP-25: a hostile or junk saved binding is dropped on load; an
+    // action left with nothing keeps its default binding.
+    if (!data.settings.bindings || typeof data.settings.bindings !== 'object') {
+      data.settings.bindings = JSON.parse(JSON.stringify(def.bindings));
+    } else {
+      Object.keys(def.bindings).forEach(function (a) {
+        data.settings.bindings[a] = sanitizeBindings(data.settings.bindings[a], def.bindings[a]);
+      });
+    }
+  }
+  if (!data.levels || typeof data.levels !== 'object' || Array.isArray(data.levels)) data.levels = {};
+  Object.keys(data.levels).slice(0, MAX_LEVELS).forEach(function (id) {
+    var r = data.levels[id] || {};
+    var rec = defaultLevelRecord();
+    rec.bestFish = clampInt(r.bestFish, 0, 99, 0);
+    rec.bestTime = (typeof r.bestTime === 'number' && isFinite(r.bestTime) && r.bestTime >= 0) ? r.bestTime : 0;
+    rec.medal = ['none', 'bronze', 'silver', 'gold'].indexOf(r.medal) >= 0 ? r.medal : 'none';
+    rec.secretsFound = Array.isArray(r.secretsFound) ? r.secretsFound.filter(function (s) { return typeof s === 'string'; }) : [];
+    rec.completed = r.completed === true;
+    data.levels[id] = rec;
+  });
+  if (!data.cosmetics || typeof data.cosmetics !== 'object') {
+    data.cosmetics = defaultSave().cosmetics;
+  } else {
+    if (!Array.isArray(data.cosmetics.owned)) data.cosmetics.owned = ['scarf-red'];
+    if (!data.cosmetics.equipped || typeof data.cosmetics.equipped !== 'object') {
+      data.cosmetics.equipped = { scarf: 'scarf-red', hat: null, trail: null };
+    }
+  }
+  if (!data.bestRuns || typeof data.bestRuns !== 'object' || Array.isArray(data.bestRuns)) data.bestRuns = {};
+  Object.keys(data.bestRuns).forEach(function (id) {
+    var run = data.bestRuns[id];
+    if (!run || typeof run.time !== 'number' || !isFinite(run.time) || run.time <= 0) delete data.bestRuns[id];
+    else run.valid = run.valid === true; // invalid/ambiguous runs never count as records
+  });
+  return fixes;
+}
+
+/** Migrate a v1/v2 parsed save to v3. Returns the migrated object. */
+function migrate(parsed) {
+  var data = defaultSave();
+  if (Array.isArray(parsed.bestZone)) {
+    for (var i = 0; i < 3; i++) data.bestZone[i] = clampInt(parsed.bestZone[i], 0, 8, 0);
+  }
+  data.lifetimeFish = clampInt(parsed.lifetimeFish, 0, 1e9, 0);
+  data.wins = clampInt(parsed.wins, 0, 1e9, 0);
+  data.bestTime = (typeof parsed.bestTime === 'number' && isFinite(parsed.bestTime) && parsed.bestTime >= 0)
+    ? parsed.bestTime : 0;
+  if (parsed.ach && typeof parsed.ach === 'object') {
+    Object.keys(parsed.ach).forEach(function (k) { if (parsed.ach[k] === true) data.ach[k] = true; });
+  }
+  // PP-11: per-world challenge records are a v2 field — carry them over
+  // (a null or malformed entry is left null; sanitize() re-checks).
+  if (parsed.worldBest && typeof parsed.worldBest === 'object') {
+    for (var w = 1; w <= 3; w++) {
+      var wb = parsed.worldBest[w];
+      if (wb && typeof wb === 'object' && typeof wb.time === 'number' && isFinite(wb.time) && wb.time >= 0 &&
+          typeof wb.fish === 'number' && isFinite(wb.fish)) {
+        data.worldBest[w] = { time: wb.time, fish: Math.max(0, Math.min(8, Math.floor(wb.fish))) };
+      }
+    }
+  }
+  if (parsed.unlockedWorld) data.unlockedWorld = clampInt(parsed.unlockedWorld, 1, 8, 1);
+  if (parsed.settings && typeof parsed.settings === 'object') {
+    // Merge saved settings over defaults (v2 behaviour, preserved).
+    var merged = defaultSettings();
+    Object.keys(merged).forEach(function (k) {
+      if (parsed.settings[k] !== undefined) merged[k] = parsed.settings[k];
+    });
+    data.settings = merged;
+  }
+  // Seed v3 per-level records from the v2 per-world bests, so existing
+  // players keep their progress: world N's best maps to its final level.
+  var worldFinalLevel = { 1: 'world1-level3', 2: 'world2-level3', 3: 'world3-level3' };
+  [0, 1, 2].forEach(function (zi) {
+    var best = data.bestZone[zi];
+    if (best > 0) {
+      var rec = defaultLevelRecord();
+      rec.bestFish = best; rec.completed = best >= 1;
+      data.levels[worldFinalLevel[zi + 1]] = rec;
+    }
+  });
+  sanitize(data);
+  data.schemaVersion = SCHEMA_VERSION;
+  return data;
+}
+
+function SaveStore(storage) {
+  if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function') {
+    throw new Error('SaveStore needs a storage with getItem/setItem (localStorage-compatible)');
+  }
+  this.storage = storage;
+  this.saveError = false;
+}
+
+/**
+ * Load the save. Returns { status, data, fixes } where status is:
+ *  'ok' | 'fresh' (no save yet) | 'migrated' (v1/v2 upgraded to v3) |
+ *  'recovered' (primary corrupt, backup restored) |
+ *  'future' (newer schema — data is null, caller must NOT overwrite) |
+ *  'corrupt' (both slots unreadable — data is a fresh default, the bad
+ *  bytes were preserved under SAVE_KEY + '.corrupt' for diagnosis).
+ */
+SaveStore.prototype.load = function () {
+  var raw = null;
+  try { raw = this.storage.getItem(SAVE_KEY); } catch (e) { this.saveError = true; }
+  if (raw === null || raw === undefined) return { status: 'fresh', data: defaultSave(), fixes: [] };
+  var parsed;
+  try { parsed = JSON.parse(raw); }
+  catch (e) { return this._recover(raw); }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return this._recover(raw);
+  // M4 Step 3: a missing or NON-NUMERIC schemaVersion is a malformed v1
+  // save, not a future one — the game has always normalized those (m2g
+  // behaviour); only a NUMERIC version newer than ours is future.
+  var version = parsed.schemaVersion;
+  if (typeof version !== 'number' || !isFinite(version)) version = 1;
+  if (version > SCHEMA_VERSION) {
+    return { status: 'future', data: null, fixes: [], futureVersion: parsed.schemaVersion };
+  }
+  if (version < SCHEMA_VERSION) {
+    var migrated = migrate(parsed);
+    return { status: 'migrated', data: migrated, fixes: ['migrated v' + version + ' -> v' + SCHEMA_VERSION] };
+  }
+  var fixes = sanitize(parsed);
+  parsed.schemaVersion = SCHEMA_VERSION;
+  return { status: 'ok', data: parsed, fixes: fixes };
+};
+
+SaveStore.prototype._recover = function (badRaw) {
+  var backup = null;
+  try { backup = this.storage.getItem(BACKUP_KEY); } catch (e) { /* fall through */ }
+  if (backup) {
+    try {
+      var parsed = JSON.parse(backup);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        // Same version rule as load(): malformed normalizes to v1, only
+        // a NUMERIC newer version is future — and a future backup is
+        // never restored (the old game refused it too).
+        var version = parsed.schemaVersion;
+        if (typeof version !== 'number' || !isFinite(version)) version = 1;
+        if (version <= SCHEMA_VERSION) {
+          var data = version < SCHEMA_VERSION ? migrate(parsed) : parsed;
+          if (version === SCHEMA_VERSION) sanitize(data);
+          return { status: 'recovered', data: data, fixes: ['primary corrupt, restored backup'] };
+        }
+      }
+    } catch (e) { /* backup also corrupt */ }
+  }
+  try { this.storage.setItem(CORRUPT_KEY, String(badRaw).slice(0, 100000)); } catch (e) { /* ignore */ }
+  return { status: 'corrupt', data: defaultSave(), fixes: ['primary + backup unreadable, started fresh'] };
+};
+
+/**
+ * Persist `data` (validated first). Writes the previous good primary to
+ * the backup slot before overwriting, so an interrupted write is
+ * recoverable. Returns true on success; on storage failure returns
+ * false, sets saveError, and never throws into the caller.
+ */
+SaveStore.prototype.save = function (data) {
+  try {
+    var copy = JSON.parse(JSON.stringify(data));
+    copy.schemaVersion = SCHEMA_VERSION;
+    sanitize(copy);
+    var previous = null;
+    try { previous = this.storage.getItem(SAVE_KEY); } catch (e) { /* no previous */ }
+    var text = JSON.stringify(copy);
+    if (previous) {
+      /* PP-23: only back up a previous primary that actually parses, so
+         a corrupt primary never clobbers the good backup (the game
+         parse-checked here before the migration; the module must too —
+         after a recovery the primary is corrupt and the backup is the
+         only good copy). */
+      try {
+        var prevParsed = JSON.parse(previous);
+        if (prevParsed && typeof prevParsed === 'object') {
+          try { this.storage.setItem(BACKUP_KEY, previous); } catch (e) { /* backup best-effort */ }
+        }
+      } catch (e) { /* corrupt previous: leave the backup alone */ }
+    }
+    this.storage.setItem(SAVE_KEY, text);
+    this.saveError = false;
+    return true;
+  } catch (e) {
+    this.saveError = true;
+    return false;
+  }
+};
+
+/** Record a finished level run. Practice/invalid runs never overwrite a valid best. */
+SaveStore.prototype.recordLevelRun = function (data, levelId, run) {
+  // run: { fish, time, medal, secretsFound, completed, valid }
+  if (!data.levels[levelId]) data.levels[levelId] = defaultLevelRecord();
+  var rec = data.levels[levelId];
+  if (run.fish > rec.bestFish) rec.bestFish = run.fish;
+  if (run.completed) rec.completed = true;
+  var rank = { none: 0, bronze: 1, silver: 2, gold: 3 };
+  if ((rank[run.medal] || 0) > (rank[rec.medal] || 0)) rec.medal = run.medal;
+  (run.secretsFound || []).forEach(function (s) {
+    if (rec.secretsFound.indexOf(s) < 0) rec.secretsFound.push(s);
+  });
+  if (run.valid && run.time > 0 && (rec.bestTime === 0 || run.time < rec.bestTime)) {
+    rec.bestTime = run.time;
+    data.bestRuns[levelId] = { time: run.time, valid: true, fish: run.fish };
+  }
+  return rec;
+};
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    SaveStore: SaveStore, SCHEMA_VERSION: SCHEMA_VERSION, SAVE_KEY: SAVE_KEY,
+    BACKUP_KEY: BACKUP_KEY, CORRUPT_KEY: CORRUPT_KEY,
+    defaultSave: defaultSave, defaultSettings: defaultSettings,
+    defaultLevelRecord: defaultLevelRecord, migrate: migrate, sanitize: sanitize,
+    isValidKeyCode: isValidKeyCode, sanitizeBindings: sanitizeBindings
+  };
+}
+/* ==== END src/saveStore.js ==== */
+/* The one SaveStore for the game. localStorage here is window.localStorage
+   (browser) or the Electron userData-backed storage; the harness injects
+   its stub, so load/save failures are testable without a browser. */
+var saveStore=new SaveStore(localStorage);
+var saveData=defaultSave();
+function escHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+/* PP-08/PP-23: load the save through the SaveStore. The store owns
+   parsing, validation, migration (v1/v2 -> v3), backup recovery and
+   quarantine; this wrapper only maps the store's statuses onto the
+   game's flags and the visible error box. A malformed save keeps the
+   defaults AND reports visibly instead of silently wiping progress.
+   G.saveError is set whenever loading or saving fails. */
+function loadSave(){
+  var res=saveStore.load();
+  if(res.status==='future'){
+    /* PP-23: a save from a newer build — refuse it outright. Loading it
+       would misread fields this build does not know, and the next
+       persist would silently rewrite it as v3, destroying progress a
+       newer build could still use. saveData stays the fresh default
+       and persist() is a no-op while G.saveFutureSchema is set. (A
+       MALFORMED, non-numeric schemaVersion still normalizes to v3 —
+       the store treats a missing/non-numeric version as v1.) */
+    G.saveFutureSchema=true; G.saveError=true;
+    try{ errBox.style.display='block'; errBox.textContent='This save was made by a newer version of Penguin Peaks (schema v'+res.futureVersion+') and cannot be loaded by this build. Your save has been left untouched — update the game to play it.'; }catch(e){}
+    return;
+  }
+  saveData=res.data;
+  if(res.status==='recovered'){
+    G.saveRecovered=true;
+    try{ errBox.style.display='block'; errBox.textContent='Save data was corrupt, so your last good backup was restored. Progress may be from an earlier session.'; }catch(e){}
+    persist(); /* make the recovery durable (the store never lets a corrupt primary clobber the backup) */
+  }else if(res.status==='corrupt'){
+    /* Nothing recoverable: the bad bytes are preserved under
+       <SAVE_KEY>.corrupt by the store; start fresh. The next persist()
+       replaces the primary but never touches the quarantine. */
+    G.saveError=true;
+    try{ errBox.style.display='block'; errBox.textContent='Save data is corrupt and could not be read — starting with a fresh profile. The unreadable save was kept as “penguinPeaksSaveV1.corrupt” so it is not lost.'; }catch(e){}
+  }
+  if(saveStore.saveError)G.saveError=true;
 }
 loadSave();
 function persist(){
   /* PP-23: never overwrite a save from a newer build. */
   if(G.saveFutureSchema)return;
-  try{
-    /* PP-23: keep the last good save as a backup — but only back up a
-       raw that actually parses, so a corrupt primary never clobbers
-       the good backup. */
-    var cur=null;
-    try{ cur=localStorage.getItem(SAVE_KEY); }catch(e){}
-    if(cur){ try{ var p=JSON.parse(cur); if(p&&typeof p==='object')localStorage.setItem(SAVE_BAK_KEY,cur); }catch(e){} }
-    localStorage.setItem(SAVE_KEY,JSON.stringify(saveData)); G.saveError=false;
-  }
-  catch(e){
-    G.saveError=true;
-    try{ errBox.style.display='block'; errBox.textContent='Could not save progress ('+(e&&e.message||e)+'). Check storage space / permissions — progress is kept in memory for this session.'; }catch(e2){}
+  /* M4 Step 3: the store validates + stamps v3, backs up the last
+     parseable primary, and reports failure instead of throwing. */
+  var ok=saveStore.save(saveData);
+  G.saveError=!ok;
+  if(!ok){
+    try{ errBox.style.display='block'; errBox.textContent='Could not save progress. Check storage space / permissions — progress is kept in memory for this session.'; }catch(e){}
   }
 }
 function totalBest(){ return Math.min(24,(saveData.bestZone[0]||0)+(saveData.bestZone[1]||0)+(saveData.bestZone[2]||0)); }
@@ -1031,12 +1978,31 @@ function unlockAch(id){
 /* ============ PANELS (collection + achievements) ============ */
 var panelReturn=null;
 function renderPanels(){
-  var names=['Sunset Shallows','Crab Crossing','Flag Peak'];
+  var names=['Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns'];
   var html='';
   for(var i=0;i<3;i++){
     var b=saveData.bestZone[i]||0;
     html+='<div class="worldRow"><div class="wrHead"><span>World '+(i+1)+' — '+names[i]+'</span><span>'+b+'/8</span></div><div class="barWrap"><div class="barFill" style="width:'+(b/8*100)+'%"></div></div></div>';
   }
+  /* WS-W4: World 4 is a world-select challenge, not part of the
+     adventure collection (totalBest()/24 stays the adventure total).
+     Its row shows the best fish across the three cavern levels (25)
+     plus each level's best fish, medal and time from the per-level
+     records — otherwise the collection panel would omit World 4
+     entirely (LEVEL_VALIDATION_PLAN §J, J2). */
+  var w4Ids=['world4-level1','world4-level2','world4-level3'];
+  var w4Names=['Crystal Entry','Shard Descent','Heart of the Crystal'];
+  var w4MedalIcon={gold:'🥇',silver:'🥈',bronze:'🥉'};
+  var w4Best=0, w4Detail='';
+  for(var li=0;li<3;li++){
+    var rec=saveData.levels[w4Ids[li]];
+    var bf=rec?rec.bestFish||0:0; w4Best+=bf;
+    var lvlFish=[8,8,9][li];
+    w4Detail+=(li?', ':'')+w4Names[li]+' '+bf+'/'+lvlFish+
+      (rec&&rec.medal?' '+(w4MedalIcon[rec.medal]||rec.medal):'')+
+      (rec&&rec.bestTime?' · '+fmtTime1(rec.bestTime):'');
+  }
+  html+='<div class="worldRow"><div class="wrHead"><span>World 4 — Crystal Caverns</span><span>'+w4Best+'/25</span></div><div class="barWrap"><div class="barFill" style="width:'+(w4Best/25*100)+'%"></div></div><div style="font-size:12px;color:#cfc4ee;margin-top:2px">'+w4Detail+'</div></div>';
   html+='<p style="font-size:16px;text-align:center;margin:12px 0 4px">Total: <b style="color:#ffd166">Fish '+totalBest()+'/24 — '+collPct()+'%</b></p>';
   html+='<p style="text-align:center;font-size:13px">Best per world is saved on this device. Lifetime fish caught: <b>'+saveData.lifetimeFish+'</b> · Wins: <b>'+saveData.wins+'</b>'+(saveData.bestTime?' · Best win time: <b>'+fmtTime1(saveData.bestTime)+'</b>':'')+'</p>';
   document.getElementById('collBody').innerHTML=html;
@@ -1070,6 +2036,14 @@ function closePanels(){
 function anyPanelOpen(){
   return !document.getElementById('collectionScreen').classList.contains('hidden')||!document.getElementById('achScreen').classList.contains('hidden')||!document.getElementById('settingsScreen').classList.contains('hidden');
 }
+
+/* W4 teach toasts (WORLD4_MECHANICS §7) — the copy lives here, not in
+   the JSON (schema v1 has no teach field). Shown once, on a safe
+   platform, at the moment the mechanic first appears. */
+var TEACH_W4_L1_TITLE='❄️ NEW WORLD — Crystal Caverns!';
+var TEACH_W4_L1_BODY='The ice here is slippery — you will slide further before you stop, so brake early. Watch for glowing crystal spikes, and do not linger on cracked, collapsing ice — it falls away under your feet! A high ledge nearby hides a bonus fish: only a double jump reaches it.';
+var TEACH_W4_L2_TITLE='⬇️ The Shard Descent';
+var TEACH_W4_L2_BODY='This cavern drops straight down! Drop from ledge to ledge — you cannot climb back up the way you came. The collapsing bridge is the only way down: cross it without stopping, and mind the ledge underneath it.';
 
 /* ============ TEACHING BANNER (new-move prompts) ============ */
 var teachTimer=null;
@@ -1154,6 +2128,217 @@ function renderSettingsPanel(){
 }
 
 /* ============ INPUT ============ */
+/* M4 Step 2: the InputState class below is src/input.js inlined VERBATIM
+   between the BEGIN/END markers (the game is still a single file, so the
+   module cannot be loaded by path from both app/index.html and the root
+   web-demo copy). The file src/input.js is the source of truth;
+   tests/test-arch-inline-sync.js fails if the inline copy drifts from it.
+   It is pasted inside the IIFE, so it shares no globals with the page. */
+/* ==== BEGIN src/input.js ==== */
+'use strict';
+/**
+ * Penguin Peaks — input abstraction (Phase C prototype).
+ *
+ * Extracted from the input handling that today lives inline in
+ * app/index.html (lines ~1004-1132, 1374-1500): keyboard codes, touch
+ * buttons and gamepad buttons are three PHYSICAL sources for the same
+ * LOGICAL actions. This module owns that merge, and nothing else — it
+ * knows no DOM, no THREE, no game state — so it is unit-testable in Node
+ * and reusable by the menu system (PP-22 controller navigation) as well
+ * as by gameplay.
+ *
+ * Rules it enforces (each is a regression in the existing suite):
+ *  - PP-03: releasing one alias (W) must not clear a direction another
+ *    alias (ArrowUp) still holds. Sources are tracked independently and
+ *    the logical action is the OR of all sources.
+ *  - PP-15: focus loss clears EVERY held source, so no key can stick.
+ *  - PP-16: rebinding rejects duplicate bindings and reserved keys, and
+ *    defaults can always be restored.
+ *  - PP-20/21: jump/dash are EDGE actions (press queues, sim consumes);
+ *    slide is a LEVEL action (held). Touch uses the same press/hold/
+ *    release semantics as keyboard, so variable-height jump works on
+ *    every device.
+ *
+ * The game will adopt this module in migration Step 2 (ARCHITECTURE.md
+ * §4) by replacing recomputeKeys()/activeCodes/touchHeld/gamepadHeld
+ * with one InputState instance; the public behaviour (keys object shape,
+ * window.__game._input in test builds) is preserved.
+ */
+
+var ACTIONS = ['forward', 'back', 'left', 'right', 'jump', 'dash', 'slide'];
+var DIRECTIONS = ['forward', 'back', 'left', 'right'];
+// Codes the game reserves for UI / browser function; rebinding onto them
+// would make navigation or gameplay unusable (PP-16).
+var RESERVED_CODES = ['Escape', 'F5', 'F11', 'F12', 'Tab'];
+
+function defaultBindings() {
+  return {
+    forward: ['KeyW', 'ArrowUp'],
+    back: ['KeyS', 'ArrowDown'],
+    left: ['KeyA', 'ArrowLeft'],
+    right: ['KeyD', 'ArrowRight'],
+    jump: ['Space'],
+    dash: ['ShiftLeft', 'ShiftRight', 'KeyK'],
+    slide: ['KeyX']
+  };
+}
+
+function InputState(bindings) {
+  this.bindings = bindings ? JSON.parse(JSON.stringify(bindings)) : defaultBindings();
+  // Physical sources, tracked independently (PP-03).
+  this.keyboardCodes = {};   // code -> true while the key is physically down
+  this.touch = {};           // action -> true while a touch button is held
+  this.gamepad = {};         // action -> true while a pad button/axis is held
+  DIRECTIONS.forEach(function (d) { this.touch[d] = false; this.gamepad[d] = false; }, this);
+  this.touch.jump = false; this.touch.dash = false; this.touch.slide = false;
+  this.gamepad.jump = false; this.gamepad.dash = false; this.gamepad.slide = false;
+  // Edge-action queues: set on press, consumed once by the simulation.
+  this._jumpQueued = false;
+  this._dashQueued = false;
+  this.jumpHeld = false;     // held state, for variable-height jump (PP-21)
+  this._codeToAction = this._buildCodeMap();
+}
+
+InputState.prototype._buildCodeMap = function () {
+  var map = {};
+  var self = this;
+  Object.keys(this.bindings).forEach(function (action) {
+    self.bindings[action].forEach(function (code) { map[code] = action; });
+  });
+  return map;
+};
+
+/* ---- physical source events (called by DOM / gamepad polling) ---- */
+
+InputState.prototype.keyDown = function (code) {
+  if (this.keyboardCodes[code]) return; // OS key repeat: ignore, do not re-queue
+  this.keyboardCodes[code] = true;
+  var action = this._codeToAction[code];
+  if (action === 'jump') { this._jumpQueued = true; this.jumpHeld = true; }
+  if (action === 'dash') { this._dashQueued = true; }
+};
+
+InputState.prototype.keyUp = function (code) {
+  delete this.keyboardCodes[code];
+  if (this._codeToAction[code] === 'jump') {
+    // jumpHeld is false only when NO jump source is still held (PP-21).
+    this.jumpHeld = this._anyJumpSourceHeld();
+  }
+};
+
+InputState.prototype._anyJumpSourceHeld = function () {
+  var self = this;
+  var held = this.bindings.jump.some(function (code) { return !!self.keyboardCodes[code]; });
+  return held || this.touch.jump || this.gamepad.jump;
+};
+
+InputState.prototype.setTouch = function (action, held) {
+  if (ACTIONS.indexOf(action) < 0) throw new Error('unknown action "' + action + '"');
+  var was = !!this.touch[action];
+  this.touch[action] = !!held;
+  if (action === 'jump') {
+    if (held && !was) this._jumpQueued = true;
+    this.jumpHeld = this._anyJumpSourceHeld();
+  }
+  if (action === 'dash' && held && !was) this._dashQueued = true;
+};
+
+InputState.prototype.setGamepad = function (action, held) {
+  if (ACTIONS.indexOf(action) < 0) throw new Error('unknown action "' + action + '"');
+  var was = !!this.gamepad[action];
+  this.gamepad[action] = !!held;
+  if (action === 'jump') {
+    if (held && !was) this._jumpQueued = true;
+    this.jumpHeld = this._anyJumpSourceHeld();
+  }
+  if (action === 'dash' && held && !was) this._dashQueued = true;
+};
+
+/** Focus loss / pause / overlay open: clear every held source (PP-15). */
+InputState.prototype.clearAll = function () {
+  this.keyboardCodes = {};
+  var self = this;
+  ACTIONS.forEach(function (a) { self.touch[a] = false; self.gamepad[a] = false; });
+  this._jumpQueued = false;
+  this._dashQueued = false;
+  this.jumpHeld = false;
+};
+
+/* ---- logical actions (what the simulation reads, once per fixed step) ---- */
+
+InputState.prototype.actions = function () {
+  var self = this;
+  var out = { forward: false, back: false, left: false, right: false, slide: false };
+  DIRECTIONS.forEach(function (dir) {
+    var kb = self.bindings[dir].some(function (code) { return !!self.keyboardCodes[code]; });
+    out[dir] = kb || self.touch[dir] || self.gamepad[dir];
+  });
+  var slideKb = this.bindings.slide.some(function (code) { return !!this.keyboardCodes[code]; }, this);
+  out.slide = slideKb || this.touch.slide || this.gamepad.slide;
+  out.jumpHeld = this.jumpHeld;
+  return out;
+};
+
+/** Consume a queued jump press (edge). Returns true once per press. */
+InputState.prototype.consumeJump = function () {
+  var q = this._jumpQueued; this._jumpQueued = false; return q;
+};
+InputState.prototype.consumeDash = function () {
+  var q = this._dashQueued; this._dashQueued = false; return q;
+};
+InputState.prototype.hasQueuedJump = function () { return this._jumpQueued; };
+InputState.prototype.hasQueuedDash = function () { return this._dashQueued; };
+
+/* ---- rebinding (PP-16 / PP-17) ---- */
+
+/**
+ * Assign `code` to `action`. Returns { ok: true } or
+ * { ok: false, reason } — the caller shows the reason and leaves the old
+ * binding untouched. A code already bound to another action is rejected
+ * (no silent duplicates); reserved codes are rejected outright.
+ */
+InputState.prototype.rebind = function (action, code) {
+  if (ACTIONS.indexOf(action) < 0) return { ok: false, reason: 'unknown action' };
+  if (RESERVED_CODES.indexOf(code) >= 0) return { ok: false, reason: 'reserved key' };
+  var self = this;
+  var conflict = null;
+  Object.keys(this.bindings).forEach(function (a) {
+    if (a !== action && self.bindings[a].indexOf(code) >= 0) conflict = a;
+  });
+  if (conflict) return { ok: false, reason: 'already bound to ' + conflict };
+  this.bindings[action] = [code];
+  this._codeToAction = this._buildCodeMap();
+  return { ok: true };
+};
+
+InputState.prototype.restoreDefaults = function () {
+  this.bindings = defaultBindings();
+  this._codeToAction = this._buildCodeMap();
+};
+
+/**
+ * Replace the whole binding table (e.g. after the user rebinds a key in
+ * settings — the game owns the binding UI and its PP-16 conflict rules,
+ * InputState just tracks the result). Deep-copies, so later caller-side
+ * edits cannot corrupt live state. M4 Step 2: rebuildKeyMap() calls this
+ * so the game's saved bindings and the input state can never drift.
+ */
+InputState.prototype.setBindings = function (bindings) {
+  this.bindings = JSON.parse(JSON.stringify(bindings));
+  this._codeToAction = this._buildCodeMap();
+};
+
+InputState.prototype.serializeBindings = function () {
+  return JSON.parse(JSON.stringify(this.bindings));
+};
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    InputState: InputState, ACTIONS: ACTIONS, DIRECTIONS: DIRECTIONS,
+    RESERVED_CODES: RESERVED_CODES, defaultBindings: defaultBindings
+  };
+}
+/* ==== END src/input.js ==== */
 /* M2: keyMap is rebuilt from the (remappable) saved bindings, not a
    fixed literal — PP-03's per-source tracking still applies on top.
    actionCodes is the set of edge-action codes used by the PP-04 repeat
@@ -1161,6 +2346,10 @@ function renderSettingsPanel(){
 var keyMap={};
 var actionCodes={};
 var rebindingAction=null;
+/* M4 Step 2: the one InputState for the whole game, built from the
+   saved (possibly remapped) bindings. loadSave() has run by this point,
+   so saveData.settings.bindings is the live table. */
+input=new InputState(saveData.settings.bindings);
 function isBinding(action,code){ return saveData.settings.bindings[action].indexOf(code)>=0; }
 function rebuildKeyMap(){
   keyMap={}; actionCodes={};
@@ -1171,6 +2360,10 @@ function rebuildKeyMap(){
     saveData.settings.bindings[a].forEach(function(code){ actionCodes[code]=1; });
   });
   ['KeyC','KeyT','KeyR','KeyO','Enter'].forEach(function(code){ actionCodes[code]=1; });
+  /* M4 Step 2: keep the InputState bindings in lock-step with the saved
+     table (setBinding / restoreDefaultBindings end here), so a rebound
+     key fires through the new input path the same frame it is saved. */
+  if(input)input.setBindings(saveData.settings.bindings);
 }
 /* PP-16: conflicting bindings. A code may belong to exactly one action:
    assigning it elsewhere moves it off the old action — unless that
@@ -1244,15 +2437,22 @@ document.addEventListener('keydown',function(e){
   /* PP-04: rising-edge actions only. OS key auto-repeat must not re-fire
      pause, jump, dash, restart or modal toggles (a held P used to resume
      the game; a held Space used to spend the double jump). Movement keys
-     are level-based (activeCodes), so repeats are harmless there. Jump
-     buffering and coyote time are untouched — only the repeat edge is cut. */
+     are level-based (the InputState tracks them held), so repeats are
+     harmless there. Jump buffering and coyote time are untouched — only
+     the repeat edge is cut. */
   if(e.repeat){
     if(actionCodes[e.code])return;
   }
-  if(keyMap[e.code]){ activeCodes[e.code]=true; recomputeKeys(); e.preventDefault(); }
-  if(isBinding('jump',e.code)){ jumpQueued=true; audio(); e.preventDefault(); }
-  if(isBinding('dash',e.code)){ dashQueued=true; audio(); }
-  if(isBinding('slide',e.code)){ slideHeld=true; audio(); }
+  /* M4 Step 2: every physical key press goes through the InputState
+     first (it ignores OS auto-repeat itself and queues jump/dash edges);
+     the branches below only decide side effects (audio, preventDefault).
+     isBinding() still reads the saved table, which rebuildKeyMap() keeps
+     in lock-step with the InputState bindings. */
+  input.keyDown(e.code);
+  if(keyMap[e.code]){ recomputeKeys(); e.preventDefault(); }
+  if(isBinding('jump',e.code)){ audio(); e.preventDefault(); }
+  if(isBinding('dash',e.code)){ audio(); }
+  if(isBinding('slide',e.code)){ audio(); }
   if(e.code==='KeyC'){ audio(); if(anyPanelOpen())closePanels(); else openPanel('collectionScreen'); }
   if(e.code==='KeyT'){ audio(); if(anyPanelOpen())closePanels(); else openPanel('achScreen'); }
   if(e.code==='KeyO'){ audio(); if(anyPanelOpen())closePanels(); else openPanel('settingsScreen'); }
@@ -1261,8 +2461,10 @@ document.addEventListener('keydown',function(e){
   if((e.code==='Enter'||isBinding('jump',e.code))&&G.state==='start'&&!anyPanelOpen()){ startGame(); }
 });
 document.addEventListener('keyup',function(e){
-  if(keyMap[e.code]){ delete activeCodes[e.code]; recomputeKeys(); e.preventDefault(); }
-  if(isBinding('slide',e.code)){ slideHeld=false; }
+  /* M4 Step 2: the InputState drops the code (and recomputes jumpHeld);
+     slide needs no extra work — step() reads the merged slide level. */
+  input.keyUp(e.code);
+  if(keyMap[e.code]){ recomputeKeys(); e.preventDefault(); }
   if(isBinding('jump',e.code))releaseJumpCut();
 });
 /* PP-20/PP-21: ONE variable-height jump-release rule, shared by the
@@ -1276,8 +2478,8 @@ function releaseJumpCut(){
 }
 document.querySelectorAll('.tbtn[data-k]').forEach(function(b){
   var k=b.getAttribute('data-k');
-  function on(e){ e.preventDefault(); touchHeld[k]=true; recomputeKeys(); audio(); }
-  function off(e){ e.preventDefault(); touchHeld[k]=false; recomputeKeys(); }
+  function on(e){ e.preventDefault(); input.setTouch(k,true); recomputeKeys(); audio(); }
+  function off(e){ e.preventDefault(); input.setTouch(k,false); recomputeKeys(); }
   b.addEventListener('pointerdown',on); b.addEventListener('pointerup',off); b.addEventListener('pointerleave',off); b.addEventListener('pointercancel',off);
 });
 /* M2: gamepad support (Gamepad API). Polled once per rendered frame
@@ -1289,7 +2491,6 @@ document.querySelectorAll('.tbtn[data-k]').forEach(function(b){
    the gamepaddisconnected handler clears all input and auto-pauses. */
 var gamepadActive=false;
 var prevPadButtons=[];
-var padSlideHeld=false;
 /* PP-22: controller navigation. There was no focus model: A was a
    no-op while any panel was open and D-pad + A could select nothing
    on the start/pause/win screens, so a gamepad-only player could not
@@ -1302,7 +2503,7 @@ function navList(){
   if(!document.getElementById('settingsScreen').classList.contains('hidden'))return ['q-high','q-medium','q-low','fullscreenBtn','restoreBindingsBtn','settingsClose'];
   if(!document.getElementById('collectionScreen').classList.contains('hidden'))return ['collClose'];
   if(!document.getElementById('achScreen').classList.contains('hidden'))return ['achClose'];
-  if(G.state==='start')return ['startBtn','lvlBtn1','lvlBtn2','lvlBtn3','startCollBtn','startAchBtn'];
+  if(G.state==='start')return ['startBtn','lvlBtn1','lvlBtn2','lvlBtn3','lvlBtn4','startCollBtn','startAchBtn'];
   if(G.state==='paused')return ['resumeBtn','pauseCollBtn','pauseAchBtn','restartBtn2'];
   if(G.state==='won'||G.state==='over')return ['playAgainBtn'];
   return [];
@@ -1338,24 +2539,34 @@ function pollGamepad(){
   gamepadActive=!!pad;
   if(gamepadActive!==wasActive)renderControlsHelp();
   if(!pad){
-    gamepadHeld.forward=gamepadHeld.back=gamepadHeld.left=gamepadHeld.right=false;
-    padSlideHeld=false; prevPadButtons=[]; recomputeKeys(); clearNavFocus(); navListKey=''; return;
+    /* M4 Step 2: the pad is gone — drop every gamepad source. The
+       keyboard/touch sources are untouched (a pad disconnect must not
+       eat a held W). */
+    ['forward','back','left','right','slide'].forEach(function(a){ input.setGamepad(a,false); });
+    prevPadButtons=[]; recomputeKeys(); clearNavFocus(); navListKey=''; return;
   }
   var DZ=0.25;
   function dz(v){ return Math.abs(v)<DZ?0:v; }
   var ax=dz(pad.axes[0]||0), ay=dz(pad.axes[1]||0);
   var b=pad.buttons||[];
   function pressed(i){ return !!(b[i]&&b[i].pressed); }
-  gamepadHeld.forward=ay<0||pressed(12);
-  gamepadHeld.back=ay>0||pressed(13);
-  gamepadHeld.left=ax<0||pressed(14);
-  gamepadHeld.right=ax>0||pressed(15);
-  padSlideHeld=pressed(3);
+  /* M4 Step 2: level sources are re-asserted every poll; the InputState
+     derives the jump/dash edges internally (rising edge only), so a held
+     A never re-queues. Menu A/X handling below keeps its own edge() calls
+     for navigation — the queued jump/dash is drained by the transition
+     (startGame/resumeGame/resetGame/openPanel all clear the queues). */
+  input.setGamepad('forward',ay<0||pressed(12));
+  input.setGamepad('back',ay>0||pressed(13));
+  input.setGamepad('left',ax<0||pressed(14));
+  input.setGamepad('right',ax>0||pressed(15));
+  input.setGamepad('slide',pressed(3));
+  input.setGamepad('jump',pressed(0));
+  input.setGamepad('dash',pressed(2));
   recomputeKeys();
   function edge(i){ var now=pressed(i); var was=!!prevPadButtons[i]; prevPadButtons[i]=now; return now&&!was; }
   var prevA=!!prevPadButtons[0]; /* PP-21: A release = variable jump */
   if(edge(0)){ /* A: jump / confirm */
-    if(G.state==='playing'){ jumpQueued=true; audio(); }
+    if(G.state==='playing'){ audio(); }
     /* PP-22: a focused menu button wins over the legacy confirm — but
        only off the playing field (jump keeps priority while playing). */
     else if(navFocusId){ activateNavFocus(); }
@@ -1364,7 +2575,7 @@ function pollGamepad(){
     else if((G.state==='won'||G.state==='over')&&!anyPanelOpen())resetGame(true);
   }
   if(prevA&&!pressed(0))releaseJumpCut(); /* PP-21: releasing A cuts a rising jump, like releasing Space */
-  if(edge(2)&&G.state==='playing'){ dashQueued=true; audio(); } /* X: dash */
+  if(edge(2)&&G.state==='playing'){ audio(); } /* X: dash (the queue is the InputState's rising edge above) */
   if(edge(9)){ /* Start: pause / resume / close panel */
     if(anyPanelOpen())closePanels();
     else if(G.state==='playing')pauseGame();
@@ -1391,16 +2602,12 @@ window.addEventListener('gamepaddisconnected',function(){ renderControlsHelp(); 
    auto-pauses a running game, and requires a deliberate resume — the
    game never moves again until fresh input arrives. */
 function clearAllInput(){
-  for(var c in activeCodes)delete activeCodes[c];
-  touchHeld.forward=touchHeld.back=touchHeld.left=touchHeld.right=false;
-  gamepadHeld.forward=gamepadHeld.back=gamepadHeld.left=gamepadHeld.right=false;
-  padSlideHeld=false;
-  /* PP-15: the keyboard/touch slide level (slideHeld) is a held input
-     like the rest — it must be cleared here too, or a slide held across
-     Alt+Tab re-engages on resume with no key held. The slide state
-     itself goes with it. */
-  slideHeld=false; G.sliding=false;
-  jumpQueued=false; dashQueued=false;
+  /* M4 Step 2: one call drops every held source and every queued edge
+     (keyboard, touch, gamepad, jump/dash queues, slide levels). */
+  input.clearAll();
+  /* PP-15: the slide STATE goes with the held input — a slide held
+     across Alt+Tab must not re-engage on resume with no key held. */
+  G.sliding=false;
   G.jumpBuffer=0; G.coyote=0;
   recomputeKeys();
 }
@@ -1412,20 +2619,25 @@ window.addEventListener('blur',handleFocusLoss);
 document.addEventListener('visibilitychange',function(){ if(document.hidden)handleFocusLoss(); });
 window.addEventListener('gamepaddisconnected',function(){ handleFocusLoss(); });
 var jb=document.getElementById('jumpBtn');
-jb.addEventListener('pointerdown',function(e){ e.preventDefault(); jumpQueued=true; audio(); });
+/* M4 Step 2: touch jump goes through the InputState, so it shares the
+   keyboard's press/queue/release semantics (PP-21). */
+jb.addEventListener('pointerdown',function(e){ e.preventDefault(); input.setTouch('jump',true); audio(); });
 /* PP-21: touch JUMP release ends the jump early, exactly like releasing
    Space — pointerup/leave/cancel all call the shared releaseJumpCut(). */
-jb.addEventListener('pointerup',function(e){ e.preventDefault(); releaseJumpCut(); });
-jb.addEventListener('pointerleave',function(e){ e.preventDefault(); releaseJumpCut(); });
-jb.addEventListener('pointercancel',function(e){ e.preventDefault(); releaseJumpCut(); });
+jb.addEventListener('pointerup',function(e){ e.preventDefault(); input.setTouch('jump',false); releaseJumpCut(); });
+jb.addEventListener('pointerleave',function(e){ e.preventDefault(); input.setTouch('jump',false); releaseJumpCut(); });
+jb.addEventListener('pointercancel',function(e){ e.preventDefault(); input.setTouch('jump',false); releaseJumpCut(); });
 var dbtn=document.getElementById('dashBtn');
-dbtn.addEventListener('pointerdown',function(e){ e.preventDefault(); dashQueued=true; audio(); });
+dbtn.addEventListener('pointerdown',function(e){ e.preventDefault(); input.setTouch('dash',true); audio(); });
+dbtn.addEventListener('pointerup',function(e){ e.preventDefault(); input.setTouch('dash',false); });
+dbtn.addEventListener('pointerleave',function(e){ e.preventDefault(); input.setTouch('dash',false); });
+dbtn.addEventListener('pointercancel',function(e){ e.preventDefault(); input.setTouch('dash',false); });
 /* M2: touch belly-slide button (hold). */
 var sbtn=document.getElementById('slideBtn');
-sbtn.addEventListener('pointerdown',function(e){ e.preventDefault(); slideHeld=true; audio(); });
-sbtn.addEventListener('pointerup',function(e){ e.preventDefault(); slideHeld=false; });
-sbtn.addEventListener('pointerleave',function(e){ e.preventDefault(); slideHeld=false; });
-sbtn.addEventListener('pointercancel',function(e){ e.preventDefault(); slideHeld=false; });
+sbtn.addEventListener('pointerdown',function(e){ e.preventDefault(); input.setTouch('slide',true); audio(); });
+sbtn.addEventListener('pointerup',function(e){ e.preventDefault(); input.setTouch('slide',false); });
+sbtn.addEventListener('pointerleave',function(e){ e.preventDefault(); input.setTouch('slide',false); });
+sbtn.addEventListener('pointercancel',function(e){ e.preventDefault(); input.setTouch('slide',false); });
 document.getElementById('collBtn').addEventListener('click',function(){ audio(); openPanel('collectionScreen'); });
 document.getElementById('achBtn').addEventListener('click',function(){ audio(); openPanel('achScreen'); });
 document.getElementById('settingsBtn').addEventListener('click',function(){ audio(); openPanel('settingsScreen'); });
@@ -1446,7 +2658,7 @@ renderer.domElement.addEventListener('pointerdown',function(){ audio(); });
 
 /* ============ FLOW ============ */
 /* PP-05: centralize the transient input/physics reset. resetGame() used to
-   omit jumpQueued (and jumpBuffer / coyote / grounded / facing / dash
+   omit the queued jump (and jumpBuffer / coyote / grounded / facing / dash
    state), so a Space queued before a restart fired a jump on the first
    step after the reset (vy 10.07). Two levels:
    - clearQueuedActions(): only things that can FIRE an action after a
@@ -1457,14 +2669,17 @@ renderer.domElement.addEventListener('pointerdown',function(){ audio(); });
      still held down is live input, not stale input; focus loss (PP-07)
      is the place that clears those. */
 function clearQueuedActions(){
-  jumpQueued=false; dashQueued=false;
+  /* M4 Step 2: drain the InputState edge queues (a queued jump/dash
+     must not fire after a pause/resume/panel boundary). Held PHYSICAL
+     keys are NOT cleared here — see clearAllInput / PP-07. */
+  input.consumeJump(); input.consumeDash();
   G.jumpBuffer=0; G.coyote=0;
 }
 function clearTransientInput(){
   clearQueuedActions();
   G.grounded=false; G.airJumps=0;
   G.dashT=0; G.dashCd=0; G.dashDirX=0; G.dashDirZ=-1;
-  G.sliding=false; G.slideDirX=0; G.slideDirZ=-1; slideHeld=false;
+  G.sliding=false; G.slideDirX=0; G.slideDirZ=-1;
   G.musicT=0; G.musicStep=0;
   G.invuln=0; G.facing=0; G.walkPhase=0; G.squash=0; G.stretch=0;
   G.wasGrounded=true; G.combo=0; G.comboT=0; G._flagWarned=0;
@@ -1482,14 +2697,14 @@ function startGame(){
 function renderLevelSelect(){
   var el=document.getElementById('levelSelect');
   if(!el)return;
-  var names=['','Sunset Shallows','Crab Crossing','Flag Peak'];
+  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns'];
   var html='<div style="font-size:12.5px;color:#cfc4ee;margin-bottom:2px">Or jump straight in:</div>';
-  for(var w=1;w<=3;w++){
+  for(var w=1;w<=4;w++){
     var locked=w>saveData.unlockedWorld;
     html+='<button class="ghostbtn" id="lvlBtn'+w+'" style="margin:6px 4px 0;'+(locked?'opacity:.45':'')+'"'+(locked?' disabled':'')+'>'+(locked?'🔒 ':'')+'World '+w+' — '+names[w]+'</button>';
   }
   el.innerHTML=html;
-  for(var w2=1;w2<=3;w2++){
+  for(var w2=1;w2<=4;w2++){
     (function(w){
       var b=document.getElementById('lvlBtn'+w);
       if(b)b.addEventListener('click',function(){ audio(); startGameAtWorld(w); });
@@ -1503,24 +2718,39 @@ function startGameAtWorld(n){
      victory condition is this world's 8 fish + its end, and the run
      records a per-world best only. */
   G.mode='world'; G.world=n;
-  if(n>=2){
+  /* WS-W4: exact matches now (n===4 must NOT activate the Worlds 1-2
+     checkpoints — a Crystal Caverns run never goes back there). */
+  if(n===2){
     checkpoints[0].active=true;
     checkpoints[0].visual.flag.material.color.set(0x2ecc71);
     if(checkpoints[0].beam){ checkpoints[0].beam.material.color.set(0x2ecc71); checkpoints[0].beam.material.opacity=0.3; }
-    G.spawn.set(0,1.2,-32); G.hasDoubleJump=true; G.airJumps=1; G.level=2;
+    G.spawn.set(LEVELS[1].spawn.x,LEVELS[1].spawn.y,LEVELS[1].spawn.z); G.hasDoubleJump=true; G.airJumps=1; G.level=2;
   }
-  if(n>=3){
+  if(n===3){
     checkpoints[1].active=true;
     checkpoints[1].visual.flag.material.color.set(0x2ecc71);
     if(checkpoints[1].beam){ checkpoints[1].beam.material.color.set(0x2ecc71); checkpoints[1].beam.material.opacity=0.3; }
-    G.spawn.set(0,3.1,-75); G.hasDash=true; G.level=3;
+    G.spawn.set(LEVELS[2].spawn.x,LEVELS[2].spawn.y,LEVELS[2].spawn.z); G.hasDash=true; G.level=3;
+  }
+  if(n===4){
+    /* WS-W4: Crystal Caverns — a three-level chain, not one island.
+       The player starts at Level 1's spawn with both moves already
+       taught (double jump + dash), the cavern palette + music, and the
+       L1 teach toast on its safe entry pad. Worlds 1-3 checkpoints
+       stay inactive: this run never goes back there. */
+    G.level=4; G.levelId='world4-level1';
+    G.spawn.set(LEVELS_W4[0].spawn.x,LEVELS_W4[0].spawn.y,LEVELS_W4[0].spawn.z);
+    G.hasDoubleJump=true; G.airJumps=1; G.hasDash=true; G.levelStartTime=0;
+    applyTheme(w4Theme(BUILT_LEVELS_W4[0].level));
+    showTeach(TEACH_W4_L1_TITLE,TEACH_W4_L1_BODY,0);
+    G._w4ToastShown=true;
   }
   G.pos.copy(G.spawn);
   document.getElementById('startScreen').classList.add('hidden');
   document.getElementById('dashBtn').classList.toggle('show',G.hasDash);
   renderControlsHelp();
   G.state='playing';
-  toast('Go Pebbles! World '+n+' — '+['','Sunset Shallows','Crab Crossing','Flag Peak'][n]+'!',2600);
+  toast('Go Pebbles! World '+n+' — '+['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns'][n]+'!',2600);
   updateHUD();
 }
 function pauseGame(){
@@ -1562,14 +2792,19 @@ function fillEndScreen(){
 function winWorld(){
   G.state='won'; G.invuln=0; /* PP-41: end the blink — invuln never decays off the playing field */ sfxWin();
   var w=G.world;
+  /* WS-W4: World 4 fish are the sum of its three per-level counts (25
+     total); Worlds 1-3 keep the zone count (8). */
+  var wFish=w===4?((G.levelFish['world4-level1']||0)+(G.levelFish['world4-level2']||0)+(G.levelFish['world4-level3']||0)):G.zoneFish[w-1];
+  var wTotal=w===4?25:8;
   var prev=saveData.worldBest[w];
-  if(!prev||G.time<prev.time)saveData.worldBest[w]={time:G.time,fish:G.zoneFish[w-1]};
+  if(!prev||G.time<prev.time)saveData.worldBest[w]={time:G.time,fish:wFish};
+  if(w===3&&saveData.unlockedWorld<4){ saveData.unlockedWorld=4; renderLevelSelect(); } /* WS-W4: clearing World 3 unlocks Crystal Caverns */
   persist();
-  var names=['','Sunset Shallows','Crab Crossing','Flag Peak'];
+  var names=['','Sunset Shallows','Crab Crossing','Flag Peak','Crystal Caverns'];
   document.getElementById('winTitle').textContent='🏆 World '+w+' Complete!';
-  document.getElementById('winText').textContent='Pebbles cleared '+names[w]+' — every fish in the world, and the end reached. The full adventure still awaits!';
+  document.getElementById('winText').textContent=w===4?'Pebbles reached the Heart of the Crystal — all three cavern levels cleared! The full adventure still awaits!':'Pebbles cleared '+names[w]+' — every fish in the world, and the end reached. The full adventure still awaits!';
   var lines=[];
-  lines.push('🐟 World '+w+' fish: '+G.zoneFish[w-1]+'/8 — all collected!');
+  lines.push('🐟 World '+w+' fish: '+wFish+'/'+wTotal+(wFish>=wTotal?' — all collected!':''));
   lines.push('⏱ Time: '+fmtTime1(G.time)+(prev?' · Best: '+fmtTime1(saveData.worldBest[w].time):''));
   document.getElementById('winMedals').innerHTML=lines.map(function(l){ return '<div class="medalLine">'+l+'</div>'; }).join('');
   fillEndScreen();
@@ -1579,6 +2814,8 @@ function winWorld(){
 function winGame(){
   G.state='won'; G.invuln=0; /* PP-41: end the blink — invuln never decays off the playing field */ sfxWin();
   saveData.wins++;
+  /* WS-W4: winning the adventure unlocks Crystal Caverns (World 4). */
+  if(saveData.unlockedWorld<4){ saveData.unlockedWorld=4; renderLevelSelect(); }
   /* PP-13: a run interrupted by a long stall (lost sim time) is not a
      valid competitive run — it still wins, but its time earns no best
      and no Speedy achievement. */
@@ -1605,7 +2842,9 @@ function gameOver(){
   var lines=[];
   if(G.fish<20)lines.push('You needed 20 fish to make the flag count — you collected '+G.fish+'. '+(20-G.fish)+' fish short!');
   else lines.push('You had all 20 fish — only the flag at the far peak was left!');
-  lines.push('You reached World '+G.level+' of 3'+(G.level<3?' — World '+(G.level+1)+' was next.':' — the final world. So close!'));
+  /* WS-W4: a World 4 run ends at World 4 of 4, not "of 3". */
+  var totalWorlds=(G.mode==='world'&&G.world===4)?4:3;
+  lines.push('You reached World '+G.level+' of '+totalWorlds+(G.level<totalWorlds?' — World '+(G.level+1)+' was next.':' — the final world. So close!'));
   document.getElementById('winMedals').innerHTML=lines.map(function(l){ return '<div class="medalLine">'+l+'</div>'; }).join('');
   fillEndScreen();
   document.getElementById('winHearts').textContent=0;
@@ -1631,11 +2870,24 @@ function resetGame(startPlaying){
   errBox.style.display='none'; errBox.textContent=''; /* PP-31: clear any fault message on restart */
   G.squash=0; G.stretch=0; G.combo=0; G.comboT=0; G.wasGrounded=true; G.groundPlat=null;
   G.hasDoubleJump=false; G.hasDash=false; G.airJumps=0; G.dashT=0; G.dashCd=0;
-  G.tookDamage=false; G.zoneFish=[0,0,0]; dashQueued=false; hideTeach(); renderControlsHelp();
+  G.tookDamage=false; G.zoneFish=[0,0,0]; input.consumeDash(); hideTeach(); renderControlsHelp();
+  /* WS-W4: fresh World 4 state + sunset theme on every restart (a
+     restart after a W4 run must not leave the cavern palette or a
+     half-finished level behind). startGameAtWorld(4) re-applies the
+     cavern theme after this. */
+  G.levelId='world1-level1'; G.levelFish={}; G.levelsDone={}; G.levelStartTime=0; G.levelSecrets=[]; G._w4ToastShown=false;
+  applyTheme(SUNSET_THEME);
   document.getElementById('dashBtn').classList.remove('show');
   closeAllOverlays();
-  G.spawn.set(0,0,2); G.pos.copy(G.spawn);
+  G.spawn.set(LEVELS[0].spawn.x,LEVELS[0].spawn.y,LEVELS[0].spawn.z); G.pos.copy(G.spawn);
   fishes.forEach(function(f){ f.taken=false; f.mesh.visible=true; });
+  /* W4: collapsing platforms reset to solid/idle on restart (a restart
+     must never leave a bridge fallen from the previous attempt). */
+  platforms.forEach(function(p){
+    if(p.collapse){ p.collapse.state='idle'; p.collapse.t=0; p.collapse.sink=0;
+      if(p.crackGroup)p.crackGroup.visible=false;
+      p.mesh.position.y=p.top-1.1; if(p.tip)p.tip.position.y=p.top-3.5; }
+  });
   checkpoints.forEach(function(c){ c.active=false; c.visual.flag.material.color.set(0x888899); if(c.beam){ c.beam.material.color.set(0x9fb7c9); c.beam.material.opacity=0.13; } });
   if(startPlaying)G.state='playing';
   updateHUD();
@@ -1670,6 +2922,7 @@ function platformAt(x,z,footY){
   var best=null;
   for(var i=0;i<platforms.length;i++){
     var p=platforms[i];
+    if(p.collapse&&p.collapse.state==='fallen')continue; /* W4: a fallen collapsing platform is not solid — the player falls with it */
     var m=p.moveAxis?0.9:0.28; /* D2: moving platforms get a wider grounding margin so a large frame time cannot swing the platform out from under the penguin */
     if(Math.abs(x-p.x)<=p.w/2+m && Math.abs(z-p.z)<=p.d/2+m){
       if(p.top<=footY+0.55 && (!best||p.top>best.top))best=p;
@@ -1695,8 +2948,26 @@ function step(dt){
       if(p.moveAxis==='z'){ p.z=p.baseZ+Math.sin(G.gameClock*p.moveSpeed+p.phase)*p.moveRange; }
       if(p.moveAxis==='y'){ p.top=p.baseTop+Math.sin(G.gameClock*p.moveSpeed+p.phase)*p.moveRange; }
       p.dx=p.x-ox; p.dz=p.z-oz; p.dtop=p.top-ot;
-      p.mesh.position.x=p.x; p.mesh.position.z=p.z; p.mesh.position.y=p.top-1.1;
-      if(p.tip){ p.tip.position.x=p.x; p.tip.position.z=p.z; p.tip.position.y=p.top-3.5; }
+      /* W4 collapsing ice: the timer runs on sim time (frozen on pause,
+         since this whole loop is playing-only) regardless of player
+         position. Cracking -> fallen sinks the mesh 2.6 units over
+         0.25 s with a burst; respawn restores it solid at full height. */
+      if(p.collapse){
+        var cc=p.collapse;
+        if(cc.state==='cracking'){
+          cc.t+=dt;
+          if(cc.t>=CRACK_TIME){ cc.state='fallen'; cc.t=0; cc.sink=0; sfxCollapse();
+            spawnBurst(p.x,p.top+0.4,p.z,0xbfe9ff,14,2.0,2.2,-2);
+            if(p.crackGroup)p.crackGroup.visible=false; }
+        }else if(cc.state==='fallen'){
+          cc.t+=dt; cc.sink=Math.min(1,cc.t/0.25);
+          if(cc.t>=COLLAPSE_RESPAWN){ cc.state='idle'; cc.t=0; cc.sink=0;
+            spawnBurst(p.x,p.top+0.4,p.z,0x9fdcff,8,1.4,1.6,-1); }
+        }
+      }
+      var sink=(p.collapse?p.collapse.sink:0)*2.6;
+      p.mesh.position.x=p.x; p.mesh.position.z=p.z; p.mesh.position.y=p.top-1.1-sink;
+      if(p.tip){ p.tip.position.x=p.x; p.tip.position.z=p.z; p.tip.position.y=p.top-3.5-sink; }
     });
   }
 
@@ -1721,14 +2992,26 @@ function step(dt){
     if(moving){ var l=Math.hypot(ix,iz); ix/=l; iz/=l; G.facing=Math.atan2(ix,iz); } /* model faces local +Z: atan2(ix,iz) points the beak along travel */
     var targetVX=ix*SPEED, targetVZ=iz*SPEED;
     if(!G.sliding){
-      var accel=G.grounded?22:AIR_ACCEL;
-      G.vel.x+=(targetVX-G.vel.x)*Math.min(1,accel*dt);
-      G.vel.z+=(targetVZ-G.vel.z)*Math.min(1,accel*dt);
-      if(!moving&&G.grounded){ G.vel.x*=Math.max(0,1-14*dt); G.vel.z*=Math.max(0,1-14*dt); }
+      if(!moving&&G.grounded&&G.groundPlat&&G.groundPlat.slippery){
+        /* W4 slippery crystal (WORLD4_MECHANICS §1): releasing input
+           does NOT brake — the accel-toward-zero below would swamp the
+           friction term (22/s^2 vs 3.5/s) and make the flag a no-op, so
+           on slippery ground with no input ONLY the ~1/4 ground
+           friction applies (3.5/s vs 14/s). The penguin glides to a
+           stop over ~2 units from full run speed (~4x the normal stop);
+           steering toward input (22/s^2, unchanged) or the belly-slide
+           brake (6/s^2, in the slide block below) stops it sooner. */
+        G.vel.x*=Math.max(0,1-3.5*dt); G.vel.z*=Math.max(0,1-3.5*dt);
+      }else{
+        var accel=G.grounded?22:AIR_ACCEL;
+        G.vel.x+=(targetVX-G.vel.x)*Math.min(1,accel*dt);
+        G.vel.z+=(targetVZ-G.vel.z)*Math.min(1,accel*dt);
+        if(!moving&&G.grounded){ G.vel.x*=Math.max(0,1-14*dt); G.vel.z*=Math.max(0,1-14*dt); }
+      }
     }
 
     /* jumping: buffer + coyote time */
-    if(jumpQueued){ G.jumpBuffer=JUMP_BUFFER; jumpQueued=false; } else if(G.jumpBuffer>0)G.jumpBuffer-=dt;
+    if(input.consumeJump()){ G.jumpBuffer=JUMP_BUFFER; } else if(G.jumpBuffer>0)G.jumpBuffer-=dt;
     if(G.grounded){ G.coyote=COYOTE_TIME; G.airJumps=G.hasDoubleJump?1:0; } else if(G.coyote>0)G.coyote-=dt;
     if(G.jumpBuffer>0&&G.coyote>0){ G.vy=JUMP; G.grounded=false; G.coyote=0; G.jumpBuffer=0; G.stretch=1; sfxJump(); spawnBurst(G.pos.x,G.pos.y+0.15,G.pos.z,0xffffff,5,1.1,0.7,-1.5);
       /* M2: jumping out of a belly slide keeps the slide momentum as a
@@ -1744,8 +3027,7 @@ function step(dt){
 
     /* dash (World 3 move): a short horizontal burst in the input/facing direction */
     if(G.dashCd>0)G.dashCd-=dt;
-    if(dashQueued){
-      dashQueued=false;
+    if(input.consumeDash()){
       if(G.hasDash&&G.dashCd<=0&&G.dashT<=0){
         var ddx=ix, ddz=iz;
         if(ddx===0&&ddz===0){ ddx=Math.sin(G.facing); ddz=Math.cos(G.facing); }
@@ -1775,7 +3057,7 @@ function step(dt){
        It ends when X is released, speed falls below 2.5, the penguin
        leaves the ground, or the player jumps out of it (hop boost above).
        Dash and slide are mutually exclusive (dashT check on engage). */
-    var slideInput=slideHeld||padSlideHeld; /* M2: keyboard X or gamepad Y */
+    var slideInput=input.actions().slide; /* M2: keyboard X, touch slide button or gamepad Y — one merged level */
     if(slideInput&&G.grounded&&!G.sliding&&G.dashT<=0&&Math.hypot(G.vel.x,G.vel.z)>2.5){
       G.sliding=true;
       var svx=G.vel.x, svz=G.vel.z; var sl=Math.hypot(svx,svz)||1;
@@ -1827,6 +3109,14 @@ function step(dt){
     var plat=platformAt(G.pos.x,G.pos.z,prevY);
     var fallSpeed=-G.vy;
     G.grounded=false;
+    /* W4 collapsing ice: touching (grounded on) an idle collapsing
+       platform starts the 0.8 s crack. The warning (crack decals +
+       creak + toast) is mandatory — the collapse must never surprise. */
+    if(plat&&plat.collapse&&plat.collapse.state==='idle'&&G.vy<=0.5&&G.pos.y<=plat.top+0.02&&prevY>=plat.top-0.6){
+      plat.collapse.state='cracking'; plat.collapse.t=0; sfxCrack();
+      if(plat.crackGroup)plat.crackGroup.visible=true;
+      toast('⚠️ The ice is cracking — keep moving!',1500);
+    }
     if(plat&&G.vy<=0.5&&G.pos.y<=plat.top+0.02&&prevY>=plat.top-0.6){
       G.pos.y=plat.top; G.vy=0; G.grounded=true;
       G.groundPlat=plat; /* D2: remembered for the unconditional carry above; the ride delta is NOT added here or it would apply twice per frame */
@@ -1888,6 +3178,17 @@ function step(dt){
         var dy=Math.abs((G.pos.y+0.9)-f.mesh.position.y);
         if(d<0.95&&dy<1.3){
           f.taken=true; f.mesh.visible=false; G.fish++;
+          /* WS-W4: per-level fish counts (zoneFish cannot tell W4 levels
+             apart) + secret-fish tracking for the per-level record. */
+          if(f.levelId){
+            G.levelFish[f.levelId]=(G.levelFish[f.levelId]||0)+1;
+            var fLv=levelById(f.levelId);
+            if(fLv&&(fLv.secrets||[]).length){
+              fLv.secrets.forEach(function(s){
+                if(s.fishIndex===f.fishIndex&&G.levelSecrets.indexOf(s.id)<0)G.levelSecrets.push(s.id);
+              });
+            }
+          }
           G.zoneFish[f.zone-1]++; saveData.lifetimeFish++;
           if(G.zoneFish[f.zone-1]>(saveData.bestZone[f.zone-1]||0))saveData.bestZone[f.zone-1]=G.zoneFish[f.zone-1];
           persist();
@@ -1920,8 +3221,16 @@ function step(dt){
           c.visual.flag.material.color.set(0x2ecc71);
           if(c.beam){ c.beam.material.color.set(0x2ecc71); c.beam.material.opacity=0.3; }
           spawnBurst(c.pos.x,c.top+1.2,c.pos.z,0x2ecc71,16,2.4,3,-2);
-          sfxCheckpoint(); G.level=c.id+1; updateHUD();
-          toast('✅ Checkpoint '+c.id+' saved! Level '+G.level+' begins',2200);
+          /* WS-W4: checkpoint ids 1-2 are Worlds 1-2 (G.level follows);
+             World 4 checkpoints (ids 3+) never move G.level — the level
+             advances only via completeW4Level() at the level goal. */
+          sfxCheckpoint(); if(c.id<=2)G.level=c.id+1; updateHUD();
+          if(c.levelId&&c.levelId.indexOf('world4-')===0){
+            var cpLv=w4LevelById(c.levelId);
+            toast('✅ Checkpoint saved! '+(cpLv?cpLv.name:'Crystal Caverns'),2200);
+          }else{
+            toast('✅ Checkpoint '+c.id+' saved! Level '+G.level+' begins',2200);
+          }
           if(c.id===1&&!G.hasDoubleJump){
             /* Sawtooth: World 2 teaches DOUBLE JUMP here, on this safe island,
                before the high route ahead needs it. */
@@ -1961,8 +3270,10 @@ function step(dt){
       /* PP-11: individual-world challenge end — this world's own end, not
          the 20-fish adventure flag. Checked every step (not only on
          checkpoint activation), so reaching the end short of 8 fish warns,
-         and finishing the set and coming back still wins. */
-      if(G.mode==='world'){
+         and finishing the set and coming back still wins.
+         WS-W4: World 4 is excluded — it ends via per-level goal chaining
+         (completeW4Level, below), not a single end checkpoint. */
+      if(G.mode==='world'&&G.world!==4){
         var wEnd=G.world<3?checkpoints[G.world-1]:null;
         var wEndReached=false;
         if(wEnd)wEndReached=Math.hypot(G.pos.x-wEnd.pos.x,G.pos.z-wEnd.pos.z)<3.4&&Math.abs(G.pos.y-wEnd.top)<1.5;
@@ -1976,6 +3287,34 @@ function step(dt){
         }
       }
     }
+    if(G.state==='playing'){
+      /* WS-W4: World 4 level-goal chaining — reaching the current
+         level's goal with its fishRequired completes the level (recorded,
+         then the next level's spawn); the final level wins the world.
+         Checked every step, so arriving short of fish, collecting the
+         rest and coming back still completes the level. */
+      if(G.mode==='world'&&G.world===4){
+        var w4lv=w4LevelById(G.levelId);
+        if(w4lv&&!G.levelsDone[w4lv.id]&&(G.levelFish[w4lv.id]||0)>=w4lv.fishRequired&&
+           Math.hypot(G.pos.x-w4lv.goal.x,G.pos.z-w4lv.goal.z)<3.4&&Math.abs(G.pos.y-w4lv.goal.top)<1.5){
+          completeW4Level();
+        }
+      }
+      /* WS-W4: wandering into the caverns in adventure mode switches the
+         palette + music (hysteresis so the boundary never flickers); the
+         L1 teach toast fires once on first entry, in either mode. */
+      if(G.mode==='adventure'){
+        /* The W4 entry pad spans z -125.5..-118.5 and the flag sits at
+           -117: switch on stepping onto the pad (z < -120), restore on
+           stepping back south (z > -116) — hysteresis, no flicker. */
+        if(G.pos.z<-120&&G.musicTrack!=='crystal-caverns')applyTheme(w4Theme(BUILT_LEVELS_W4[0].level));
+        else if(G.pos.z>-116&&G.musicTrack==='crystal-caverns')applyTheme(SUNSET_THEME);
+      }
+      if(!G._w4ToastShown&&G.pos.z<-119){
+        G._w4ToastShown=true;
+        showTeach(TEACH_W4_L1_TITLE,TEACH_W4_L1_BODY,0);
+      }
+    }
     /* walk anim phase */
     if(moving&&G.grounded)G.walkPhase+=dt*11; else G.walkPhase*=0.9;
     G.wasGrounded=G.grounded;
@@ -1984,6 +3323,8 @@ function step(dt){
 
   /* ---- ambient animation (all states) ---- */
   var t=G.cosmeticT; /* PP-02: look-only clock; gameplay never reads wall time */
+  /* W4: crystal spikes + the Crystal Heart pulse their emissive glow. */
+  crystalPulseMats.forEach(function(p){ p.mat.emissiveIntensity=0.45+0.3*Math.sin(t*p.speed+p.phase); });
   fishes.forEach(function(f){ if(!f.taken){ f.mesh.rotation.y=t*2.4+f.phase; f.mesh.position.y=f.baseY+Math.sin(t*2.5+f.phase)*0.14; if(f.glow){ var gs=1.5+Math.sin(t*3.2+f.phase)*0.3; f.glow.scale.set(gs,gs,1); } } });
   updateParticles(dt);
   goalBeam.material.opacity=0.2+Math.sin(t*2.2)*0.07;
@@ -2047,8 +3388,22 @@ function step(dt){
     landingShadow.material.opacity=Math.max(0.10,0.34-hgt*0.03);
   } else landingShadow.visible=false;
   var nextObj=null;
-  for(var ci=0;ci<checkpoints.length;ci++){ if(!checkpoints[ci].active){ nextObj={x:checkpoints[ci].x,y:checkpoints[ci].top+4.6,z:checkpoints[ci].z}; break; } }
-  if(!nextObj)nextObj={x:flagPos.x,y:flagPos.y+5.2,z:flagPos.z};
+  for(var ci=0;ci<checkpoints.length;ci++){
+    var cp=checkpoints[ci];
+    if(cp.active)continue;
+    /* WS-W4: the marker only points at checkpoints of the current mode
+       — adventure never points into World 4, and a World 4 run never
+       points back at Worlds 1-3. */
+    if(G.mode==='world'&&G.world===4){ if(!cp.levelId||cp.levelId.indexOf('world4-')!==0)continue; }
+    else if(cp.levelId&&cp.levelId.indexOf('world4-')===0)continue;
+    nextObj={x:cp.x,y:cp.top+4.6,z:cp.z}; break;
+  }
+  if(!nextObj){
+    if(G.mode==='world'&&G.world===4){
+      var gl=w4LevelById(G.levelId);
+      nextObj=gl?{x:gl.goal.x,y:gl.goal.top+5.2,z:gl.goal.z}:{x:flagPos.x,y:flagPos.y+5.2,z:flagPos.z};
+    }else nextObj={x:flagPos.x,y:flagPos.y+5.2,z:flagPos.z};
+  }
   objectiveMarker.visible=(G.state==='playing');
   objectiveMarker.position.set(nextObj.x,nextObj.y+Math.sin(t*2.4)*0.25,nextObj.z);
   objectiveMarker.rotation.y=t*1.5;
@@ -2148,6 +3503,14 @@ window.addEventListener('resize',function(){
   camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth,window.innerHeight);
 });
+/* M4 Step 2: the __game slideHeld getter keeps its old meaning — the
+   keyboard-X / touch-slide level ONLY, gamepad Y excluded (that is the
+   separate padSlideHeld getter). The merged level lives in
+   input.actions().slide and is what step() reads. */
+function slideHeldNoPad(){
+  var kb=input.bindings.slide.some(function(c){ return !!input.keyboardCodes[c]; });
+  return kb||input.touch.slide;
+}
 /* expose for verification */
 /* PP-26/SEC-06: the test hook ships only in test builds. Production
    loads (Electron, web demo) never set window.__PP_TEST_BUILD__, so
@@ -2155,7 +3518,7 @@ window.addEventListener('resize',function(){
    G/save) — is simply absent there. The harness sets the flag by
    default; loadGame({testBuild:false}) proves the negative. */
 if(window.__PP_TEST_BUILD__===true){
-window.__game={G:G,keys:keys,fmtTime1:fmtTime1,_input:{activeCodes:activeCodes,touchHeld:touchHeld,gamepadHeld:gamepadHeld,recomputeKeys:recomputeKeys},loadSave:loadSave,clearAllInput:clearAllInput,handleFocusLoss:handleFocusLoss,clearQueuedActions:clearQueuedActions,clearTransientInput:clearTransientInput,startGame:startGame,resetGame:resetGame,checkpoints:checkpoints,fishes:fishes,penguin:penguin,spawnBurst:spawnBurst,save:saveData,ACHIEVEMENTS:ACHIEVEMENTS,unlockAch:unlockAch,openPanel:openPanel,closePanels:closePanels,showTeach:showTeach,medalLines:medalLines,totalBest:totalBest,collPct:collPct,persist:persist,platforms:platforms,enemies:enemies,hurtPlayer:hurtPlayer,winGame:winGame,winWorld:winWorld,gameOver:gameOver,landingShadow:landingShadow,objectiveMarker:objectiveMarker,camera:camera,platformAt:platformAt,COYOTE_TIME:COYOTE_TIME,JUMP_BUFFER:JUMP_BUFFER,AIR_ACCEL:AIR_ACCEL,get slideHeld(){ return slideHeld; },settings:saveData.settings,setBinding:setBinding,restoreDefaultBindings:restoreDefaultBindings,applySettings:applySettings,startRebind:startRebind,get toneCalls(){ return toneCalls; },get shake(){ return shake; },renderer:renderer,get rebinding(){ return rebindingAction; },pollGamepad:pollGamepad,get gamepadActive(){ return gamepadActive; },get padSlideHeld(){ return padSlideHeld; },musicTick:musicTick,MUSIC_NOTES:MUSIC_NOTES,get windGainValue(){ return windGain?windGain.gain.value:null; },startGameAtWorld:startGameAtWorld,renderLevelSelect:renderLevelSelect,get achQueueLen(){ return achToastQueue.length; },get achShowing(){ return achToastShowing; }};
+window.__game={G:G,keys:keys,fmtTime1:fmtTime1,_input:{activeCodes:input.keyboardCodes,touchHeld:input.touch,gamepadHeld:input.gamepad,recomputeKeys:recomputeKeys,input:input},loadSave:loadSave,clearAllInput:clearAllInput,handleFocusLoss:handleFocusLoss,clearQueuedActions:clearQueuedActions,clearTransientInput:clearTransientInput,startGame:startGame,resetGame:resetGame,checkpoints:checkpoints,fishes:fishes,penguin:penguin,spawnBurst:spawnBurst,save:saveData,ACHIEVEMENTS:ACHIEVEMENTS,unlockAch:unlockAch,openPanel:openPanel,closePanels:closePanels,showTeach:showTeach,medalLines:medalLines,totalBest:totalBest,collPct:collPct,persist:persist,platforms:platforms,enemies:enemies,hazards:hazards,flagPos:flagPos,builtLevels:BUILT_LEVELS,hurtPlayer:hurtPlayer,winGame:winGame,winWorld:winWorld,gameOver:gameOver,landingShadow:landingShadow,objectiveMarker:objectiveMarker,camera:camera,platformAt:platformAt,COYOTE_TIME:COYOTE_TIME,JUMP_BUFFER:JUMP_BUFFER,AIR_ACCEL:AIR_ACCEL,get slideHeld(){ return slideHeldNoPad(); },settings:saveData.settings,setBinding:setBinding,restoreDefaultBindings:restoreDefaultBindings,applySettings:applySettings,startRebind:startRebind,get toneCalls(){ return toneCalls; },get shake(){ return shake; },renderer:renderer,get rebinding(){ return rebindingAction; },pollGamepad:pollGamepad,get gamepadActive(){ return gamepadActive; },get padSlideHeld(){ return input.gamepad.slide; },musicTick:musicTick,MUSIC_NOTES:MUSIC_NOTES,get windGainValue(){ return windGain?windGain.gain.value:null; },startGameAtWorld:startGameAtWorld,renderLevelSelect:renderLevelSelect,get achQueueLen(){ return achToastQueue.length; },get achShowing(){ return achToastShowing; },markCollapsing:markCollapsing,CRACK_TIME:CRACK_TIME,COLLAPSE_RESPAWN:COLLAPSE_RESPAWN,builtLevelsW4:BUILT_LEVELS_W4,applyTheme:applyTheme,levelById:levelById,w4LevelById:w4LevelById};
 }
 })();
 </script>
