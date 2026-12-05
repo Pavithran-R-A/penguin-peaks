@@ -7,7 +7,7 @@
 (§24 gates; §26 final delivery; §27 verdicts).
 
 **How to read this:** every item is DONE, OPEN, or OWNER-GATED with
-its evidence. A tick means evidence exists in the repo at `96c4bb7`
+its evidence. A tick means evidence exists in the repo at `fadec89`
 (or is cited from a named commit). Nothing is ticked on the strength
 of a plan. Overall verdict today: **PARTIALLY QUALIFIED — REQUIRED
 WORK REMAINS** (mission §27) — see `REQUIREMENTS_TRACEABILITY.md`.
@@ -20,6 +20,14 @@ defect-register row (§6) are now re-based to `96c4bb7` (69/69, 6 worlds
 earlier tip keep their original commit/date. CI status is unchanged:
 **no GitHub Actions run has ever executed** (billing block, PP-38);
 the CI gate stays BLOCKED, never "green".
+
+**Currency note (coordinator, 2026-12-06, PP-70):** the fix wave moved
+the suite 69/69 → 71/71 (new `pp63` + `pp55runtime` tests) and renamed
+the level files, and this checklist was never re-based. Suite counts
+(§1) and campaign state (§2) are now re-based to `fadec89` (71/71, 6
+worlds / 12 levels / 99 fish). The System 1 citation in §2 is marked
+STALE BY DESIGN (PP-53) and the W6 placeholder-par wording is corrected
+— see those rows. Nothing else in this doc changed its meaning.
 
 ## 1. Code & tests (§24 gates)
 
@@ -34,13 +42,14 @@ the CI gate stays BLOCKED, never "green".
   *gate* stays BLOCKED on the exhausted Actions allowance — see the CI
   row below. DONE as a defect.
 - [x] **Original regression tests all passing** — `node tests/run-all.js`
-  69/69 green at `96c4bb7`, run by WS-PPFIX-DOCS 2026-12-05 (log
-  `tests/logs/run-all-2026-12-05T17-15-34-366Z.log`; 449 PASS lines,
-  0 FAIL). DONE at this tip.
+  71/71 green at `fadec89`, run by the coordinator 2026-12-06 (log
+  `tests/logs/run-all-2026-12-05T19-16-34-293Z.log`; 460 PASS lines,
+  0 FAIL; independently re-run by WS-AUDIT on `4b55530`: 71/71 ALL
+  GREEN). DONE at this tip.
 - [x] **New regression tests all passing** — arch prototype 8 files green
   (`node tests/run-arch.js`, `ALL ARCH PROTOTYPE TESTS GREEN (8 files)`,
   re-run by WS-PPFIX-DOCS 2026-12-05 at `96c4bb7`); World 4 levels
-  green within the 69/69 run; pp37/38/39 wired into `run-all.js`.
+  green within the 71/71 run; pp37/38/39 wired into `run-all.js`.
   DONE at this tip.
 - [ ] **CI passing on exact release commit** — workflow
   `.github/workflows/ci.yml` exists on the mission branch and is
@@ -55,12 +64,12 @@ the CI gate stays BLOCKED, never "green".
   Crossing, Flag Peak (W1–3, 1 level each, 24 fish); Blizzard Ridge
   (W4, 3 levels, 25 fish); Whiteout Pass (W5, 3 levels, 26 fish);
   Aurora Isles (W6, 3 levels, 24 fish). **12 levels, 99 fish,
-  6 worlds** at `96c4bb7` (manifest + `src/levels/*.json`;
+  6 worlds** at `fadec89` (manifest + `src/levels/*.json`;
   `node scripts/validate-levels.js` — "All 12 level file(s) valid").
   DONE as data; per-world runtime acceptance is the rows below.
 - [x] **World 4 levels 1–3 as schema-v1 data, wired into the shipped
   game** — `src/levels/world4-level*.json`, check A green
-  (`tests/test-world4-levels.js` within the 69/69 run); loader +
+  (`tests/test-world4-levels.js` within the 71/71 run); loader +
   inlining proven by WS-M4QUAL (`M4_QUALIFICATION.md`); deterministic
   gameplay proof (category (a)) `tests/proof-w4.cjs` — 9/9 sections,
   5/5 chained completionist runs 25/25 fish. DONE (no longer
@@ -77,15 +86,21 @@ the CI gate stays BLOCKED, never "green".
   with 24/24 fish; zero section 24/24 with 3 hearts). Worlds 7–8
   designed (`WORLD_DESIGNS.md`) but no level files. OPEN.
 - [x] **Worlds 1–3 transcribed to schema-v1 JSON** (WS-C Step 1) —
-  `src/levels/world1-level1-sunset-shallows.json`,
-  `world2-level1-crab-crossing.json`,
-  `world3-level1-flag-peak.json`; all 12 level files valid
+  `src/levels/world1-level1.json`,
+  `world2-level1.json`,
+  `world3-level1.json` (renamed to filename==id by the fix wave;
+  the old descriptive names `world1-level1-sunset-shallows.json`
+  etc. no longer exist); all 12 level files valid
   (`node scripts/validate-levels.js`, re-run 2026-12-05 by
   WS-PPFIX-DOCS); arch4 JSON-vs-former-world cross-check green in
-  the 69/69 run. DONE.
+  the 71/71 run. DONE.
 - [ ] **Every level completion verified** — Worlds 1–3:
   deterministic gameplay proof only (category (a): System 1, 24/24
-  on 3 seeds); World 4: proof-w4 (category (a)); World 5: proof-w5
+  on 3 seeds — **STALE BY DESIGN, PP-53**: the prover now fails on
+  the current tip because the adventure is the 12-level manifest
+  campaign, not the 24-fish primary route; a full-campaign-route
+  successor prover is owed, see `INDEPENDENT_AUDIT_2026-12-06.md`
+  §4); World 4: proof-w4 (category (a)); World 5: proof-w5
   (category (a)); World 6: proof-w6 (category (a)). Real-application
   input-driven 20-fish win (category (c)) still only on the older
   M2 tree; no full real-application win on this tip. OPEN.
@@ -93,14 +108,17 @@ the CI gate stays BLOCKED, never "green".
   per level) — World 5 has prover-derived pars in its level JSONs
   (5-seed prover 2026-12-05, recorded in each level's `notes`:
   L1 gold 19 / silver 20, L2 gold 18 / silver 19, L3 gold 19 /
-  silver 20). Worlds 1–4 and 6 have none (W6 JSONs carry placeholder
-  pars, marked as such in their `notes`, until the 5-seed prover
-  derives real ones). OPEN.
+  silver 20). World 6 has prover-derived pars in its level JSONs
+  (5-seed prover 2026-12-05: L1 gold 17 / silver 22, L2 gold 23 /
+  silver 32, L3 gold 30 / silver 44 — the `notes` text wrongly called
+  them placeholders; corrected 2026-12-06, PP-70). Worlds 1–4 have
+  none. OPEN.
 - [ ] **Visual checklist passed per world** (GDD §7) — no per-world
   visual sign-off recorded. OPEN.
 - [ ] **No placeholders** — World 4 levels: no TODOs in `notes`;
-  World 5/6 levels: placeholder par times in their JSON `notes`
-  (see medal-par row above). OPEN (campaign-wide).
+  World 5/6 levels: pars are prover-derived in their JSONs (the W6
+  `notes` text that called them placeholders was corrected
+  2026-12-06, PP-70). OPEN (campaign-wide).
 
 ## 3. Quality & feel
 

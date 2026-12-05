@@ -483,7 +483,7 @@ fixes for PP-56/58/59/60 are in this workstream (WS-PPFIX-DOCS).
 - **Proposed fix / resolution:** provenance regenerated from the exact clean release commit at packaging time (`pack:win32` runs `build:info` first, PP-34) + on release commits (procedure now documented in `scripts/build-info.js` header: commit other work, verify a clean tree, run `build:info`, commit ONLY build-info.json). Honest limit, by design: a file cannot contain its own commit's SHA, so a committed snapshot is always exactly 1 commit behind HEAD (the snapshot commit itself) — the repro's SHA/0-behind checks are unsatisfiable for any committed file; its branch/clean checks pass on a correctly regenerated snapshot. The defect was 28 behind with a wrong branch and a dirty tree, not the unavoidable 1.
 - **Regression test:** `tests/test-pp58-repro.js` (standalone).
 - **Verification evidence:** repro fails on `d310b59` (all 4 checks); regenerated 2026-12-05 by WS-PPFIX-DOCS from the clean tip (see commit history on `ws-ppfix-docs`).
-- **Status:** RESOLVED — WS-PPFIX-DOCS (snapshot regenerated + procedure documented; the 1-commit lag is by design, see above).
+- **Status:** RESOLVED — WS-PPFIX-DOCS (snapshot regenerated + procedure documented; the 1-commit lag is by design, see above). **Audit note (WS-AUDIT 2026-12-06):** the snapshot drifted again — 13 commits behind `fadec89` after the fix-wave landings, so the repro's SHA/behind checks fail on the current tip (the 1-commit minimum was not held). The coordinator re-regenerates the snapshot from the clean tip at the end of this integration (this commit's parent), restoring the 1-commit lag; the drift is a process gap (snapshot regeneration is not part of the merge procedure), not a new defect — no new number filed.
 
 ### PP-59 — Low — Outdated release documentation
 
@@ -604,7 +604,7 @@ premise, and the repro control asserts the honest statement survives.
   true, hearts 3→1; W5 secret fish taken=true from W6 L1);
   `tests/evidence/shot-w6-world6-level1-first-light-entry.png`
   shows the W5 windmill hut + crab 3 on the W6 entry pad.
-- **Status:** RESOLVED — WS-PPFIX-ENGINE: a GENERAL engine defect, not W5-data-only — `entityLive()` gates enemies/hazards/fish/wind by world in world mode; `buildLevel` tags `world` on every built entity. New `tests/test-pp63.js` 3/3 (fails 3/3 on base `96c4bb7`); W6 entry pad untouched. Coordinator-verified 2026-12-06.
+- **Status:** RESOLVED for enemies/hazards/fish/wind — WS-PPFIX-ENGINE (see above). **NOT FIXED for checkpoints** — WS-AUDIT 2026-12-06 found the checkpoint loop ungated (PP-65 below); PP-63 stays open on that part only.
 
 ## New — PP-64 (found by WS-PPFIX-DOCS, 2026-12-05)
 
@@ -617,6 +617,187 @@ premise, and the repro control asserts the honest statement survives.
 - **Regression test:** a live-Electron console-error assertion (0 errors on boot) once the geometry is fixed; do not add it while it fails.
 - **Verification evidence:** WS-PPFIX-DOCS report (2026-12-05 ~23:26 IST); `live-electron-check.cjs` exit 1 on tip `e4e4c85`.
 - **Status:** RESOLVED — WS-PPFIX-ENGINE (`04ad3e7`): `addPine` was the only scale-taking decor builder missing the guard — it multiplied every dimension by `undefined` (35 NaN geometries per viewport); fixed with `s=s||1` in `addPine` + `addMound` and `"scale": 1` on the five scaleless W5 pines + one mound. Coordinator-verified 2026-12-06: `node tests/live-electron-check.cjs` exit 0, `errorCount: 0`, `errors: []`.
+
+## New — PP-65..PP-70 (independent source audit, WS-AUDIT, 2026-12-06)
+
+Filed by the coordinator from `docs/release/INDEPENDENT_AUDIT_2026-12-06.md`
+(worker `6ee76556`, branch `ws-audit`, base `fadec89`; suite re-verified
+71/71 ALL GREEN on that tip). The audit re-verified PP-47..PP-55, PP-61,
+PP-63 (enemies/hazards/fish/wind), PP-64 as CONFIRMED FIXED, PP-57 as
+PARTIAL (content gap only), and found these six new defects.
+
+### PP-65 — Medium — PP-63 checkpoint gap: foreign-world checkpoints activate during world-mode play
+
+- **File:** `app/index.html:4377-4440` (checkpoint loop in `step()`).
+- **Reproduction (auditor probe `/tmp/probe-cp.js`, harness):** start
+  World 5 world mode, step 10 frames with no input — W4 L3 checkpoint 2
+  (id 8, `levelId world4-level3`, at (3.8, 10.2, −269)) activates at the
+  W5 spawn (0, 10.2, −270); `G.spawn` is hijacked from (0, 10.2, −270)
+  to the checkpoint's platform centre (0, 10.2, −272). Start World 6:
+  W5 L3 checkpoint 2 (id 14, `world5-level3-whiteout-pass`,
+  (3.8, 16, −459)) activates at the W6 spawn (0, 16, −457) and `G.spawn`
+  moves to (0, 16, −459). The W6 case also triggers walking 5 units
+  north from spawn, on the ordinary route to the first platform. World
+  4 start is clean (no foreign checkpoint in range).
+- **Why it matters:** (1) the respawn point after a death is the foreign
+  checkpoint's platform centre, not the world start (same island, 2 units
+  north — small gameplay effect, real state leak); (2) the player sees
+  the wrong toast, e.g. `Checkpoint saved! Heart of the Crystal` during
+  a World 5 run; (3) the foreign checkpoint is left `active`, so a later
+  death respawns there. The `c.id===1/2` teach/unlock branches are
+  unaffected (foreign checkpoints have id ≥ 3), and adventure mode is
+  unaffected (shared course by design).
+- **Root cause:** the fix wave gated enemies, hazards, fish and wind by
+  world in world mode (`entityLive()`) but missed the fifth live-entity
+  loop — the checkpoint loop never calls `entityLive()`. Every world's
+  Level 1 spawn sits on the previous world's final goal island, and the
+  previous world's final checkpoint stands on that same island, so the
+  bleed triggers on the normal path, not an edge case.
+- **Proposed fix:** gate the checkpoint activation loop with
+  `entityLive(c)` in world mode, exactly as the enemy/hazard/fish/wind
+  loops are gated; add a regression check to `tests/test-pp63.js`
+  (start W5/W6, assert no foreign checkpoint is active and `G.spawn`
+  is unchanged).
+- **Regression test:** add the PP-65 case to `tests/test-pp63.js`.
+- **Verification evidence:** `INDEPENDENT_AUDIT_2026-12-06.md` §PP-65
+  (auditor probe, `/tmp/probe-cp.js` — not committed).
+- **Status:** OPEN — assigned to WS-PPFIX2 (fix wave 2).
+
+### PP-66 — Low — World 4 has no win or secret achievement while Worlds 5–6 have both
+
+- **Files:** `src/levels/manifest.json` (World 5 has `winAch:
+  ACH_BLIZZARD_RIDGE` + `secretAch: ACH_RIDGE_SECRETS`; World 6 has
+  `winAch: ACH_AURORA_ISLES` + `secretAch: ACH_AURORA_SECRETS`; World 4
+  carries only `winText`) + `app/index.html:2950-2963` (`ACHIEVEMENTS`
+  list defines no World 4 achievement).
+- **Reproduction:** `worldWinAch(4)` / `worldSecretAch(4)` return `null`,
+  so completing World 4 unlocks nothing and finding all 4 of its secret
+  fish (1+1+2 across its levels, verified from the level JSONs) unlocks
+  nothing — while the identical feats in Worlds 5–6 are rewarded.
+  `WORLD4_MECHANICS.md:229` mentions `ACH_CRYSTAL_HEART` as "a natural"
+  achievement; it was never implemented. The manifest's own `_note` says
+  "world-level win/secret achievements … live here" — for World 4 they
+  do not.
+- **Coordinator decision (2026-12-06):** ADD the achievements — do not
+  record World 4 as intentionally unrewarded (inconsistent with W5/W6
+  and with the manifest's own note). Use `ACH_CRYSTAL_HEART` for the win
+  achievement (already named in `WORLD4_MECHANICS.md:229`) and
+  `ACH_CRYSTAL_SECRETS` for the secret achievement (following the
+  `ACH_RIDGE_SECRETS` / `ACH_AURORA_SECRETS` pattern). Add both to the
+  manifest (`winAch`/`secretAch` on World 4) and to the `ACHIEVEMENTS`
+  list.
+- **Regression test:** win World 4 → `ACH_CRYSTAL_HEART` unlocked;
+  collect all 4 W4 secret fish → `ACH_CRYSTAL_SECRETS` unlocked.
+- **Verification evidence:** `INDEPENDENT_AUDIT_2026-12-06.md` §PP-66.
+- **Status:** OPEN — assigned to WS-PPFIX2 (fix wave 2).
+
+### PP-67 — Low — Worlds 1–3 world-mode wins store no per-level record (no medal/time/completed)
+
+- **File:** `app/index.html:4448` (generic goal block skipped for
+  single-level worlds: `worldLevels(G.world).length>1`) + `:4466-4481`
+  (single-level-world end block calls `winWorld()` directly, never
+  `completeLevel()`, so `recordLevelRun()` never runs).
+- **Reproduction (auditor probe `/tmp/probe-w1win2.js`, harness):**
+  start World 1 world mode, collect all 8 W1 fish, reach the end —
+  `state=won`, `worldBest[1]={time:0.68,fish:8}`, but
+  `saveData.levels['world1-level1']` is `undefined`. Control: the same
+  completion in adventure mode records `{bestFish:8, bestTime:0.68,
+  medal:'gold', completed:true}`. Same path applies to Worlds 2–3
+  (same `wEnd` block).
+- **Why it matters:** the collection panel (`renderPanels`, `:3002-3026`)
+  shows no medal or best time for a W1–3 level won in world mode; the
+  fish count still displays correctly via the `bestZone` fallback in
+  `worldBestFish()`. Records-only; no progression or totals impact.
+- **Proposed fix:** route the single-level-world end block through
+  `completeLevel()` (or call `recordLevelRun()` for the level) so a
+  W1–3 world-mode win stores a per-level record exactly like an
+  adventure-mode completion.
+- **Regression test:** add a records case (start W1 world mode, win,
+  assert `levels['world1-level1']` has bestFish/medal/completed).
+- **Verification evidence:** `INDEPENDENT_AUDIT_2026-12-06.md` §PP-67
+  (auditor probe, `/tmp/probe-w1win2.js` — not committed).
+- **Status:** OPEN — assigned to WS-PPFIX2 (fix wave 2).
+
+### PP-68 — Medium — Committed `proof-w6.json` is stale: it still records the pre-fix PP-47/PP-48 leak
+
+- **File:** `tests/evidence/proof-w6.json` (`generatedAt
+  2026-12-05T16:12:05.468Z`, pre-fix-wave); every par/zero run recorded
+  `bestZone [8,8,24,8,8]` with `ACH_WORLD_FEAST: true` and
+  `ACH_COMPLETIONIST: true` — the exact leaked values PP-47/PP-48 fixed.
+  The current game cannot produce those values. (`proof-w4.json` /
+  `proof-w5.json` were in fact regenerated at integration and match the
+  fixed game — the fix report's open item 5 was wrong about them.)
+- **Verification evidence:** auditor re-ran `node tests/proof-w6.cjs` on
+  `fadec89` — exit 0, 8/8 sections PASS, field-by-field diff vs the
+  committed file showed the ONLY outcome differences were the stale
+  `ach`/`bestZone` fields. Coordinator re-ran the prover on the merged
+  tip (2026-12-06, exit 0, 8/8 PASS) and committed the regenerated
+  file: `generatedAt 2026-12-05T19:41:51.663Z`, all runs `bestZone
+  [8,8,8,8,8]`, both leaked achievements absent. Outcome-field diff
+  (excluding the unseeded `crabs` trace arrays, which are not
+  byte-reproducible run-to-run) shows ONLY the stale fields changed:
+  `bestZone[2]` 24→8 and the two achievements true→absent in all 6
+  par/zero runs; all times/fish/medals/section flags reproduce.
+- **Status:** RESOLVED — coordinator, 2026-12-06 (proof regenerated on
+  the merged tip; see the push manifest for the commit).
+
+### PP-69 — Low — The generic runtime still special-cases Worlds 1–3 as single-level via `zoneFish` (latent)
+
+- **Files:** `worldBestFish()` reads only `levels[0]` for `w<=3`
+  (`app/index.html:2928-2939`); `objectiveFish()` (`:2231`) and
+  `winWorld()`'s fish count (`:3835-3837`) use `zoneFish` for `w<=3`;
+  the goal flag still sits at `LEVELS[2].goal` (`:1983`);
+  `startGameAtWorld()` uses `checkpoints[0]`/`checkpoints[1]` and
+  `LEVELS[1]`/`LEVELS[2]` spawns (`:3749-3758`); `goalName()`
+  hardcodes `'world3-level1'` (`:2251`); the world-end block uses
+  `checkpoints[G.world-1]` (`:4466`). The `winGame()` text is hardcoded
+  to the World 6 ending (`:3874`, "lit the last rune and reached the
+  Aurora Arch") — wrong the moment a World 7 exists.
+- **Why it matters:** all of these assume Worlds 1–3 have exactly one
+  level each and that manifest order puts them first. Adding Worlds 1–3
+  levels 2–3 (brief step 9) would silently undercount their fish in
+  `worldBestFish`/world wins and misplace the flag/spawns. Correct
+  today; breaks on the planned expansion.
+- **Proposed fix:** derive all of these from `worldLevels()`/level data
+  like the rest of the runtime. Scope for WS-PPFIX2: generalize the
+  fish-count derivations (`worldBestFish`/`objectiveFish`/`winWorld`
+  `zoneFish`) + `goalName()` + the `winGame()` ending text; leave
+  `startGameAtWorld()` spawns and the goal-flag placement for the
+  Worlds 1–3 expansion work (brief step 9) and record that in the
+  worker's report if left.
+- **Regression test:** a W1–3 multi-level readiness case in
+  `test-pp55-runtime.js` (or a new runtime test) proving the fish-count
+  derivations read level data, not `zoneFish`.
+- **Verification evidence:** `INDEPENDENT_AUDIT_2026-12-06.md` §PP-69.
+- **Status:** OPEN — assigned to WS-PPFIX2 (fix wave 2, scoped as above).
+
+### PP-70 — Low — Release docs never re-based from 69/69 to the 71/71 tip
+
+- **Files:** `docs/release/RELEASE_VERIFICATION.md` (header/base still
+  `96c4bb7`, suite row still 69/69); `docs/release/RELEASE_CHECKLIST.md`
+  (69/69 throughout, old filenames `world1-level1-sunset-shallows.json`,
+  `world2-level1-crab-crossing.json`, `world3-level1-flag-peak.json`
+  at :80-82, stale System 1 citation 24/24 at :87); `docs/release/
+  TEST_MATRIX.md` (new `pp63`/`pp55runtime` rows but latest suite total
+  still 69/69, no 71/71 row); World 6 level JSON `notes` still say
+  "Pars are placeholders (gold 20 / silver 21)" while the `par` values
+  are the prover-derived 17/22, 23/32, 30/44.
+- **Why it matters:** docs currency only — no game defect. But the
+  `test-pp59-repro.js` checks still PASS on this tip because they are
+  negative assertions written at `d310b59` (absence of `57/57`, of
+  "three levels", of "orders 6 levels"), not a currency oracle for the
+  current tip. No false "CI is green" claim exists anywhere (auditor
+  grepped the release docs and `ci.yml` — only gate names/aspirations
+  plus the repro doc's explicit refutation, and the honest "no Actions
+  run has ever executed" statement survives).
+- **Proposed fix:** re-base the three docs to `fadec89` / 71/71 (suite
+  run `run-all-2026-12-05T19-16-34-293Z.log`, 460 PASS lines, 0 FAIL),
+  fix the W6 `notes` to state the prover-derived pars, mark the System 1
+  citation STALE BY DESIGN (PP-53; the prover fails on the current tip;
+  a full-campaign-route successor is owed).
+- **Verification evidence:** `INDEPENDENT_AUDIT_2026-12-06.md` §PP-70.
+- **Status:** RESOLVED — coordinator, 2026-12-06 (doc re-base + W6
+  `notes` fix in this commit; see the push manifest for the commit).
 
 ## Investigated and cleared (no defect filed)
 

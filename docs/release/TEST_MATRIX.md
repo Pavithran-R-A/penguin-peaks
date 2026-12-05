@@ -116,6 +116,46 @@ integrated tip:
   only — no test or game-code change between `08d404f` and `38be9f4`
   beyond `RELEASE_MISSION.md` + `CHANGELOG.md`).
 
+## 1H. Results on the PP-47..61 fix-wave integrated tip (coordinator, branch `release/penguin-peaks-commercial-v1`)
+
+After merging `ws-ppfix-engine` (`c4cf496`, merged `555d609`) + the
+coordinator's follow-ups (`fadec89`: repro maintenance, proof-w4/w5
+regeneration, register statuses), the coordinator re-ran the full suite
+on the integrated tip:
+
+- `node tests/run-all.js` — **exit 0, 71/71 test files passed, ALL GREEN.**
+  Combined log: `tests/logs/run-all-2026-12-05T19-16-34-293Z.log`
+  (timestamp is UTC; 2026-12-06 00:46 IST). The 2 additions since the
+  69/69 tip are `pp63` (`tests/test-pp63.js`, 3 checks) and `pp55runtime`
+  (`tests/test-pp55-runtime.js`, 6 checks) — see §2i. Wall time ~7 min.
+- `node tests/live-electron-check.cjs` (coordinator, on the integrated
+  tip) — **exit 0, `errorCount: 0`, `errors: []`** (PP-64 fixed; one
+  earlier run showed a transient CDP eval stack trace, clean re-run
+  confirms).
+- `node tests/proof-w4.cjs` + `node tests/proof-w5.cjs` (coordinator
+  independent re-runs on the fixed game) — **exit 0, 9/9 and 7/7
+  sections PASS**; committed JSONs regenerated from those runs
+  (`bestZone [8,8,8]` / `[8,8,8,8]`, leaked achievements absent).
+- `node tests/proof-w6.cjs` (coordinator re-run 2026-12-06 on the merged
+  tip) — **exit 0, 8/8 sections PASS**; committed `proof-w6.json`
+  regenerated (PP-68: the pre-fix-wave file recorded the PP-47/PP-48
+  leak, `bestZone [8,8,24,8,8]` + both leaked achievements — the only
+  outcome-field differences vs the fresh run).
+- `node tests/proof-system1.cjs` — **exit 1 by design** (`primary24=false`,
+  0/3 seeds): the adventure is now the 12-level manifest campaign, so
+  the old 24-fish primary route no longer wins (PP-53). NOT wired into
+  `run-all.js`, so the suite stays green. A full-campaign-route successor
+  prover is owed — see `INDEPENDENT_AUDIT_2026-12-06.md` §4.
+- Independent audit (WS-AUDIT, base `fadec89`, report
+  `docs/release/INDEPENDENT_AUDIT_2026-12-06.md`) re-ran the suite on
+  its tip — **exit 0, 71/71 ALL GREEN** — and re-ran all 15 repro tests
+  individually (pp47 4/4, pp48 2/2, pp49 3/3, pp50 4/4, pp51 2/2,
+  pp52 4/4, pp53 2/2, pp54 4/4, pp55 2/2, pp57 5/6 — check 1 fails:
+  12 ≠ 24 levels, content-blocked — pp61 4/4, pp63 3/3, pp55-runtime
+  6/6, pp58 3 checks fail — 13-behind provenance, pp59 5/5, pp60 6/6,
+  pp56 1 fail by design — no lazy loading). Six new defects filed
+  PP-65..PP-70 (see `DEFECT_REGISTER.md`).
+
 ## 1G. Results observed by WS-W6 on branch `ws-w6` (base `d310b59` + this workstream's changes)
 
 WS-W6 ran the full suite on the worktree tip after the World 6
@@ -391,7 +431,7 @@ and repro scripts; do not merge their results into the suite counts.
 |---|---|---|
 | `tests/test-pp11-evidence.js` … `test-pp26-evidence.js` (16 files) | WS-A failing repro scripts proving PP-11..PP-26 were present on base `98ddc0e` (each failed as designed pre-fix) | `DEFECT_REGISTER.md` per-defect rows |
 | `tests/test-pp27.js` … (repro role) | WS-A repro scripts for PP-27..PP-42; wired into `run-all.js` on fix (see §2c) | `DEFECT_REGISTER.md` |
-| `tests/proof-system1.cjs` | Deterministic sim: 24/24 route on 3 seeds, death/checkpoint, slide, micro-measurements | `tests/evidence/proof-system1.json`; `COMPLETABILITY_PROOF.md` §1 |
+| `tests/proof-system1.cjs` | Deterministic sim: 24/24 route on 3 seeds, death/checkpoint, slide, micro-measurements — **STALE BY DESIGN (PP-53)**: exits 1 on the current tip (`primary24=false`, 0/3 seeds); a full-campaign-route successor prover is owed | `tests/evidence/proof-system1.json`; `COMPLETABILITY_PROOF.md` §1 (historical WS-D run only) |
 | `tests/proof-live.cjs` | Live CDP driver, modes (a/b/c/h/i) — best 5/20 fish live | `tests/evidence/proof-live-*.json` + PNGs; `COMPLETABILITY_PROOF.md` §3 |
 | `tests/proof-live-smoke.cjs` | Live smoke: title, Start click, walk, 0 console errors, 2.4 fps SwiftShader | `tests/evidence/proof-live-smoke.json` |
 | `tests/proof-live-stopped.cjs` | Stopped-calibrated live driver: jump17 4/5, chain to CP1 | `tests/evidence/proof-live-stopped-*.json` + PNGs; `LIVE_DRIVER_D2.md` |

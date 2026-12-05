@@ -1,8 +1,9 @@
 # Penguin Peaks — Release Verification
 
-**Branch:** `release/penguin-peaks-commercial-v1` · **Base commit:** `96c4bb7`
-· **Date:** 2026-12-05 · **Author:** WS-P39 (M4, PP-39); re-based to
-`96c4bb7` by WS-PPFIX-DOCS 2026-12-05 (PP-59 — see currency note below)
+**Branch:** `release/penguin-peaks-commercial-v1` · **Base commit:** `fadec89`
+· **Date:** 2026-12-06 · **Author:** WS-P39 (M4, PP-39); re-based to
+`96c4bb7` by WS-PPFIX-DOCS 2026-12-05 (PP-59) and to `fadec89` by the
+coordinator 2026-12-06 (PP-70 — see currency note below)
 
 **Currency note (WS-PPFIX-DOCS, 2026-12-05, PP-59):** this doc was
 written at `07b7662` and went stale at the M4QUAL integration + W5/W6
@@ -13,6 +14,14 @@ are historical evidence, not current-state claims. CI status is
 unchanged and honest throughout: **no GitHub Actions run has ever
 executed** (billing block, PP-38); "CI green on the release commit"
 appears only as a gate name/aspiration, never as a claim.
+
+**Currency note (coordinator, 2026-12-06, PP-70):** the fix wave moved
+the suite 69/69 → 71/71 (new `pp63` + `pp55runtime` tests) and renamed
+the level files, and this doc was never re-based. The suite rows in §1
+are now re-based to `fadec89` (71/71, 6 worlds / 12 levels / 99 fish).
+The System 1 row in §2 is marked STALE BY DESIGN (PP-53): the prover
+fails on the current tip and a full-campaign-route successor is owed;
+do not run that row as a current claim.
 
 **Purpose:** for each release claim, the exact command to run, the
 expected output, and where the evidence lives. A claim is VERIFIED
@@ -34,9 +43,9 @@ its evidence actually supports.
 
 ## 1. Regression suite
 
-| Claim | Command | Expected output | Evidence location | Status at `96c4bb7` |
+| Claim | Command | Expected output | Evidence location | Status at `fadec89` |
 |---|---|---|---|---|
-| Full regression suite green | `node tests/run-all.js` | Exit 0; `69/69 test files passed`, `ALL GREEN` | `tests/logs/run-all-<timestamp>.log` | **VERIFIED** — WS-PPFIX-DOCS run 2026-12-05 at `96c4bb7`: exit 0, 69/69, 449 PASS lines, 0 FAIL; log `tests/logs/run-all-2026-12-05T17-15-34-366Z.log` (prior: WS-M3REVAL run at `01811af`, 268 PASS lines, 0 FAIL) |
+| Full regression suite green | `node tests/run-all.js` | Exit 0; `71/71 test files passed`, `ALL GREEN` | `tests/logs/run-all-<timestamp>.log` | **VERIFIED** — coordinator run 2026-12-06 at `fadec89`: exit 0, 71/71, 460 PASS lines, 0 FAIL; log `tests/logs/run-all-2026-12-05T19-16-34-293Z.log` (independently re-run by WS-AUDIT on `4b55530`: 71/71 ALL GREEN; prior: WS-PPFIX-DOCS run at `96c4bb7`, 69/69, 449 PASS lines, 0 FAIL) |
 | Arch prototype tests green | `node tests/run-arch.js` | Exit 0; `ALL ARCH PROTOTYPE TESTS GREEN (8 files)` | stdout (no log file is written) | **VERIFIED** — WS-PPFIX-DOCS run 2026-12-05 at `96c4bb7`: exit 0, 8 files green (was 3 files / 40 checks at `07b7662`; extended to 8 files by WS-M4QUAL, see `M4_QUALIFICATION.md` §9) |
 | `npm test` runs the suite | `npm test` | Same as `node tests/run-all.js` (`package.json` script `test`) | `tests/logs/` | **VERIFIED** — `npm test` is defined as `node tests/run-all.js`; WS-P39 ran the underlying command directly |
 | PP-37 Electron currency | `node tests/test-pp37.js` | Exit 0; `ALL CHECKS PASSED` | stdout | **VERIFIED** — WS-M3REVAL 2026-12-05 at `01811af`: lockfile Electron 45.6.1, still the latest stable (`npm view electron version` → 45.6.1; 46.0.0 alpha, stable 2027-01-05) |
@@ -47,7 +56,7 @@ its evidence actually supports.
 
 | Claim | Command / procedure | Expected output | Evidence location | Status |
 |---|---|---|---|---|
-| Deterministic 24-fish win, 3 seeds (category (a)) | `node tests/proof-system1.cjs` | Exit 0; 24/24 WON on seeds 12345, 7, 999 (51.98–55.52 s) | `tests/evidence/proof-system1.json` | **VERIFIED (2026-12-04, WS-D)** — WS-P39 did not re-run the prover; the evidence file and `COMPLETABILITY_PROOF.md` §1 record the WS-D run |
+| Deterministic 24-fish win, 3 seeds (category (a)) | `node tests/proof-system1.cjs` | Exit 0; 24/24 WON on seeds 12345, 7, 999 (51.98–55.52 s) | `tests/evidence/proof-system1.json` | **STALE BY DESIGN (PP-53)** — the adventure is now the 12-level manifest campaign, so the old 24-fish primary route no longer wins: the prover exits 1 (`primary24=false`, 0/3 seeds) on the current tip, verified by WS-AUDIT 2026-12-06 and the coordinator. Do NOT run this row as a current claim. A full-campaign-route successor prover is owed. Historical record only: VERIFIED (2026-12-04, WS-D) on the old 3-level tree; `COMPLETABILITY_PROOF.md` §1 records the WS-D run |
 | Real-application input-driven 20-fish win (category (c)) on the mission branch | `node tests/proof-live.cjs` (mode a) / `tests/proof-live-stopped.cjs` (chain) | `state:'won'`, 20 fish, via real input events only, in the real Linux-VM Electron app | `tests/evidence/proof-live-*.json` + PNGs | **NOT VERIFIED** — best 5/20 in the real app (WS-D); chain reached CP1, 8/8 fish, 2 hearts (WS-D2). Full real-application win still outstanding — and a (c) win is not packaged Windows execution (category (d)) |
 | Stopped-position (−3.5,−17) jump, real app (category (c)) | `node tests/proof-live-stopped.cjs` (jump17 mode) | ≥3/5 attempts land the jump | `tests/evidence/proof-live-stopped-jump17.json` + PNGs | **VERIFIED (2026-12-05, WS-D2)** — 4/5 (jump itself 6/6 from a valid stop); 2/2 re-check after the steering fix |
 | Real-application smoke (category (c)) (title, Start click, walk, 0 errors) | `node tests/proof-live-smoke.cjs` | `state:'playing'`, walk north at 7.2 u/s, 0 console errors | `tests/evidence/proof-live-smoke.json` | **VERIFIED (2026-12-04, WS-D)** |
