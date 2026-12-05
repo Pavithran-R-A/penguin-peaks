@@ -57,9 +57,9 @@ check('PP-23: v2 save migrates to v3 and seeds per-level records', () => {
   assert.strictEqual(r.status, 'migrated');
   assert.strictEqual(r.data.schemaVersion, SCHEMA_VERSION);
   assert.deepStrictEqual(r.data.bestZone, [8, 5, 0], 'v2 fields preserved');
-  assert.strictEqual(r.data.levels['world1-level3'].bestFish, 8);
-  assert.strictEqual(r.data.levels['world2-level3'].bestFish, 5);
-  assert.strictEqual(r.data.levels['world3-level3'], undefined);
+  assert.strictEqual(r.data.levels['world1-level1'].bestFish, 8);
+  assert.strictEqual(r.data.levels['world2-level1'].bestFish, 5);
+  assert.strictEqual(r.data.levels['world3-level1'], undefined);
   assert.strictEqual(r.data.settings.quality, 'low');
 });
 

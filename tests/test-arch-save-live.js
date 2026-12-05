@@ -29,8 +29,8 @@ check('v1 save migrates to v3 in the game, progress kept, level records seeded',
   assert.deepStrictEqual(zone(h), [8, 6, 0]);
   assert.strictEqual(h.game.save.lifetimeFish, 42);
   assert.strictEqual(h.game.save.schemaVersion, 3);
-  assert.strictEqual(h.game.save.levels['world1-level3'].bestFish, 8);
-  assert.strictEqual(h.game.save.levels['world2-level3'].bestFish, 6);
+  assert.strictEqual(h.game.save.levels['world1-level1'].bestFish, 8);
+  assert.strictEqual(h.game.save.levels['world2-level1'].bestFish, 6);
   assert.strictEqual(h.game.save.worldBest[1], null);
   h.game.persist();
   const written = JSON.parse(h.ls.getItem(KEY));

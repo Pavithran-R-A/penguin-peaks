@@ -1,13 +1,16 @@
 'use strict';
-/* Run the Phase C prototype tests (src/ modules). Standalone runner so the
- * prototype can be verified without touching tests/run-all.js yet — the
- * coordinator wires these three files into run-all.js at integration time
- * (ARCHITECTURE.md §4, Step 0). Usage: node tests/run-arch.js
+/* Run the M4 architecture tests (src/ modules + live-game adoption).
+ * Originally the 3 prototype files only; WS-M4QUAL extended it to all 8
+ * arch files, matching the arch1..8 entries wired into tests/run-all.js.
+ * (run-all.js remains the canonical runner — this one is the focused
+ * arch subset for fast iteration.) Usage: node tests/run-arch.js
  */
 const { execFileSync } = require('child_process');
 const path = require('path');
 
-const FILES = ['test-arch-level-format.js', 'test-arch-input.js', 'test-arch-save.js'];
+const FILES = ['test-arch-level-format.js', 'test-arch-input.js', 'test-arch-save.js',
+  'test-arch-levels-w123.js', 'test-arch-inline-sync.js', 'test-arch-input-live.js',
+  'test-arch-save-live.js', 'test-arch-level-loader.js'];
 let failed = [];
 for (const f of FILES) {
   console.log('\n===== ' + f + ' =====');
