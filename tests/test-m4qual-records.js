@@ -70,6 +70,51 @@ check('PP-44: a v2 save migrates onto REAL level ids (world1/2-level1), no orpha
   assert.strictEqual(h2.game.save.levels['world2-level1'].bestFish, 5);
 });
 
+check('PP-67: a World 1 world-mode win stores a per-level record (medal/time/completed), like adventure mode', () => {
+  const h = loadGame({ save: unlockedSave() });
+  const g = h.game, G = g.G;
+  g.startGameAtWorld(1);
+  // Real-play state: all 8 fish collected this run (both counters agree).
+  G.levelFish['world1-level1'] = 8;
+  G.zoneFish = [8, 0, 0];
+  // The W1 end is checkpoint 1; its trigger centre is the platform
+  // centre (0,1.2,-32), not the flag position (3.8,-29).
+  G.pos.set(0, 1.2, -32);
+  G.vel.set(0, 0, 0);
+  h.runFrames(10, 1 / FPS);
+  assert.equal(G.state, 'won', 'W1 world win did not happen, state=' + G.state);
+  assert.ok(g.save.worldBest[1], 'worldBest[1] missing');
+  assert.strictEqual(g.save.worldBest[1].fish, 8, 'worldBest[1].fish');
+  const rec = g.save.levels['world1-level1'];
+  assert.ok(rec && rec.completed, 'no per-level record for world1-level1: ' + JSON.stringify(rec));
+  assert.strictEqual(rec.bestFish, 8, 'record bestFish ' + (rec && rec.bestFish));
+  assert.strictEqual(rec.medal, 'gold', 'record medal ' + (rec && rec.medal));
+  assert.ok(rec.bestTime > 0, 'record bestTime not recorded');
+  // The record survives a full reload, exactly like an adventure win.
+  const h2 = loadGame({ save: h.ls.getItem(KEY) });
+  const rec2 = h2.game.save.levels['world1-level1'];
+  assert.ok(rec2 && rec2.completed, 'W1 record lost across reload');
+  assert.strictEqual(rec2.bestFish, 8, 'W1 best fish changed across reload');
+  assert.strictEqual(rec2.medal, 'gold', 'W1 medal changed across reload');
+});
+
+check('PP-67: a World 3 world-mode win (flag end, not checkpoint end) also stores a per-level record', () => {
+  const h = loadGame({ save: unlockedSave() });
+  const g = h.game, G = g.G;
+  g.startGameAtWorld(3);
+  G.levelFish['world3-level1'] = 8;
+  G.zoneFish = [0, 0, 8];
+  // The W3 end is the goal flag at (0,5.2,-117).
+  G.pos.set(0, 5.2, -117);
+  G.vel.set(0, 0, 0);
+  h.runFrames(10, 1 / FPS);
+  assert.equal(G.state, 'won', 'W3 world win did not happen, state=' + G.state);
+  const rec = g.save.levels['world3-level1'];
+  assert.ok(rec && rec.completed, 'no per-level record for world3-level1: ' + JSON.stringify(rec));
+  assert.strictEqual(rec.bestFish, 8, 'record bestFish ' + (rec && rec.bestFish));
+  assert.strictEqual(rec.medal, 'gold', 'record medal ' + (rec && rec.medal));
+});
+
 check('a W4 per-level record written in-game survives a full reload', () => {
   const h = loadGame({ save: unlockedSave() });
   const g = h.game;

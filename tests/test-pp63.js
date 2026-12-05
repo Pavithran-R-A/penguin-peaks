@@ -14,6 +14,10 @@
  *  - generality: NO enemy from any other world moves during World 6
  *    play, while the sim itself keeps running (the gate is per-world,
  *    not a frozen sim).
+ * PP-65 (same gate, missed loop): the checkpoint loop was never gated,
+ * so a foreign world's checkpoint activated at a W5/W6 start — the
+ * last two checks below pin that (start W5/W6, no foreign checkpoint
+ * active, G.spawn unchanged; W6 + 5 units north on the normal route).
  * Usage: node tests/test-pp63.js (wired into run-all.js as pp63).
  */
 const assert = require('node:assert/strict');
@@ -100,6 +104,43 @@ check('generality: no enemy from any other world moves during World 6 play', () 
       return Math.hypot(e.mesh.position.x - b.x, e.mesh.position.z - b.z) > 0.05;
     });
   assert.ok(moved, 'no World 6 enemy moved — the sim may be frozen, not gated');
+});
+
+check('PP-65: no foreign checkpoint activates at a World 5 start — spawn stays put', () => {
+  const h = loadGame({ save: unlockedSave() });
+  const g = h.game, G = g.G;
+  g.startGameAtWorld(5);
+  // W5 L1 spawn is the W4 L3 goal island, where W4 L3 checkpoint 2
+  // (id 8, world4-level3) stands — the old build activated it on the
+  // first frames and hijacked G.spawn to its platform centre.
+  assert.deepStrictEqual([G.spawn.x, G.spawn.y, G.spawn.z], [0, 10.2, -270], 'setup: W5 spawn is not the L1 spawn');
+  G.vel.set(0, 0, 0);
+  h.runFrames(10, 1 / FPS); // 10 frames, no input
+  const foreign = g.checkpoints.filter((c) => c.active && (c.levelId || '').indexOf('world4-') === 0);
+  assert.strictEqual(foreign.length, 0, 'foreign W4 checkpoint(s) active at the W5 start: ' + foreign.map((c) => c.levelId + '#' + c.id).join(','));
+  assert.deepStrictEqual([G.spawn.x, G.spawn.y, G.spawn.z], [0, 10.2, -270], 'G.spawn hijacked from the W5 start');
+  // The W5 run's own checkpoints are untouched by the gate.
+  assert.ok(g.checkpoints.filter((c) => (c.levelId || '').indexOf('world5-') === 0).every((c) => !c.active), 'a W5 checkpoint activated at spawn');
+});
+
+check('PP-65: no foreign checkpoint activates at a World 6 start, even walking 5 units north', () => {
+  const h = loadGame({ save: unlockedSave() });
+  const g = h.game, G = g.G;
+  g.startGameAtWorld(6);
+  assert.deepStrictEqual([G.spawn.x, G.spawn.y, G.spawn.z], [0, 16, -457], 'setup: W6 spawn is not the L1 spawn');
+  G.vel.set(0, 0, 0);
+  h.runFrames(10, 1 / FPS); // 10 frames, no input
+  let foreign = g.checkpoints.filter((c) => c.active && (c.levelId || '').indexOf('world5-') === 0);
+  assert.strictEqual(foreign.length, 0, 'foreign W5 checkpoint(s) active at the W6 start: ' + foreign.map((c) => c.levelId + '#' + c.id).join(','));
+  assert.deepStrictEqual([G.spawn.x, G.spawn.y, G.spawn.z], [0, 16, -457], 'G.spawn hijacked from the W6 start');
+  // Walk 5 units north from the spawn, on the ordinary route to the
+  // first platform — the old build activated W5 L3 checkpoint 2 here.
+  G.pos.set(0, 16, -462);
+  G.vel.set(0, 0, 0);
+  h.runFrames(10, 1 / FPS);
+  foreign = g.checkpoints.filter((c) => c.active && (c.levelId || '').indexOf('world5-') === 0);
+  assert.strictEqual(foreign.length, 0, 'foreign W5 checkpoint(s) active after walking north: ' + foreign.map((c) => c.levelId + '#' + c.id).join(','));
+  assert.deepStrictEqual([G.spawn.x, G.spawn.y, G.spawn.z], [0, 16, -457], 'G.spawn hijacked after walking north');
 });
 
 if (failures) { console.log(`PP-63: ${failures} FAILURE(S)`); process.exitCode = 1; }

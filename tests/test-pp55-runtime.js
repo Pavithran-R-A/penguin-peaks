@@ -124,5 +124,71 @@ check('themeFor: per-level theme over the sunset default; levelAtZ: position res
   assert.strictEqual(g.levelAtZ(-120).id, 'world4-level1', 'levelAtZ overlap: northernmost otherwise');
 });
 
+check('PP-69: fish-count derivations read level data, not the legacy zoneFish/bestZone arrays', () => {
+  const h = loadGame();
+  const g = h.game, G = g.G;
+  // The per-level sum is the authority: a record or a live run counts
+  // even when the legacy arrays say nothing — and a live zoneFish
+  // claim alone never counts (objectiveFish is the current level's
+  // live count). The legacy bestZone array survives only as a compat
+  // max inside worldBestFish (a v3 save can hold bestZone 8 with no
+  // per-level record yet), so it is asserted separately, not here.
+  g.save.levels = {}; g.save.bestZone = [0, 0, 0]; G.levelFish = {};
+  assert.strictEqual(g.worldBestFish(1), 0, 'worldBestFish(1) non-zero with no record, no live run, no legacy best');
+  g.save.levels = { 'world1-level1': { bestFish: 8, bestTime: 30, medal: 'gold', secretsFound: [], completed: true } };
+  assert.strictEqual(g.worldBestFish(1), 8, 'worldBestFish(1) did not read the per-level record');
+  // The sum is over ALL of the world's levels, not levels[0] only:
+  // World 4's three per-level records add up (the old w<=3 branch
+  // read only the first level — the exact PP-69 defect).
+  g.save.levels = {
+    'world4-level1': { bestFish: 8, bestTime: 30, medal: 'gold', secretsFound: [], completed: true },
+    'world4-level2': { bestFish: 7, bestTime: 30, medal: 'gold', secretsFound: [], completed: true },
+    'world4-level3': { bestFish: 9, bestTime: 30, medal: 'gold', secretsFound: [], completed: true },
+  };
+  assert.strictEqual(g.worldBestFish(4), 24, 'worldBestFish(4) did not sum the per-level records');
+  // A live run counts even with no record — and a zoneFish claim alone
+  // never does (objectiveFish is the current level's live count).
+  g.save.levels = {}; G.levelFish = { 'world1-level1': 5 };
+  assert.strictEqual(g.worldBestFish(1), 5, 'worldBestFish(1) did not read the live levelFish');
+  g.startGameAtWorld(1);
+  G.levelFish = { 'world1-level1': 5 }; G.zoneFish = [8, 0, 0];
+  assert.strictEqual(g.objectiveFish(), 5, 'objectiveFish() still reads zoneFish for World 1');
+});
+
+check('PP-69: winWorld fish counts read levelFish, not zoneFish, in a single-level world', () => {
+  const h = loadGame();
+  const g = h.game, G = g.G;
+  g.startGameAtWorld(1);
+  G.levelFish = { 'world1-level1': 8 }; G.zoneFish = [0, 0, 0]; G.time = 30;
+  g.winWorld();
+  assert.ok(g.save.worldBest[1], 'worldBest[1] missing');
+  assert.strictEqual(g.save.worldBest[1].fish, 8, 'worldBest[1].fish is ' + g.save.worldBest[1].fish + ' (zoneFish said 0)');
+  assert.strictEqual(g.save.worldBest[1].time, 30, 'worldBest[1].time');
+});
+
+check('PP-69: goalName derives the flag from the goal-flag data, not a hardcoded level id', () => {
+  const h = loadGame();
+  const g = h.game;
+  assert.strictEqual(g.goalName(g.levelById('world1-level1')), 'Checkpoint 1', 'W1 goalName');
+  assert.strictEqual(g.goalName(g.levelById('world2-level1')), 'Checkpoint 2', 'W2 goalName');
+  assert.strictEqual(g.goalName(g.levelById('world3-level1')), 'the flag', 'W3 goalName');
+  assert.strictEqual(g.goalName(g.levelById('world4-level1')), 'the goal', 'W4 L1 goalName');
+  assert.strictEqual(g.goalName(g.levelById('world6-level3-the-long-night')), 'the goal', 'W6 L3 goalName');
+  assert.strictEqual(g.goalName(null), 'the goal', 'goalName(null)');
+});
+
+check('PP-69: winGame text derives from the campaign-final level, not a hardcoded World 6 ending', () => {
+  const h = loadGame();
+  const g = h.game, G = g.G;
+  g.startGame();
+  G.time = 60;
+  g.winGame();
+  const t = h.elsById.winText.textContent;
+  assert.ok(t.indexOf('The Long Night') >= 0, 'winGame text does not name the final level: ' + t);
+  assert.ok(t.indexOf('Aurora Isles') >= 0, 'winGame text does not name the final world: ' + t);
+  assert.ok(t.indexOf('Aurora Arch') < 0, 'winGame text still hardcodes the Aurora Arch: ' + t);
+  assert.ok(t.indexOf('6 worlds') >= 0, 'winGame text does not carry the world count: ' + t);
+});
+
 if (failures) { console.log(`PP-55 runtime: ${failures} FAILURE(S)`); process.exitCode = 1; }
 else console.log('PP-55 runtime: ALL PASS');

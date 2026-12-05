@@ -173,6 +173,62 @@ check('goal chaining: L2 -> L3 -> World 4 win, with per-level records and worldB
   assert.equal(parsed.worldBest[4].fish, 24);
 });
 
+check('PP-66: World 4 carries a win and a secret achievement in the manifest and the ACHIEVEMENTS list', () => {
+  const h = loadGame({ save: unlockedSave() });
+  const g = h.game;
+  assert.strictEqual(g.worldWinAch(4), 'ACH_CRYSTAL_HEART', 'worldWinAch(4)');
+  assert.strictEqual(g.worldSecretAch(4), 'ACH_CRYSTAL_SECRETS', 'worldSecretAch(4)');
+  const ids = g.ACHIEVEMENTS.map((a) => a.id);
+  assert.ok(ids.indexOf('ACH_CRYSTAL_HEART') >= 0, 'ACH_CRYSTAL_HEART missing from ACHIEVEMENTS');
+  assert.ok(ids.indexOf('ACH_CRYSTAL_SECRETS') >= 0, 'ACH_CRYSTAL_SECRETS missing from ACHIEVEMENTS');
+  // Parity with Worlds 5-6, which both carry both achievements.
+  assert.strictEqual(g.worldWinAch(5), 'ACH_BLIZZARD_RIDGE', 'worldWinAch(5)');
+  assert.strictEqual(g.worldSecretAch(5), 'ACH_RIDGE_SECRETS', 'worldSecretAch(5)');
+  assert.strictEqual(g.worldWinAch(6), 'ACH_AURORA_ISLES', 'worldWinAch(6)');
+  assert.strictEqual(g.worldSecretAch(6), 'ACH_AURORA_SECRETS', 'worldSecretAch(6)');
+});
+
+check('PP-66: winning World 4 unlocks ACH_CRYSTAL_HEART (and it persists)', () => {
+  const h = loadGame({ save: unlockedSave() });
+  const g = h.game, G = g.G;
+  assert.ok(!g.save.ach['ACH_CRYSTAL_HEART'], 'achievement already unlocked before the win');
+  g.startGameAtWorld(4);
+  G.levelFish['world4-level1'] = 8;
+  G.pos.set(0, 7.0, -163);
+  h.runFrames(10, 1 / FPS);
+  assert.equal(G.levelId, 'world4-level2');
+  G.levelFish['world4-level2'] = 8;
+  G.pos.set(0, 0.5, -213);
+  h.runFrames(10, 1 / FPS);
+  assert.equal(G.levelId, 'world4-level3');
+  G.levelFish['world4-level3'] = 9;
+  G.pos.set(0, 10.2, -275);
+  h.runFrames(10, 1 / FPS);
+  assert.equal(G.state, 'won', 'L3 goal did not win World 4');
+  assert.ok(g.save.ach['ACH_CRYSTAL_HEART'], 'ACH_CRYSTAL_HEART not unlocked on the World 4 win');
+  const parsed = JSON.parse(h.ls.getItem('penguinPeaksSaveV1'));
+  assert.ok(parsed.ach['ACH_CRYSTAL_HEART'], 'ACH_CRYSTAL_HEART not persisted');
+});
+
+check('PP-66: ACH_CRYSTAL_SECRETS unlocks when the 4th secret fish is collected (3 already in the saved records)', () => {
+  const save = JSON.parse(unlockedSave());
+  save.levels = {
+    'world4-level2': { bestFish: 8, bestTime: 30, medal: 'gold', secretsFound: ['w4l2-under-bridge'], completed: true },
+    'world4-level3': { bestFish: 9, bestTime: 35, medal: 'gold', secretsFound: ['w4l3-high-ledge', 'w4l3-heart-ledge'], completed: true },
+  };
+  const h = loadGame({ save: JSON.stringify(save) });
+  const g = h.game, G = g.G;
+  g.startGameAtWorld(4);
+  assert.ok(!g.save.ach['ACH_CRYSTAL_SECRETS'], 'achievement already unlocked before the 4th secret');
+  // Stand under the L1 secret fish (-12,9.5,-163): real pickup through
+  // step() — the penguin's y+0.9 must be within 1.3 of the fish.
+  G.pos.set(-12, 8.5, -163);
+  G.vel.set(0, 0, 0);
+  h.runFrames(5, 1 / FPS);
+  assert.ok(G.levelSecrets.indexOf('w4l1-hidden-ledge') >= 0, 'L1 secret fish not tracked');
+  assert.ok(g.save.ach['ACH_CRYSTAL_SECRETS'], 'ACH_CRYSTAL_SECRETS did not unlock on the 4th secret fish');
+});
+
 check('adventure mode switches to the cavern theme + music inside World 4 and back to sunset outside', () => {
   const h = loadGame();
   const g = h.game, G = g.G;
