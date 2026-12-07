@@ -21,6 +21,13 @@
  *    slide is a LEVEL action (held). Touch uses the same press/hold/
  *    release semantics as keyboard, so variable-height jump works on
  *    every device.
+ *  - PP-108: the code map is built from supported actions only — unknown
+ *    actions, non-array values, reserved codes and duplicate codes can
+ *    never throw in _buildCodeMap or silently shadow a real action.
+ *  - PP-112: a pad button still held across a disconnect re-asserts its
+ *    level on reconnect without a fresh edge; a level (re-)asserted
+ *    while the game is not playing is dropped (and suppressed until
+ *    release) by a resume.
  *
  * The game will adopt this module in migration Step 2 (ARCHITECTURE.md
  * §4) by replacing recomputeKeys()/activeCodes/touchHeld/gamepadHeld
@@ -31,8 +38,14 @@
 var ACTIONS = ['forward', 'back', 'left', 'right', 'jump', 'dash', 'slide'];
 var DIRECTIONS = ['forward', 'back', 'left', 'right'];
 // Codes the game reserves for UI / browser function; rebinding onto them
-// would make navigation or gameplay unusable (PP-16).
-var RESERVED_CODES = ['Escape', 'F5', 'F11', 'F12', 'Tab'];
+// would make navigation or gameplay unusable (PP-16). PP-108: the
+// game's fixed UI keys (Collection / Trophies / Restart / Settings +
+// Enter) are reserved here too, so the module's code map and its
+// rebind() enforce the same set the game's setBinding() does — a saved
+// binding that puts jump on KeyR can never reach the map. Escape is
+// deliberately NOT in the UI set: the pause binding legitimately uses
+// it (and rebind() already refuses it as a browser key).
+var RESERVED_CODES = ['Escape', 'F5', 'F11', 'F12', 'Tab', 'KeyC', 'KeyT', 'KeyR', 'KeyO', 'Enter'];
 
 function defaultBindings() {
   return {
@@ -59,14 +72,46 @@ function InputState(bindings) {
   this._jumpQueued = false;
   this._dashQueued = false;
   this.jumpHeld = false;     // held state, for variable-height jump (PP-21)
+  // PP-112: pad-interruption bookkeeping. A gamepad is polled, not
+  // edge-tracked, so after a disconnect/reconnect or a pause the polled
+  // state is untrusted — a button still held is not a fresh press.
+  // _padHeldAtDisconnect[action] is set when the pad vanishes while the
+  // action was held: the re-assertion on reconnect sets the level but
+  // queues no edge (no phantom jump). _padStaleWhilePaused[action] is
+  // set when a level goes false->true while the game is not playing:
+  // resumeGame() drops those levels and _padLevelSuppressed[action]
+  // keeps them dropped until the control is observed released.
+  this._padHeldAtDisconnect = {};
+  this._padStaleWhilePaused = {};
+  this._padLevelSuppressed = {};
   this._codeToAction = this._buildCodeMap();
 }
 
 InputState.prototype._buildCodeMap = function () {
   var map = {};
   var self = this;
-  Object.keys(this.bindings).forEach(function (action) {
-    self.bindings[action].forEach(function (code) { map[code] = action; });
+  /* PP-108: the map is built from supported actions only, in canonical
+     order — a binding table that reaches the constructor unsanitized
+     (a hand-edited save, a future caller) must never throw here and
+     must never silently shadow a real action:
+     - unknown actions (not in ACTIONS) and non-array values are skipped;
+     - reserved codes (RESERVED_CODES) are skipped — KeyR never becomes jump;
+     - the FIRST action to claim a code keeps it: a duplicate code bound
+       to two actions cannot unbind the earlier one (Space stays jump
+       when dash also lists it).
+     sanitize() (saveStore) applies the same rules at the load boundary
+     and falls back to defaults, so a loaded table is clean by
+     construction; this is the second layer, so a raw table can never
+     fail the boot either. */
+  ACTIONS.forEach(function (action) {
+    var list = self.bindings[action];
+    if (!Array.isArray(list)) return;
+    list.forEach(function (code) {
+      if (typeof code !== 'string') return;
+      if (RESERVED_CODES.indexOf(code) >= 0) return;
+      if (map[code] !== undefined) return; // first writer wins
+      map[code] = action;
+    });
   });
   return map;
 };
@@ -106,15 +151,79 @@ InputState.prototype.setTouch = function (action, held) {
   if (action === 'dash' && held && !was) this._dashQueued = true;
 };
 
-InputState.prototype.setGamepad = function (action, held) {
+InputState.prototype.setGamepad = function (action, held, whilePaused) {
   if (ACTIONS.indexOf(action) < 0) throw new Error('unknown action "' + action + '"');
+  /* PP-112: a level suppressed after a resume stays dropped until the
+     control is observed released — only a release re-arms it, so a
+     hold re-asserted behind a pause can never drive the game again
+     without a fresh press. */
+  if (this._padLevelSuppressed[action]) {
+    if (!held) this._padLevelSuppressed[action] = false;
+    this.gamepad[action] = false;
+    this.jumpHeld = this._anyJumpSourceHeld();
+    return;
+  }
   var was = !!this.gamepad[action];
   this.gamepad[action] = !!held;
   if (action === 'jump') {
+    /* PP-112: a jump level that goes false->true while the game is not
+       playing was (re-)asserted behind a pause — resumeGame() drops it. */
+    if (held && !was && whilePaused) this._padStaleWhilePaused[action] = true;
+    /* A button still held across a disconnect re-asserts its level on
+       reconnect but queues NO edge: the press predates the
+       interruption, so it is not a fresh press (no phantom jump). */
+    if (held && !was && this._padHeldAtDisconnect[action]) {
+      this._padHeldAtDisconnect[action] = false;
+      this.jumpHeld = this._anyJumpSourceHeld();
+      return;
+    }
     if (held && !was) this._jumpQueued = true;
     this.jumpHeld = this._anyJumpSourceHeld();
   }
-  if (action === 'dash' && held && !was) this._dashQueued = true;
+  if (action === 'dash') {
+    if (held && !was && whilePaused) this._padStaleWhilePaused[action] = true;
+    if (held && !was && this._padHeldAtDisconnect[action]) {
+      this._padHeldAtDisconnect[action] = false;
+      return;
+    }
+    if (held && !was) this._dashQueued = true;
+  }
+  /* A level (direction/slide) re-asserted behind a pause is stale too. */
+  if (held && !was && whilePaused) this._padStaleWhilePaused[action] = true;
+  /* An observed release re-arms the action: the next press is fresh. */
+  if (!held) this._padHeldAtDisconnect[action] = false;
+};
+
+/** PP-112: the pad vanished — drop every gamepad source (PP-86) and
+ * remember which buttons were held, so a button still held on
+ * reconnect re-asserts its level without a fresh edge. Idempotent:
+ * with no pad connected the levels are already false. The queues are
+ * the caller's job (the game drains them on the transition). */
+InputState.prototype.clearGamepad = function () {
+  var self = this;
+  ACTIONS.forEach(function (a) {
+    if (self.gamepad[a]) self._padHeldAtDisconnect[a] = true;
+    self.gamepad[a] = false;
+  });
+  this.jumpHeld = this._anyJumpSourceHeld();
+};
+
+/** PP-112: drop every pad level that was (re-)asserted while the game
+ * was not playing, and suppress it until the control is observed
+ * released — a hold re-asserted behind a pause must not survive a
+ * resume without a fresh press. Called by resumeGame(). Holds that
+ * were live before the pause (never false->true behind it) are
+ * untouched. */
+InputState.prototype.clearStaleGamepadLevels = function () {
+  var self = this;
+  ACTIONS.forEach(function (a) {
+    if (self._padStaleWhilePaused[a]) {
+      self.gamepad[a] = false;
+      self._padLevelSuppressed[a] = true;
+      self._padStaleWhilePaused[a] = false;
+    }
+  });
+  this.jumpHeld = this._anyJumpSourceHeld();
 };
 
 /** Focus loss / pause / overlay open: clear every held source (PP-15). */

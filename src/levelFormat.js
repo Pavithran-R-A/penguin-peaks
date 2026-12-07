@@ -98,7 +98,12 @@ function defaultTheme() {
   return {
     fog: 0xf2824f, skyTop: 0xff9e64, skyBottom: 0x51386e,
     sunColor: 0xffb066, hemiSky: 0xffd9a0, hemiGround: 0x3a5a8c,
-    music: 'sunset', ambience: 'wind',
+    music: 'sunset', ambience: 'wind', crystal: false,
+    // PP-94 (WS-ARCH2): `crystal` is the theme render flag that drives
+    // the crystal visual for spikes and crabs (buildLevel reads
+    // level.theme.crystal) — the loader must never branch on a world
+    // number for it, so a future crystal world is one flag, not a
+    // code change. Defaults off; World 4 sets it in its level files.
     // PP-57: the five render keys the engine's themeFor() reads.
     // These are the Sunset Shallows (World 1) values — the same
     // numbers as SUNSET_THEME in app/index.html; W4/W5/W6 levels
@@ -145,11 +150,17 @@ function validateLevel(data) {
     err('fishRequired must be a positive integer, got ' + JSON.stringify(data.fishRequired));
   }
   if (data.par !== undefined) {
-    if (!isNum(data.par.goldTime) || data.par.goldTime <= 0) err('par.goldTime must be > 0');
-    if (!isNum(data.par.silverTime) || data.par.silverTime <= 0) err('par.silverTime must be > 0');
-    if (isNum(data.par.goldTime) && isNum(data.par.silverTime) &&
-        data.par.silverTime <= data.par.goldTime) {
-      err('par.silverTime must be greater than par.goldTime');
+    /* PP-115: a null par is malformed input, not a crash — validateLevel
+       must never throw (its documented contract). */
+    if (!data.par || typeof data.par !== 'object' || Array.isArray(data.par)) {
+      err('par must be an object {goldTime, silverTime}');
+    } else {
+      if (!isNum(data.par.goldTime) || data.par.goldTime <= 0) err('par.goldTime must be > 0');
+      if (!isNum(data.par.silverTime) || data.par.silverTime <= 0) err('par.silverTime must be > 0');
+      if (isNum(data.par.goldTime) && isNum(data.par.silverTime) &&
+          data.par.silverTime <= data.par.goldTime) {
+        err('par.silverTime must be greater than par.goldTime');
+      }
     }
   }
   if (data.mechanics !== undefined) {
@@ -186,6 +197,13 @@ function validateLevel(data) {
       (!isNum(data.unlocks) || Math.floor(data.unlocks) !== data.unlocks || data.unlocks < 1)) {
     err('unlocks must be null or a positive integer level number, got ' + JSON.stringify(data.unlocks));
   }
+  /* PP-78: goalFlag marks the level whose goal carries the mid-course
+     goal flag pole (the game's flagPos). It must be the boolean true
+     when present — any other value is a typo, and exactly one level
+     in the campaign may carry it (enforced by validateManifest). */
+  if (data.goalFlag !== undefined && data.goalFlag !== true) {
+    err('goalFlag must be true when present, got ' + JSON.stringify(data.goalFlag));
+  }
   if (data.teach !== undefined) {
     if (!data.teach || typeof data.teach !== 'object' || Array.isArray(data.teach)) {
       err('teach must be an object {title, body, atZ?}');
@@ -218,6 +236,11 @@ function validateLevel(data) {
       if (data.theme.seaGlow !== undefined && (!isNum(data.theme.seaGlow) || data.theme.seaGlow < 0 || data.theme.seaGlow > 1)) {
         err('theme.seaGlow must be a finite number in [0, 1], got ' + JSON.stringify(data.theme.seaGlow));
       }
+      // PP-94 (WS-ARCH2): the crystal render flag must be a boolean
+      // when present (World 4 sets it; every other world defaults off).
+      if (data.theme.crystal !== undefined && typeof data.theme.crystal !== 'boolean') {
+        err('theme.crystal must be a boolean, got ' + JSON.stringify(data.theme.crystal));
+      }
     }
   }
 
@@ -228,16 +251,22 @@ function validateLevel(data) {
   var platforms = Array.isArray(data.platforms) ? data.platforms : [];
   platforms.forEach(function (p, i) {
     var at = 'platforms[' + i + ']';
+    /* PP-115: a null entry is a structured error, never a TypeError. */
+    if (!p || typeof p !== 'object' || Array.isArray(p)) { err(at + ' must be an object'); return; }
     if (!isNum(p.x) || !isNum(p.z) || !isNum(p.top)) err(at + ': x, z, top must be finite numbers');
     if (!isNum(p.w) || p.w <= 0 || !isNum(p.d) || p.d <= 0) err(at + ': w and d must be > 0');
     if (p.w > 40 || p.d > 40) warn(at + ': unusually large platform (' + p.w + 'x' + p.d + ')');
     if (p.move !== undefined) {
-      if (p.move.axis !== 'x' && p.move.axis !== 'z') err(at + '.move.axis must be "x" or "z"');
-      if (!isNum(p.move.range) || p.move.range <= 0 || p.move.range > 12) {
-        err(at + '.move.range must be in (0, 12]');
-      }
-      if (!isNum(p.move.speed) || p.move.speed <= 0 || p.move.speed > 4) {
-        err(at + '.move.speed must be in (0, 4]');
+      if (!p.move || typeof p.move !== 'object' || Array.isArray(p.move)) {
+        err(at + '.move must be an object {axis, range, speed}');
+      } else {
+        if (p.move.axis !== 'x' && p.move.axis !== 'z') err(at + '.move.axis must be "x" or "z"');
+        if (!isNum(p.move.range) || p.move.range <= 0 || p.move.range > 12) {
+          err(at + '.move.range must be in (0, 12]');
+        }
+        if (!isNum(p.move.speed) || p.move.speed <= 0 || p.move.speed > 4) {
+          err(at + '.move.speed must be in (0, 4]');
+        }
       }
     }
     if (p.slippery !== undefined && typeof p.slippery !== 'boolean') {
@@ -267,6 +296,8 @@ function validateLevel(data) {
   function checkOnPlatform(list, label, yField) {
     (Array.isArray(list) ? list : []).forEach(function (e, i) {
       var at = label + '[' + i + ']';
+      /* PP-115: a null entry is a structured error, never a TypeError. */
+      if (!e || typeof e !== 'object' || Array.isArray(e)) { err(at + ' must be an object'); return; }
       if (!isNum(e.x) || !isNum(e.z)) { err(at + ': x, z must be finite numbers'); return; }
       if (yField && !isNum(e[yField])) { err(at + ': ' + yField + ' must be a finite number'); return; }
       // Warn (don't fail) when an entity floats far from any platform top:
@@ -274,6 +305,8 @@ function validateLevel(data) {
       // 10 units above the nearest surface is almost certainly a typo.
       var nearest = null;
       platforms.forEach(function (p) {
+        /* PP-115: a null platform was already reported above. */
+        if (!p || typeof p !== 'object') return;
         if (Math.abs(e.x - p.x) <= p.w / 2 + 1 && Math.abs(e.z - p.z) <= p.d / 2 + 1) {
           if (nearest === null || p.top > nearest) nearest = p.top;
         }
@@ -292,6 +325,9 @@ function validateLevel(data) {
     if (data.fish.length === 0) warn('fish is empty — a level with nothing to collect');
     checkOnPlatform(data.fish, 'fish', 'y');
     data.fish.forEach(function (f, i) {
+      /* PP-115: checkOnPlatform already reported a null entry — do not
+         throw on it again here. */
+      if (!f || typeof f !== 'object') return;
       if (!isNum(f.y) || f.y < -5) err('fish[' + i + '].y must be a finite number >= -5');
     });
   }
@@ -304,6 +340,8 @@ function validateLevel(data) {
     if (!Array.isArray(data.enemies)) err('enemies must be an array');
     else data.enemies.forEach(function (e, i) {
       var at = 'enemies[' + i + ']';
+      /* PP-115: a null entry is a structured error, never a TypeError. */
+      if (!e || typeof e !== 'object' || Array.isArray(e)) { err(at + ' must be an object'); return; }
       if (ENEMY_TYPES.indexOf(e.type) < 0) err(at + ': unknown enemy type ' + JSON.stringify(e.type));
       if (!isNum(e.x) || !isNum(e.z) || !isNum(e.top)) err(at + ': x, z, top must be finite numbers');
       if (!isNum(e.range) || e.range <= 0) err(at + ': range must be > 0');
@@ -315,6 +353,8 @@ function validateLevel(data) {
     if (!Array.isArray(data.hazards)) err('hazards must be an array');
     else data.hazards.forEach(function (h, i) {
       var at = 'hazards[' + i + ']';
+      /* PP-115: a null entry is a structured error, never a TypeError. */
+      if (!h || typeof h !== 'object' || Array.isArray(h)) { err(at + ' must be an object'); return; }
       if (HAZARD_TYPES.indexOf(h.type) < 0) err(at + ': unknown hazard type ' + JSON.stringify(h.type));
       if (!isNum(h.x) || !isNum(h.z)) err(at + ': x, z must be finite numbers');
       /* WS-W5: wind / updraft zones (Blizzard Ridge). A zone is a rect
@@ -357,6 +397,8 @@ function validateLevel(data) {
   } else {
     // The goal must sit on (or just above) a platform, like a checkpoint.
     var onPlat = platforms.some(function (p) {
+      /* PP-115: a null platform was already reported above. */
+      if (!p || typeof p !== 'object') return false;
       return Math.abs(data.goal.x - p.x) <= p.w / 2 &&
         Math.abs(data.goal.z - p.z) <= p.d / 2 &&
         Math.abs(data.goal.top - p.top) < 0.01;
@@ -367,6 +409,8 @@ function validateLevel(data) {
     if (!Array.isArray(data.decor)) err('decor must be an array');
     else data.decor.forEach(function (d, i) {
       var at = 'decor[' + i + ']';
+      /* PP-115: a null entry is a structured error, never a TypeError. */
+      if (!d || typeof d !== 'object' || Array.isArray(d)) { err(at + ' must be an object'); return; }
       if (DECOR_TYPES.indexOf(d.type) < 0) err(at + ': unknown decor type ' + JSON.stringify(d.type));
       if (!isNum(d.x) || !isNum(d.z) || !isNum(d.top)) err(at + ': x, z, top must be finite numbers');
       if (d.scale !== undefined && (!isNum(d.scale) || d.scale <= 0)) err(at + ': scale must be > 0');
@@ -375,6 +419,8 @@ function validateLevel(data) {
   if (data.secrets !== undefined) {
     if (!Array.isArray(data.secrets)) err('secrets must be an array');
     else data.secrets.forEach(function (s, i) {
+      /* PP-115: a null entry is a structured error, never a TypeError. */
+      if (!s || typeof s !== 'object' || Array.isArray(s)) { err('secrets[' + i + '] must be an object'); return; }
       if (typeof s.id !== 'string' || !s.id) err('secrets[' + i + '].id must be a non-empty string');
       if (s.fishIndex !== undefined &&
           (!isNum(s.fishIndex) || s.fishIndex < 0 ||
@@ -400,6 +446,9 @@ function validateLevel(data) {
       var segToLitBy = {};
       var segSeen = {};
       platforms.forEach(function (p) {
+        /* PP-115: a null platform was already reported above — do not
+           throw on it again here. */
+        if (!p || typeof p !== 'object') return;
         if (p.seg !== undefined) {
           if (segSeen[p.seg]) err('duplicate platform seg "' + p.seg + '"');
           segSeen[p.seg] = true;
@@ -408,6 +457,8 @@ function validateLevel(data) {
       });
       data.puzzles.forEach(function (pz, i) {
         var at = 'puzzles[' + i + ']';
+        /* PP-115: a null entry is a structured error, never a TypeError. */
+        if (!pz || typeof pz !== 'object' || Array.isArray(pz)) { err(at + ' must be an object'); return; }
         if (PUZZLE_TYPES.indexOf(pz.type) < 0) {
           err(at + ': unknown puzzle type ' + JSON.stringify(pz.type));
           return;
@@ -435,6 +486,8 @@ function validateLevel(data) {
         }
       });
       platforms.forEach(function (p, i) {
+        /* PP-115: a null platform was already reported above. */
+        if (!p || typeof p !== 'object') return;
         if (p.litBy !== undefined && !runeIds[p.litBy]) {
           err('platforms[' + i + '].litBy names unknown rune "' + p.litBy + '"');
         }
@@ -446,9 +499,13 @@ function validateLevel(data) {
          its rune's `lights` list. */
       var litSegs = {};
       data.puzzles.forEach(function (pz) {
+        /* PP-115: a null puzzle was already reported above. */
+        if (!pz || typeof pz !== 'object') return;
         (pz.lights || []).forEach(function (seg) { litSegs[seg] = pz.id; });
       });
       platforms.forEach(function (p, i) {
+        /* PP-115: a null platform was already reported above. */
+        if (!p || typeof p !== 'object') return;
         if (p.litBy !== undefined) {
           if (p.seg === undefined) err('platforms[' + i + '] has litBy "' + p.litBy + '" but no seg — the rune cannot name it');
           else if (litSegs[p.seg] !== p.litBy) err('platforms[' + i + '].seg "' + p.seg + '" is lit by "' + p.litBy + '" but is not in that rune\'s lights — the segment can never light');
@@ -480,6 +537,11 @@ function validateManifest(manifest, levelsById) {
   if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
     return { ok: false, errors: ['manifest must be a JSON object'], warnings: warnings };
   }
+  /* PP-115: a null levelsById is a structured error, never a TypeError
+     (every levelsById[...] lookup below would throw on it). */
+  if (!levelsById || typeof levelsById !== 'object' || Array.isArray(levelsById)) {
+    return { ok: false, errors: ['levelsById must be an object mapping level id -> parsed level'], warnings: warnings };
+  }
   if (!Array.isArray(manifest.worlds) || manifest.worlds.length === 0) {
     return { ok: false, errors: ['manifest.worlds must be a non-empty array'], warnings: warnings };
   }
@@ -499,6 +561,8 @@ function validateManifest(manifest, levelsById) {
   var prevWorldId = 0;
   manifest.worlds.forEach(function (w, wi) {
     var at = 'worlds[' + wi + ']';
+    /* PP-115: a null world entry is a structured error, never a TypeError. */
+    if (!w || typeof w !== 'object' || Array.isArray(w)) { err(at + ' must be an object'); return; }
     if (!isNum(w.id) || Math.floor(w.id) !== w.id || w.id < 1 || w.id > MAX_WORLD) {
       err(at + '.id must be an integer 1..' + MAX_WORLD);
       return;
@@ -506,6 +570,10 @@ function validateManifest(manifest, levelsById) {
     if (seenWorlds[w.id]) { err(at + '.id ' + w.id + ' is duplicated'); return; }
     seenWorlds[w.id] = true;
     if (w.id <= prevWorldId) err(at + '.id ' + w.id + ' is out of order (worlds must ascend)');
+    // PP-77: world ids must be contiguous 1..N — ascending alone lets
+    // a gap (1,2,4) through, and every world-numbered lookup in the
+    // game assumes no hole exists.
+    if (w.id !== wi + 1) err(at + '.id ' + w.id + ' breaks contiguity (worlds must be exactly 1..' + manifest.worlds.length + '; world ' + (wi + 1) + ' is missing)');
     prevWorldId = w.id;
     if (typeof w.name !== 'string' || !w.name.trim()) err(at + '.name must be a non-empty string');
     if (!Array.isArray(w.levels) || w.levels.length === 0) {
@@ -539,22 +607,32 @@ function validateManifest(manifest, levelsById) {
       if (level.level !== li + 1) {
         err(lat + ': level "' + id + '" is position ' + (li + 1) + ' in the manifest but carries level ' + level.level);
       }
-      // Chain consistency within the world.
+      // PP-77: EXACT adjacency — prev/next must be the manifest-order
+      // neighbours (null at the ends). Mutual back-pointers alone let
+      // a cycle through (first level's prev = last level, last level's
+      // next = first), because a non-null prev on the first level and
+      // a non-null next on the last were never rejected. Back-pointer
+      // consistency follows from exact adjacency, so it is checked
+      // implicitly (a wrong neighbour fails here first).
+      var wantPrev = li > 0 ? w.levels[li - 1].replace(/\.json$/, '') : null;
+      var wantNext = li < w.levels.length - 1 ? w.levels[li + 1].replace(/\.json$/, '') : null;
+      if (level.prev !== wantPrev) {
+        err(lat + ': prev must be ' + JSON.stringify(wantPrev) + ' (the manifest predecessor), got ' + JSON.stringify(level.prev === undefined ? undefined : level.prev));
+      }
+      if (level.next !== wantNext) {
+        err(lat + ': next must be ' + JSON.stringify(wantNext) + ' (the manifest successor), got ' + JSON.stringify(level.next === undefined ? undefined : level.next));
+      }
       if (level.prev !== undefined && level.prev !== null) {
         var prev = levelsById[level.prev];
         if (!prev) err(lat + ': prev "' + level.prev + '" is not a known level');
         else if (prev.next !== id) err(lat + ': prev "' + level.prev + '" does not point back (its next is ' + JSON.stringify(prev.next) + ')');
         else if (prev.world !== w.id) err(lat + ': prev "' + level.prev + '" is in another world');
-      } else if (li > 0) {
-        err(lat + ': non-first level "' + id + '" has no prev');
       }
       if (level.next !== undefined && level.next !== null) {
         var next = levelsById[level.next];
         if (!next) err(lat + ': next "' + level.next + '" is not a known level');
         else if (next.prev !== id) err(lat + ': next "' + level.next + '" does not point back (its prev is ' + JSON.stringify(next.prev) + ')');
         else if (next.world !== w.id) err(lat + ': next "' + level.next + '" is in another world');
-      } else if (li < w.levels.length - 1) {
-        err(lat + ': non-final level "' + id + '" has no next');
       }
       if (level.unlocks !== undefined && level.unlocks !== null) {
         var target = null;
@@ -567,6 +645,41 @@ function validateManifest(manifest, levelsById) {
       } else if (li < w.levels.length - 1) {
         err(lat + ': non-final level "' + id + '" has no unlocks');
       }
+    });
+  });
+  // PP-78: exactly one level carries the mid-course goal flag.
+  /* PP-115: a null level value was already reported above — do not
+     throw on it again here. */
+  var flagLevels = Object.keys(levelsById).filter(function (id) { return levelsById[id] && levelsById[id].goalFlag === true; });
+  if (flagLevels.length !== 1) {
+    err('exactly one level must carry goalFlag:true (the mid-course goal flag), got ' + flagLevels.length +
+      (flagLevels.length ? ' (' + flagLevels.join(', ') + ')' : ''));
+  }
+  /* PP-111: rune ids and segment ids are scoped per level. The shipped
+     campaign used to reuse rune-1 / seg-a across five levels, and
+     lightRune() matched on the id alone — stepping on one level's
+     rune pre-solved later levels' puzzles. The ids are namespaced per
+     level in the data (w6l1-rune-1, ...), lightRune() is scoped by
+     levelId as well, and this check is the guard that stops a reuse
+     from ever shipping again: a rune id or segment id appearing in
+     two levels is a data error. (Uniqueness WITHIN one level is
+     validateLevel's job; this is the cross-level half.) */
+  var runeOwners = {};
+  var segOwners = {};
+  Object.keys(levelsById).forEach(function (id) {
+    var lv = levelsById[id];
+    if (!lv || typeof lv !== 'object') return;
+    (Array.isArray(lv.puzzles) ? lv.puzzles : []).forEach(function (pz) {
+      if (!pz || typeof pz !== 'object' || typeof pz.id !== 'string' || !pz.id) return;
+      if (runeOwners[pz.id] && runeOwners[pz.id] !== id) {
+        err('rune id "' + pz.id + '" is reused across levels (' + runeOwners[pz.id] + ' and ' + id + ') — rune ids must be unique per level');
+      } else if (!runeOwners[pz.id]) runeOwners[pz.id] = id;
+    });
+    (Array.isArray(lv.platforms) ? lv.platforms : []).forEach(function (p) {
+      if (!p || typeof p !== 'object' || typeof p.seg !== 'string' || !p.seg) return;
+      if (segOwners[p.seg] && segOwners[p.seg] !== id) {
+        err('segment id "' + p.seg + '" is reused across levels (' + segOwners[p.seg] + ' and ' + id + ') — segment ids must be unique per level');
+      } else if (!segOwners[p.seg]) segOwners[p.seg] = id;
     });
   });
   if (manifest.targetLevels !== undefined && totalLevels > manifest.targetLevels) {
