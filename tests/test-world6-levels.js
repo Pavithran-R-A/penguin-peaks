@@ -538,7 +538,7 @@ check('sabotage: unreachable fish is caught', () => {
 });
 check('sabotage: overlapping platforms are caught', () => {
   const bad = JSON.parse(JSON.stringify(levels[1]));
-  bad.platforms[2].z = -525; bad.platforms[2].x = -2; // shoved onto platform #1
+  bad.platforms[2].z = -832; bad.platforms[2].x = 0; // shoved onto platform #1 (0,−832) — WS-REZ: was −525
   const errs = validateLevel(bad, levels[0]);
   assert.ok(errs.some((e) => e.includes('overlapping solid geometry')), 'no error raised: ' + errs.join(' | '));
 });
@@ -557,7 +557,7 @@ check('sabotage: broken entry-pad chain is caught', () => {
 });
 check('sabotage: secret on the critical path is caught', () => {
   const bad = JSON.parse(JSON.stringify(levels[0]));
-  bad.fish[6] = { x: 0, y: 19.8, z: -517 }; // secret fish moved onto the goal platform
+  bad.fish[6] = { x: 0, y: 19.8, z: -823 }; // secret fish moved onto the goal platform (0,−823) — WS-REZ: was −517
   const errs = validateLevel(bad, w5l3);
   assert.ok(errs.some((e) => e.includes('not a secret') || e.includes('critical path')), 'no error raised: ' + errs.join(' | '));
 });
@@ -596,7 +596,7 @@ check('sabotage: a rune floating on no platform is caught', () => {
 });
 check('sabotage: a wisp moved onto a checkpoint island is caught', () => {
   const bad = JSON.parse(JSON.stringify(levels[0]));
-  bad.enemies[0].x = 0; bad.enemies[0].z = -500; bad.enemies[0].top = 18.0; // onto the checkpoint isle
+  bad.enemies[0].x = 0; bad.enemies[0].z = -807; bad.enemies[0].top = 18.0; // onto the checkpoint isle (0,−807) — WS-REZ: was −500
   const errs = validateLevel(bad, w5l3);
   assert.ok(errs.some((e) => e.includes('checkpoint') && e.includes('wisp')), 'no error raised: ' + errs.join(' | '));
 });
@@ -614,7 +614,7 @@ check('sabotage: a gap over 5.0u with no next step is caught', () => {
 });
 check('sabotage: decor within 1.0 of a fish is caught', () => {
   const bad = JSON.parse(JSON.stringify(levels[0]));
-  bad.decor[0].x = 0; bad.decor[0].z = -469; // onto fish #0
+  bad.decor[0].x = 0; bad.decor[0].z = -776; // onto fish #0 (0,−776) — WS-REZ: was −469
   const errs = validateLevel(bad, w5l3);
   assert.ok(errs.some((e) => e.includes('within 1.0 of fish #0')), 'no error raised: ' + errs.join(' | '));
 });

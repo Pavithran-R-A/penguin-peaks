@@ -60,7 +60,7 @@ check('D-pad + A can select World 2 from level select', () => {
   assert.equal(h.game.G.state, 'playing');
   assert.equal(h.game.G.mode, 'world');
   assert.equal(h.game.G.world, 2);
-  assert.ok(Math.abs(h.game.G.pos.z - (-32)) < 0.01, 'World 2 spawn is wrong (z=' + h.game.G.pos.z + ')');
+  assert.ok(Math.abs(h.game.G.pos.z - (-127)) < 0.01, 'World 2 spawn is wrong (z=' + h.game.G.pos.z + ')'); /* WS-REZ: W2-L1 spawn moved onto its entry pad (was −32) */
 });
 
 check('A with no focus still starts the adventure (legacy behaviour)', () => {

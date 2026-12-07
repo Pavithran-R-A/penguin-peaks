@@ -601,7 +601,7 @@ check('sabotage: unreachable fish is caught', () => {
 });
 check('sabotage: overlapping platforms are caught', () => {
   const bad = JSON.parse(JSON.stringify(levels[1]));
-  bad.platforms[2].z = -329; bad.platforms[2].x = -2; // shoved onto platform #1
+  bad.platforms[2].z = -636; bad.platforms[2].x = 0; // shoved onto platform #1 (0,−636) — WS-REZ: was −329
   const errs = validateLevel(bad, levels[0]);
   assert.ok(errs.some((e) => e.includes('overlapping solid geometry')), 'no error raised: ' + errs.join(' | '));
 });
@@ -621,13 +621,13 @@ check('sabotage: broken entry-pad chain is caught', () => {
 check('sabotage: hazard covering a whole platform is caught', () => {
   const bad = JSON.parse(JSON.stringify(levels[1]));
   bad.platforms[4].w = 2; bad.platforms[4].d = 2; // shrink to 2x2; the centred spike leaves no safe point
-  bad.hazards[3].x = 5; bad.hazards[3].z = -352;
+  bad.hazards[3].x = 5; bad.hazards[3].z = -659; // onto platform #4 (5,−659) — WS-REZ: was −352
   const errs = validateLevel(bad, levels[0]);
   assert.ok(errs.some((e) => e.includes('no safe standing point')), 'no error raised: ' + errs.join(' | '));
 });
 check('sabotage: secret on the critical path is caught', () => {
   const bad = JSON.parse(JSON.stringify(levels[0]));
-  bad.fish[7] = { x: 0, y: 13.4, z: -320 }; // secret fish moved onto the goal platform
+  bad.fish[7] = { x: 0, y: 13.4, z: -627 }; // secret fish moved onto the goal platform (0,−627) — WS-REZ: was −320
   const errs = validateLevel(bad, w4l3);
   assert.ok(errs.some((e) => e.includes('not a secret') || e.includes('critical path')), 'no error raised: ' + errs.join(' | '));
 });
@@ -645,7 +645,7 @@ check('sabotage: a lull shorter than 2.5s is caught', () => {
 });
 check('sabotage: a checkpoint on a windy non-shelter platform is caught', () => {
   const bad = JSON.parse(JSON.stringify(levels[0]));
-  bad.checkpoints[0] = { x: -4, top: 11.2, z: -297 }; // onto platform #4 (wind Z2, not a shelter)
+  bad.checkpoints[0] = { x: -4, top: 11.2, z: -604 }; // onto platform #4 (wind Z2, not a shelter) — WS-REZ: was −297
   const errs = validateLevel(bad, w4l3);
   assert.ok(errs.some((e) => e.includes('checkpoint #0') && e.includes('not a shelter')), 'no error raised: ' + errs.join(' | '));
 });
@@ -663,7 +663,7 @@ check('sabotage: a lull-only jump made gust-possible is caught', () => {
 });
 check('sabotage: a fish too close to the windward edge is caught', () => {
   const bad = JSON.parse(JSON.stringify(levels[0]));
-  bad.fish[0].z = -285; // 0.5u from the north edge of the windy bridge
+  bad.fish[0].z = -592; // 0.5u from the north edge of the windy bridge — WS-REZ: was −285
   const errs = validateLevel(bad, w4l3);
   assert.ok(errs.some((e) => e.includes('fish #0') && e.includes('edge')), 'no error raised: ' + errs.join(' | '));
 });

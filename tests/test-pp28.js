@@ -43,21 +43,28 @@ check('crossing the island advances the level to 2', () => {
   let guard = 0;
   while (h.game.G.pos.z > -35.5 && guard++ < 150) h.runFrames(1, 1 / 60);
   h.keyUp('KeyW');
-  assert.equal(h.game.G.level, 2, 'level stayed at ' + h.game.G.level + ' after crossing the CP1 island');
+  /* WS-CAMP123: CP1 is now the W1-L1/W1-L2 boundary (same world) — the
+     level advances to world1-level2, the world number stays 1. */
+  assert.equal(h.game.G.levelId, 'world1-level2', 'level stayed at ' + h.game.G.levelId + ' after crossing the CP1 island');
+  assert.equal(h.game.G.level, 1, 'world changed to ' + h.game.G.level + ' after crossing the CP1 island');
 });
 
 check('crossing the Checkpoint 2 island activates Checkpoint 2 (same geometry)', () => {
   const h = loadGame();
   h.game.startGame();
   h.runFrames(5, 1 / 60);
-  h.game.G.pos.set(5, 3.1, -71); // east edge of the CP2 island (11 wide)
+  h.game.G.pos.set(5, 3.1, -166); // east edge of the CP2 island (W2-L1 goal island, 11 wide, z −174.5..−165.5)
   h.keyDown('KeyW');
   let guard = 0;
-  while (h.game.G.pos.z > -79 && guard++ < 150) h.runFrames(1, 1 / 60);
+  while (h.game.G.pos.z > -174 && guard++ < 150) h.runFrames(1, 1 / 60);
   h.keyUp('KeyW');
-  assert.ok(h.game.G.pos.z <= -79, 'setup failed: did not cross the island (z=' + h.game.G.pos.z + ')');
-  assert.equal(h.game.checkpoints[1].active, true, 'crossed the whole CP2 island at x=5 without triggering the checkpoint');
-  assert.equal(h.game.G.level, 3, 'level stayed at ' + h.game.G.level + ' after crossing the CP2 island');
+  assert.ok(h.game.G.pos.z <= -174, 'setup failed: did not cross the island (z=' + h.game.G.pos.z + ')');
+  /* WS-CAMP123: find CP2 by level, not by index — the annex added 3
+     checkpoints before it. CP2 is now the W2-L1/W2-L2 boundary. */
+  const cp2 = h.game.checkpoints.find((c) => c.levelId === 'world2-level1');
+  assert.equal(cp2.active, true, 'crossed the whole CP2 island at x=5 without triggering the checkpoint');
+  assert.equal(h.game.G.levelId, 'world2-level2', 'level stayed at ' + h.game.G.levelId + ' after crossing the CP2 island');
+  assert.equal(h.game.G.level, 2, 'world changed to ' + h.game.G.level + ' after crossing the CP2 island');
 });
 
 console.log(failures ? `\n${failures} FAILURES (defect reproduced)` : '\nALL CHECKS PASSED');

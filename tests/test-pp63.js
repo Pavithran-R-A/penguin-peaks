@@ -45,14 +45,14 @@ check('World 6 entry pad is safe: 10 s standing where the W5 crab patrols, heart
   const g = h.game, G = g.G;
   g.startGameAtWorld(6);
   assert.equal(G.hearts, 3, 'setup: hearts not 3 at start');
-  // The W5 L3 crab 3 patrols x 3.4..5.4 at z -457 — stand in its path
-  // on the entry pad (pad #0: x -6..6, z -464..-454, top 16).
-  G.pos.set(4.4, 16, -457);
+  // The W5 L3 crab 3 patrols x 3.4..5.4 at z -764 — stand in its path
+  // on the entry pad (pad #0: x -6..6, z -771..-761, top 16). WS-REZ: was z −457.
+  G.pos.set(4.4, 16, -764);
   G.vel.set(0, 0, 0);
   h.runFrames(600, 1 / FPS); // 10 s
   assert.equal(G.hearts, 3, 'a foreign crab hit the penguin on the entry pad (hearts ' + G.hearts + ')');
   // The stand really happened on the pad (not a respawn elsewhere).
-  assert.ok(G.pos.x >= -6 && G.pos.x <= 6 && G.pos.z >= -464 && G.pos.z <= -454,
+  assert.ok(G.pos.x >= -6 && G.pos.x <= 6 && G.pos.z >= -771 && G.pos.z <= -761,
     'penguin left the entry pad during the stand: (' + G.pos.x.toFixed(1) + ',' + G.pos.z.toFixed(1) + ')');
   assert.ok(G.gameClock >= 9, 'sim did not run the full 10 s (gameClock ' + G.gameClock + ')');
 });
@@ -61,12 +61,12 @@ check('no W5 fish is taken during a W6 L1 completion — not even the secret fis
   const h = loadGame({ save: unlockedSave() });
   const g = h.game, G = g.G;
   g.startGameAtWorld(6);
-  // Stand on the W5 L3 secret ledge #11 (9,18.5,-461), directly under
-  // its secret fish (9,19.64,-461) — the old build collected it here.
-  G.pos.set(9, 18.5, -461);
+  // Stand on the W5 L3 secret ledge #11 (9,18.5,-768), directly under
+  // its secret fish (9,19.5,-768) — the old build collected it here. WS-REZ: was z −461.
+  G.pos.set(9, 18.5, -768);
   G.vel.set(0, 0, 0);
   h.runFrames(5, 1 / FPS);
-  const secret = g.fishes.find((f) => f.levelId === 'world5-level3-whiteout-pass' && Math.abs(f.mesh.position.x - 9) < 0.5 && Math.abs(f.mesh.position.z + 461) < 0.5);
+  const secret = g.fishes.find((f) => f.levelId === 'world5-level3-whiteout-pass' && Math.abs(f.mesh.position.x - 9) < 0.5 && Math.abs(f.mesh.position.z + 768) < 0.5);
   assert.ok(secret, 'setup: W5 L3 secret fish not found');
   assert.equal(secret.taken, false, 'W5 L3 secret fish was collected from W6 play');
   assert.strictEqual(G.levelFish['world5-level3-whiteout-pass'], undefined, 'W5 L3 fish counted during W6 play');
@@ -88,7 +88,7 @@ check('generality: no enemy from any other world moves during World 6 play', () 
   // Capture every enemy's patrol position before the run starts.
   const before = g.enemies.map((e) => ({ id: e.levelId, x: e.mesh.position.x, z: e.mesh.position.z }));
   g.startGameAtWorld(6);
-  G.pos.set(0, 16, -457);
+  G.pos.set(0, 16, -764); // W6-L1 entry pad — WS-REZ: was −457
   G.vel.set(0, 0, 0);
   h.runFrames(600, 1 / FPS); // 10 s
   assert.ok(G.gameClock >= 9, 'sim did not run the full 10 s');
@@ -113,12 +113,12 @@ check('PP-65: no foreign checkpoint activates at a World 5 start — spawn stays
   // W5 L1 spawn is the W4 L3 goal island, where W4 L3 checkpoint 2
   // (id 8, world4-level3) stands — the old build activated it on the
   // first frames and hijacked G.spawn to its platform centre.
-  assert.deepStrictEqual([G.spawn.x, G.spawn.y, G.spawn.z], [0, 10.2, -270], 'setup: W5 spawn is not the L1 spawn');
+  assert.deepStrictEqual([G.spawn.x, G.spawn.y, G.spawn.z], [0, 10.2, -577], 'setup: W5 spawn is not the L1 spawn'); /* WS-REZ: was −270 */
   G.vel.set(0, 0, 0);
   h.runFrames(10, 1 / FPS); // 10 frames, no input
   const foreign = g.checkpoints.filter((c) => c.active && (c.levelId || '').indexOf('world4-') === 0);
   assert.strictEqual(foreign.length, 0, 'foreign W4 checkpoint(s) active at the W5 start: ' + foreign.map((c) => c.levelId + '#' + c.id).join(','));
-  assert.deepStrictEqual([G.spawn.x, G.spawn.y, G.spawn.z], [0, 10.2, -270], 'G.spawn hijacked from the W5 start');
+  assert.deepStrictEqual([G.spawn.x, G.spawn.y, G.spawn.z], [0, 10.2, -577], 'G.spawn hijacked from the W5 start');
   // The W5 run's own checkpoints are untouched by the gate.
   assert.ok(g.checkpoints.filter((c) => (c.levelId || '').indexOf('world5-') === 0).every((c) => !c.active), 'a W5 checkpoint activated at spawn');
 });
@@ -127,12 +127,12 @@ check('PP-65: no foreign checkpoint activates at a World 6 start, even walking 5
   const h = loadGame({ save: unlockedSave() });
   const g = h.game, G = g.G;
   g.startGameAtWorld(6);
-  assert.deepStrictEqual([G.spawn.x, G.spawn.y, G.spawn.z], [0, 16, -457], 'setup: W6 spawn is not the L1 spawn');
+  assert.deepStrictEqual([G.spawn.x, G.spawn.y, G.spawn.z], [0, 16, -764], 'setup: W6 spawn is not the L1 spawn'); /* WS-REZ: was −457 */
   G.vel.set(0, 0, 0);
   h.runFrames(10, 1 / FPS); // 10 frames, no input
   let foreign = g.checkpoints.filter((c) => c.active && (c.levelId || '').indexOf('world5-') === 0);
   assert.strictEqual(foreign.length, 0, 'foreign W5 checkpoint(s) active at the W6 start: ' + foreign.map((c) => c.levelId + '#' + c.id).join(','));
-  assert.deepStrictEqual([G.spawn.x, G.spawn.y, G.spawn.z], [0, 16, -457], 'G.spawn hijacked from the W6 start');
+  assert.deepStrictEqual([G.spawn.x, G.spawn.y, G.spawn.z], [0, 16, -764], 'G.spawn hijacked from the W6 start');
   // Walk 5 units north from the spawn, on the ordinary route to the
   // first platform — the old build activated W5 L3 checkpoint 2 here.
   G.pos.set(0, 16, -462);
@@ -140,7 +140,7 @@ check('PP-65: no foreign checkpoint activates at a World 6 start, even walking 5
   h.runFrames(10, 1 / FPS);
   foreign = g.checkpoints.filter((c) => c.active && (c.levelId || '').indexOf('world5-') === 0);
   assert.strictEqual(foreign.length, 0, 'foreign W5 checkpoint(s) active after walking north: ' + foreign.map((c) => c.levelId + '#' + c.id).join(','));
-  assert.deepStrictEqual([G.spawn.x, G.spawn.y, G.spawn.z], [0, 16, -457], 'G.spawn hijacked after walking north');
+  assert.deepStrictEqual([G.spawn.x, G.spawn.y, G.spawn.z], [0, 16, -764], 'G.spawn hijacked after walking north');
 });
 
 if (failures) { console.log(`PP-63: ${failures} FAILURE(S)`); process.exitCode = 1; }

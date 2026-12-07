@@ -549,7 +549,7 @@ check('sabotage: unreachable fish is caught', () => {
 });
 check('sabotage: overlapping platforms are caught', () => {
   const bad = JSON.parse(JSON.stringify(levels[1]));
-  bad.platforms[2].z = -170; bad.platforms[2].x = -2; // shoved onto platform #1
+  bad.platforms[2].z = -477; bad.platforms[2].x = 0; // shoved onto platform #1 (0,−477) — WS-REZ: was −170 in the old layout
   const errs = validateLevel(bad, levels[0]);
   assert.ok(errs.some((e) => e.includes('overlapping solid geometry')), 'no error raised: ' + errs.join(' | '));
 });
@@ -569,19 +569,19 @@ check('sabotage: broken entry-pad chain is caught', () => {
 check('sabotage: hazard covering a whole platform is caught', () => {
   const bad = JSON.parse(JSON.stringify(levels[0]));
   bad.platforms[3].w = 2; bad.platforms[3].d = 2; // shrink to 2x2; the centred spike leaves no safe point
-  bad.hazards[0].x = 3; bad.hazards[0].z = -146;
+  bad.hazards[0].x = 3; bad.hazards[0].z = -453; // onto platform #3 (3,−453) — WS-REZ: was −146
   const errs = validateLevel(bad, null);
   assert.ok(errs.some((e) => e.includes('no safe standing point')), 'no error raised: ' + errs.join(' | '));
 });
 check('sabotage: fish on a collapsing platform is caught', () => {
   const bad = JSON.parse(JSON.stringify(levels[2]));
-  bad.fish[0] = { x: -5, y: 2.9, z: -226 }; // onto collapsing platform #2
+  bad.fish[0] = { x: -5, y: 2.9, z: -533 }; // onto collapsing platform #2 (−5,−533) — WS-REZ: was −226
   const errs = validateLevel(bad, levels[1]);
   assert.ok(errs.some((e) => e.includes('sits on collapsing platform')), 'no error raised: ' + errs.join(' | '));
 });
 check('sabotage: secret on the critical path is caught', () => {
   const bad = JSON.parse(JSON.stringify(levels[0]));
-  bad.fish[7] = { x: 0, y: 8.0, z: -161 }; // secret fish moved onto the goal platform
+  bad.fish[7] = { x: 0, y: 8.0, z: -468 }; // secret fish moved onto the goal platform (0,−468) — WS-REZ: was −161
   const errs = validateLevel(bad, null);
   assert.ok(errs.some((e) => e.includes('not a secret') || e.includes('critical path')), 'no error raised: ' + errs.join(' | '));
 });
@@ -602,8 +602,8 @@ check('sabotage: schema warning (floating fish) is caught', () => {
  * full old bypass route and must trip the gate check. */
 check('sabotage: L2 secret ledge moved back to the bypassable spot is caught', () => {
   const bad = JSON.parse(JSON.stringify(levels[1]));
-  bad.platforms[5].x = -6; bad.platforms[5].z = -190; // old G1 spot: 9.0 gap, drop 2.7 from ledge #2
-  bad.fish[7].x = -6; bad.fish[7].z = -190; // keep the secret fish on its ledge
+  bad.platforms[5].x = -6; bad.platforms[5].z = -497; // old G1 spot: 9.0 gap, drop 2.7 from ledge #2 — WS-REZ: was −190
+  bad.fish[7].x = -6; bad.fish[7].z = -497; // keep the secret fish on its ledge
   const errs = validateLevel(bad, levels[0]);
   assert.ok(errs.some((e) => e.includes('collapsing-gate mismatch')), 'no error raised: ' + errs.join(' | '));
 });
