@@ -24,14 +24,14 @@ function check(name, fn) {
 
 console.log('PP-55 generic campaign runtime');
 
-check('the registry IS the manifest: 12 levels, 6 worlds, manifest order', () => {
+check('the registry IS the manifest: 24 levels, 8 worlds, manifest order', () => {
   const h = loadGame();
   const g = h.game;
   const m = g.campaign;
-  assert.strictEqual(m.worlds.length, 6, 'manifest worlds');
+  assert.strictEqual(m.worlds.length, 8, 'manifest worlds');
   const ids = m.worlds.flatMap((w) => w.levels.map((f) => f.replace('.json', '')));
-  assert.strictEqual(ids.length, 12, 'manifest levels');
-  assert.strictEqual(g.builtLevels.length, 12, 'builtLevels must hold all 12 levels');
+  assert.strictEqual(ids.length, 24, 'manifest levels');
+  assert.strictEqual(g.builtLevels.length, 24, 'builtLevels must hold all 24 levels');
   assert.deepStrictEqual(g.builtLevels.map((b) => b.level.id), ids, 'built order is not manifest order');
   ids.forEach((id) => assert.ok(g.levelById(id), 'levelById misses manifest id ' + id));
   assert.strictEqual(g.levelById('world9-level9'), null, 'unknown id must resolve to null');
@@ -55,14 +55,14 @@ check('per-world functions are gone from the runtime surface (compat aliases onl
   assert.strictEqual(g.w5LevelById, g.levelById, 'w5LevelById alias is not levelById');
 });
 
-check('totals and names come from level data: 99 fish, 8/8/8/25/26/24', () => {
+check('totals and names come from level data: 207 fish, 26/26/26/25/26/24/27/27', () => {
   const h = loadGame();
   const g = h.game;
-  assert.strictEqual(g.totalFish(), 99, 'totalFish');
-  assert.deepStrictEqual([1, 2, 3, 4, 5, 6].map((w) => g.worldFishTotal(w)), [8, 8, 8, 25, 26, 24], 'worldFishTotal');
-  assert.deepStrictEqual([1, 2, 3, 4, 5, 6].map((w) => g.worldName(w)),
-    ['Sunset Shallows', 'Crab Crossing', 'Flag Peak', 'Crystal Caverns', 'Blizzard Ridge', 'Aurora Isles'], 'worldName');
-  assert.strictEqual(g.fishes.length, 99, 'live fish count');
+  assert.strictEqual(g.totalFish(), 207, 'totalFish');
+  assert.deepStrictEqual([1, 2, 3, 4, 5, 6, 7, 8].map((w) => g.worldFishTotal(w)), [26, 26, 26, 25, 26, 24, 27, 27], 'worldFishTotal');
+  assert.deepStrictEqual([1, 2, 3, 4, 5, 6, 7, 8].map((w) => g.worldName(w)),
+    ['Sunset Shallows', 'Crab Crossing', 'Flag Peak', 'Crystal Caverns', 'Blizzard Ridge', 'Aurora Isles', 'Frozen Kingdom', 'The Last Summit'], 'worldName');
+  assert.strictEqual(g.fishes.length, 207, 'live fish count');
 });
 
 check('navigation follows the level fields: next/prev/isFinalLevel/worldOfLevel', () => {
@@ -73,13 +73,18 @@ check('navigation follows the level fields: next/prev/isFinalLevel/worldOfLevel'
   assert.strictEqual(g.nextLevel('world4-level3'), null, 'W4 L3 next must be null');
   assert.strictEqual(g.prevLevel('world4-level3').id, 'world4-level2', 'W4 L3 prev');
   assert.strictEqual(g.prevLevel('world4-level1'), null, 'W4 L1 prev must be null');
-  assert.strictEqual(g.nextLevel('world1-level1'), null, 'single-level world next must be null');
-  assert.strictEqual(g.prevLevel('world1-level1'), null, 'single-level world prev must be null');
+  /* WS-CAMP123: World 1 is no longer single-level — L1 chains to L2. */
+  assert.strictEqual(g.nextLevel('world1-level1').id, 'world1-level2', 'W1 L1 next is L2');
+  assert.strictEqual(g.nextLevel('world1-level2').id, 'world1-level3', 'W1 L2 next is L3');
+  assert.strictEqual(g.nextLevel('world1-level3'), null, 'W1 L3 next must be null');
+  assert.strictEqual(g.prevLevel('world1-level2').id, 'world1-level1', 'W1 L2 prev is L1');
+  assert.strictEqual(g.prevLevel('world1-level1'), null, 'W1 L1 prev must be null');
   assert.strictEqual(g.nextLevel('bogus'), null, 'unknown id next must be null');
   assert.strictEqual(g.isFinalLevel('world4-level3'), true, 'W4 L3 is final');
   assert.strictEqual(g.isFinalLevel('world6-level3-the-long-night'), true, 'W6 L3 is final');
   assert.strictEqual(g.isFinalLevel('world4-level1'), false, 'W4 L1 is not final');
-  assert.strictEqual(g.isFinalLevel('world1-level1'), true, 'single-level world is final');
+  assert.strictEqual(g.isFinalLevel('world1-level1'), false, 'W1 L1 is not final');
+  assert.strictEqual(g.isFinalLevel('world1-level3'), true, 'W1 L3 is final');
   assert.strictEqual(g.worldOfLevel('world5-level2-shelter-run'), 5, 'worldOfLevel W5 L2');
   assert.strictEqual(g.worldOfLevel('world6-level1-first-light'), 6, 'worldOfLevel W6 L1');
   assert.strictEqual(g.worldOfLevel('bogus'), null, 'worldOfLevel unknown must be null');
@@ -110,18 +115,38 @@ check('themeFor: per-level theme over the sunset default; levelAtZ: position res
   assert.strictEqual(g.themeFor(g.levelById('world1-level1')).sunIntensity, 2.0, 'W1 theme is the sunset render values');
   g.applyTheme(g.themeFor(g.levelById('world1-level1')));
   assert.strictEqual(G.musicTrack, 'sunset', 'applyTheme of the sunset theme plays the sunset track');
-  assert.strictEqual(g.levelAtZ(-20).id, 'world1-level1', 'levelAtZ W1');
-  assert.strictEqual(g.levelAtZ(-100).id, 'world3-level1', 'levelAtZ W3');
-  assert.strictEqual(g.levelAtZ(-130).id, 'world4-level1', 'levelAtZ W4 L1');
-  assert.strictEqual(g.levelAtZ(-300).id, 'world5-level1-first-gust', 'levelAtZ W5 L1');
-  assert.strictEqual(g.levelAtZ(-500).id, 'world6-level1-first-light', 'levelAtZ W6 L1');
-  assert.strictEqual(g.levelAtZ(-38), null, 'levelAtZ in the W1/W2 gap must be null');
+  /* WS-REZ: the strip is continuous now (z-order == manifest order,
+     shared entry pads between consecutive levels) — sample each
+     world's L1 at its second platform's centre (never a shared pad),
+     from the level data, with the current level set far away so the
+     current-wins rule cannot interfere. */
+  const zOf = (id) => g.levelById(id).platforms[1].z;
+  G.levelId = 'world6-level3-the-long-night';
+  assert.strictEqual(g.levelAtZ(zOf('world1-level1')).id, 'world1-level1', 'levelAtZ W1');
+  assert.strictEqual(g.levelAtZ(zOf('world3-level1')).id, 'world3-level1', 'levelAtZ W3');
+  assert.strictEqual(g.levelAtZ(zOf('world4-level1')).id, 'world4-level1', 'levelAtZ W4 L1');
+  assert.strictEqual(g.levelAtZ(zOf('world5-level1-first-gust')).id, 'world5-level1-first-gust', 'levelAtZ W5 L1');
+  assert.strictEqual(g.levelAtZ(zOf('world6-level1-first-light')).id, 'world6-level1-first-light', 'levelAtZ W6 L1');
+  /* No internal gaps remain (the old W1/W2 gap at -38 closed when the
+     expansion levels filled the strip) — only outside the strip is
+     null: south of the first platform edge, north of the last. */
+  let stripMin = Infinity, stripMax = -Infinity;
+  g.builtLevels.forEach((b) => {
+    b.level.platforms.forEach((p) => {
+      stripMin = Math.min(stripMin, p.z - p.d / 2);
+      stripMax = Math.max(stripMax, p.z + p.d / 2);
+    });
+  });
+  assert.strictEqual(g.levelAtZ(stripMax + 5), null, 'levelAtZ south of the strip must be null');
+  assert.strictEqual(g.levelAtZ(stripMin - 5), null, 'levelAtZ north of the strip must be null');
   // Overlap: the current level wins inside its own range even when a
-  // northern level also contains the z (the W3/W4 entry-pad overlap).
-  G.levelId = 'world3-level1';
-  assert.strictEqual(g.levelAtZ(-120).id, 'world3-level1', 'levelAtZ overlap: current level wins');
+  // northern level also contains the z (the W1-L3/W2-L1 shared entry
+  // pad, centred on W1-L3's goal — from the level data).
+  const padZ = g.levelById('world1-level3').goal.z;
+  G.levelId = 'world1-level3';
+  assert.strictEqual(g.levelAtZ(padZ).id, 'world1-level3', 'levelAtZ overlap: current level wins');
   G.levelId = 'world1-level1';
-  assert.strictEqual(g.levelAtZ(-120).id, 'world4-level1', 'levelAtZ overlap: northernmost otherwise');
+  assert.strictEqual(g.levelAtZ(padZ).id, 'world2-level1', 'levelAtZ overlap: northernmost otherwise');
 });
 
 check('PP-69: fish-count derivations read level data, not the legacy zoneFish/bestZone arrays', () => {
@@ -155,7 +180,7 @@ check('PP-69: fish-count derivations read level data, not the legacy zoneFish/be
   assert.strictEqual(g.objectiveFish(), 5, 'objectiveFish() still reads zoneFish for World 1');
 });
 
-check('PP-69: winWorld fish counts read levelFish, not zoneFish, in a single-level world', () => {
+check('PP-69: winWorld fish counts read levelFish, not zoneFish, in World 1', () => {
   const h = loadGame();
   const g = h.game, G = g.G;
   g.startGameAtWorld(1);
@@ -170,7 +195,7 @@ check('PP-69: goalName derives the flag from the goal-flag data, not a hardcoded
   const h = loadGame();
   const g = h.game;
   assert.strictEqual(g.goalName(g.levelById('world1-level1')), 'Checkpoint 1', 'W1 goalName');
-  assert.strictEqual(g.goalName(g.levelById('world2-level1')), 'Checkpoint 2', 'W2 goalName');
+  assert.strictEqual(g.goalName(g.levelById('world2-level1')), 'Checkpoint 5', 'W2 goalName'); // WS-CAMP123: CP2 is now the 5th checkpoint (3 annex checkpoints precede it)
   assert.strictEqual(g.goalName(g.levelById('world3-level1')), 'the flag', 'W3 goalName');
   assert.strictEqual(g.goalName(g.levelById('world4-level1')), 'the goal', 'W4 L1 goalName');
   assert.strictEqual(g.goalName(g.levelById('world6-level3-the-long-night')), 'the goal', 'W6 L3 goalName');
@@ -184,10 +209,10 @@ check('PP-69: winGame text derives from the campaign-final level, not a hardcode
   G.time = 60;
   g.winGame();
   const t = h.elsById.winText.textContent;
-  assert.ok(t.indexOf('The Long Night') >= 0, 'winGame text does not name the final level: ' + t);
-  assert.ok(t.indexOf('Aurora Isles') >= 0, 'winGame text does not name the final world: ' + t);
+  assert.ok(t.indexOf('The Summit') >= 0, 'winGame text does not name the final level: ' + t);
+  assert.ok(t.indexOf('The Last Summit') >= 0, 'winGame text does not name the final world: ' + t);
   assert.ok(t.indexOf('Aurora Arch') < 0, 'winGame text still hardcodes the Aurora Arch: ' + t);
-  assert.ok(t.indexOf('6 worlds') >= 0, 'winGame text does not carry the world count: ' + t);
+  assert.ok(t.indexOf('8 worlds') >= 0, 'winGame text does not carry the world count: ' + t);
 });
 
 if (failures) { console.log(`PP-55 runtime: ${failures} FAILURE(S)`); process.exitCode = 1; }

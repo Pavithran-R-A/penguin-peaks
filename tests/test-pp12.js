@@ -20,14 +20,18 @@ function check(name, fn) {
 
 console.log('PP-12 terminal-state processing');
 
-/* PP-53: the adventure win is the full 12-level campaign now — the W3
+/* PP-53: the adventure win is the full 24-level campaign now — the W3
    flag is a level goal, not the win. Complete levels by direct-state
    setup (m2a-style): required fish set, penguin on the goal, step()
    runs the real completeLevel() path. */
-const CAMPAIGN_ORDER = ['world1-level1', 'world2-level1', 'world3-level1',
+const CAMPAIGN_ORDER = ['world1-level1', 'world1-level2', 'world1-level3',
+  'world2-level1', 'world2-level2', 'world2-level3',
+  'world3-level1', 'world3-level2', 'world3-level3',
   'world4-level1', 'world4-level2', 'world4-level3',
   'world5-level1-first-gust', 'world5-level2-shelter-run', 'world5-level3-whiteout-pass',
-  'world6-level1-first-light', 'world6-level2-rune-garden', 'world6-level3-the-long-night'];
+  'world6-level1-first-light', 'world6-level2-rune-garden', 'world6-level3-the-long-night',
+  'world7-level1-the-old-gate', 'world7-level2-bridge-of-echoes', 'world7-level3-throne-of-ice',
+  'world8-level1-the-long-climb', 'world8-level2-auroras-farewell', 'world8-level3-the-summit'];
 function completeLevelAt(h, id) {
   const g = h.game, G = g.G;
   const lv = g.levelById(id);
@@ -101,13 +105,13 @@ check('non-fatal damage in the same step as a fish still collects the fish', () 
 check('legit win still works: final fish then goal in the same run', () => {
   const h = loadGame();
   h.game.startGame();
-  completeLevels(h, 11); // through World 6 Level 2
+  completeLevels(h, 23); // through World 8 Level 2
   // The final level, one fish short: its last fish sits on the goal
   // island — collecting it in the same run as the goal completes the
   // campaign and wins (the PP-53 analogue of the old 20th-fish-at-the-
   // flag setup: the flag is a level goal now, not the win).
   const g = h.game, G = g.G;
-  const lv = g.levelById('world6-level3-the-long-night');
+  const lv = g.levelById('world8-level3-the-summit');
   G.levelFish[lv.id] = lv.fishRequired - 1;
   const f = g.fishes.find((x) => x.levelId === lv.id && !x.taken);
   f.mesh.position.set(lv.goal.x, lv.goal.top + 1.0, lv.goal.z);

@@ -20,6 +20,13 @@ function check(name, fn) {
   try { fn(); console.log('  PASS ' + name); }
   catch (e) { failures++; console.log('  FAIL ' + name + ': ' + e.message); }
 }
+
+/* WS-REZ: spawn/goal/fish positions come from the level data (the re-z
+   moved every absolute z) — never hardcode a coordinate here. */
+function spawnOf(g, id) { const s = g.levelById(id).spawn; return [fmt(s.x), fmt(s.y), fmt(s.z)]; }
+function goalOf(g, id) { const d = g.levelById(id).goal; return [d.x, d.top, d.z]; }
+function fishUnder(g, id, i) { const f = g.levelById(id).fish[i]; return [f.x, f.y - 1.0, f.z]; }
+function secretUnder(g, id, secret) { const f = g.levelById(id).fish.find((x) => x.secret === secret); return [f.x, f.y - 1.0, f.z]; }
 function fmt(n) { return Math.round(n * 100) / 100; }
 
 function unlockedSave() {
@@ -36,10 +43,10 @@ function counts(g) {
 
 console.log('M4QUAL lifecycle — loads, restarts, transitions, pause/resume');
 
-check('all 12 levels are built once at load: 109 platforms, 99 fish, 20 checkpoints, 21 enemies', () => {
+check('all 24 levels are built once at load: 234 platforms, 207 fish, 40 checkpoints, 46 enemies', () => {
   const h = loadGame();
-  assert.deepStrictEqual(counts(h.game), { platforms: 109, fishes: 99, checkpoints: 20, enemies: 21 });
-  assert.strictEqual(h.game.builtLevels.length, 12);
+  assert.deepStrictEqual(counts(h.game), { platforms: 234, fishes: 207, checkpoints: 40, enemies: 46 });
+  assert.strictEqual(h.game.builtLevels.length, 24);
   assert.strictEqual(h.game.worldLevels(4).length, 3);
   assert.strictEqual(h.game.worldLevels(5).length, 3);
   assert.strictEqual(h.game.worldLevels(6).length, 3);
@@ -68,7 +75,7 @@ check('restart resets fish, collapsing bridges, checkpoints and run state', () =
   const g = h.game, G = g.G;
   g.startGameAtWorld(4);
   // Take a fish for real (stand under L1 fish #0) and crack a bridge.
-  G.pos.set(0, 5.2, -120); G.vel.set(0, 0, 0);
+  G.pos.set(...spawnOf(g, 'world4-level1')); G.vel.set(0, 0, 0);
   h.runFrames(5, 1 / FPS);
   assert.strictEqual(G.levelFish['world4-level1'], 1, 'setup: fish not taken');
   const bridge = g.platforms.find((p) => p.levelId === 'world4-level1' && p.collapse);
@@ -90,15 +97,19 @@ check('restart resets fish, collapsing bridges, checkpoints and run state', () =
   assert.strictEqual(G.levelId, 'world4-level1', 'restart did not return to the World 4 start');
   assert.strictEqual(G.mode, 'world', 'restart changed the mode');
   assert.strictEqual(G.world, 4, 'restart changed the world');
-  assert.deepStrictEqual([fmt(G.pos.x), fmt(G.pos.y), fmt(G.pos.z)], [0, 5.2, -120], 'restart spawn wrong');
+  assert.deepStrictEqual([fmt(G.pos.x), fmt(G.pos.y), fmt(G.pos.z)], spawnOf(g, 'world4-level1'), 'restart spawn wrong');
 });
 
 check('successive world starts land on the right spawn, in any order', () => {
   const h = loadGame({ save: unlockedSave() });
   const g = h.game, G = g.G;
-  const want = {
-    1: [0, 0, 2], 2: [0, 1.2, -32], 3: [0, 3.1, -75], 4: [0, 5.2, -120],
-  };
+  /* WS-REZ: spawns come from the level data (the W2/W3 spawns moved
+     onto the live entry pads; every z moved with the re-z). */
+  const want = {};
+  for (const w of [1, 2, 3, 4]) {
+    const s = g.levelById('world' + w + '-level1').spawn;
+    want[w] = [s.x, s.y, s.z];
+  }
   for (const w of [4, 1, 3, 2, 4, 1]) {
     g.startGameAtWorld(w);
     assert.equal(G.state, 'playing', 'world ' + w + ' did not start');
@@ -133,7 +144,7 @@ check('World 4 chain restarts cleanly: completing L1 then restarting returns to 
   const g = h.game, G = g.G;
   g.startGameAtWorld(4);
   G.levelFish['world4-level1'] = 7;
-  G.pos.set(0, 7.0, -163); G.vel.set(0, 0, 0);
+  G.pos.set(...goalOf(g, 'world4-level1')); G.vel.set(0, 0, 0);
   h.runFrames(10, 1 / FPS);
   assert.equal(G.levelId, 'world4-level2', 'L1 did not chain to L2');
   assert.equal(G.levelsDone['world4-level1'], true);

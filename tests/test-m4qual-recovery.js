@@ -95,7 +95,7 @@ check('corrupt level JSON is refused loudly at parse/normalize time, never half-
 
 check('every level file the manifest orders exists on disk and parses clean', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'levels', 'manifest.json'), 'utf8'));
-  assert.ok(Array.isArray(manifest.worlds) && manifest.worlds.length === 6, 'manifest must list 6 worlds');
+  assert.ok(Array.isArray(manifest.worlds) && manifest.worlds.length === 8, 'manifest must list 8 worlds');
   const seen = [];
   for (const w of manifest.worlds) {
     for (const f of w.levels) {
@@ -107,7 +107,7 @@ check('every level file the manifest orders exists on disk and parses clean', ()
       seen.push(r.level.id);
     }
   }
-  assert.strictEqual(seen.length, 12, 'manifest must order 12 levels, saw ' + seen.length);
+  assert.strictEqual(seen.length, 24, 'manifest must order 24 levels, saw ' + seen.length);
 });
 
 check('a save carrying records for unknown level ids still loads and plays (nothing wiped)', () => {

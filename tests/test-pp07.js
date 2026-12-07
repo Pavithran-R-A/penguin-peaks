@@ -62,12 +62,26 @@ check('visibility hidden while holding Space: queued jump cleared, game pauses',
   h.dispatchDocument('visibilitychange', {});
   assert.equal(h.game.G.state, 'paused', 'game resumed by itself on visibility return (must need deliberate resume)');
 });
-check('gamepad disconnect clears input state', () => {
+/* TEST CORRECTION (WS-FIX2, PP-112): the original check held only a
+   keyboard W, dispatched gamepaddisconnected and expected forward to
+   clear — i.e. a pad disconnect clearing unrelated keyboard input.
+   That expectation IS PP-112 facet (a): a disconnect must clear only
+   the interrupted source, so the held W survives (the poll path,
+   PP-86, already preserved it; the event path contradicted it).
+   PP-07's intent is preserved in its narrowed form: the pad's own
+   input is cleared and the game auto-pauses. */
+check('gamepad disconnect clears the pad input (not held keyboard input) and auto-pauses', () => {
   const h = loadGame();
   h.game.startGame();
   h.keyDown('KeyW');
+  h.setGamepad({ connected: true, axes: [0, -1], buttons: [] }); // pad stick up = forward
+  h.runFrames(3, 1 / 60);
+  assert.equal(h.game.keys.forward, true, 'setup failed: forward not held (W + pad)');
   h.dispatchWindow('gamepaddisconnected', { gamepad: { index: 0 } });
-  assert.equal(h.game.keys.forward, false, 'forward stayed held after gamepad disconnect');
+  assert.equal(h.game._input.input.gamepad.forward, false, 'pad forward stayed held after gamepad disconnect');
+  assert.equal(h.game.keys.forward, true, 'gamepaddisconnected cleared the held keyboard W (PP-112)');
+  assert.equal(h.game.G.state, 'paused', 'game did not auto-pause on gamepad disconnect (PP-07 design)');
+  h.keyUp('KeyW');
 });
 
 if (failures) { console.log(`PP-07: ${failures} FAILURE(S) — defect reproduced on baseline`); process.exitCode = 1; }

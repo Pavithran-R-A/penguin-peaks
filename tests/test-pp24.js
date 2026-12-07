@@ -8,7 +8,7 @@
  * PP-47/PP-53/PP-54 (generic runtime): the objective is now per
  * level — adventure mode names the current level's fishRequired
  * (8 for World 1 Level 1) — and the collection is the campaign total
- * (99 fish over 6 worlds), never capped at 24. Repair: clamp the
+ * (207 fish over 8 worlds), never capped at 24. Repair: clamp the
  * objective bar to 100%; every surface (HUD, objective line, toast,
  * pause, win, collection) names the correct target for the current
  * mode and level.
@@ -43,7 +43,7 @@ check('HUD fish bar never exceeds 100% (8th fish of World 1 Level 1)', () => {
   assert.equal(h.elsById.fishTarget.textContent, ' / 8 required', 'HUD target wording wrong: "' + h.elsById.fishTarget.textContent + '"');
 });
 
-check('adventure surfaces name the level objective; collection stays /99', () => {
+check('adventure surfaces name the level objective; collection stays /207', () => {
   const h = loadGame();
   h.game.startGame();
   const f = h.game.fishes[0];
@@ -52,15 +52,17 @@ check('adventure surfaces name the level objective; collection stays /99', () =>
   assert.ok(/1\/8/.test(h.elsById.objective.textContent), 'objective line wrong: "' + h.elsById.objective.textContent + '"');
   h.keyDown('KeyP');
   assert.equal(h.elsById.pauseFish.textContent, '1 / 8 required', 'pause fish text wrong: "' + h.elsById.pauseFish.textContent + '"');
-  assert.ok(/1\/99/.test(h.elsById.pauseColl.textContent), 'pause collection text wrong: "' + h.elsById.pauseColl.textContent + '"');
+  assert.ok(/1\/207/.test(h.elsById.pauseColl.textContent), 'pause collection text wrong: "' + h.elsById.pauseColl.textContent + '"');
 });
 
 check('world-mode surfaces name the 8-fish objective (no 0/20)', () => {
   const h = loadGame({ save: JSON.stringify({ unlockedWorld: 3 }) });
   h.game.startGameAtWorld(3);
-  const f = h.game.fishes[16]; // a World 3 fish
+  /* WS-CAMP123: find a World 3 fish by level, not by index — the annex
+     added 18 fish before it in build order. */
+  const f = h.game.fishes.find((x) => x.levelId === 'world3-level1');
   collectFish(h, f, f.mesh.position.x, f.mesh.position.y, f.mesh.position.z);
-  assert.equal(h.elsById.fishTarget.textContent, ' / 8 in this world', 'HUD target wrong in world mode: "' + h.elsById.fishTarget.textContent + '"');
+  assert.equal(h.elsById.fishTarget.textContent, ' / 8 in this level', 'HUD target wrong in world mode: "' + h.elsById.fishTarget.textContent + '"');
   assert.ok(/\/8/.test(h.elsById.objective.textContent) && !/20/.test(h.elsById.objective.textContent),
     'objective line mentions 20 in world mode: "' + h.elsById.objective.textContent + '"');
   assert.ok(/1 \/ 8 in this world/.test(h.elsById.toast.textContent), 'toast wrong in world mode: "' + h.elsById.toast.textContent + '"');
@@ -75,7 +77,7 @@ check('win screen names the correct target and the collection bar stays <= 100%'
   h.game.save.bestZone = [8, 8, 8];
   h.game.winGame();
   assert.equal(h.elsById.winFish.textContent, '8 / 8 required', 'win fish text wrong: "' + h.elsById.winFish.textContent + '"');
-  assert.equal(h.elsById.winCollText.textContent, '24/99 · 24%', 'win collection text wrong: "' + h.elsById.winCollText.textContent + '"');
+  assert.equal(h.elsById.winCollText.textContent, '24/207 · 12%', 'win collection text wrong: "' + h.elsById.winCollText.textContent + '"');
   const w = parseFloat(h.elsById.winCollBar.style.width);
   assert.ok(w <= 100, 'win collection bar overflowed: ' + h.elsById.winCollBar.style.width);
 });

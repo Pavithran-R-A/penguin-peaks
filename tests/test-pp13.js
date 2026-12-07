@@ -22,15 +22,19 @@ function check(name, fn) {
 
 console.log('PP-13 speedrun timing');
 
-/* PP-53: the adventure win is the full 12-level campaign now — the W3
+/* PP-53: the adventure win is the full 24-level campaign now — the W3
    flag is a level goal, not the win. Complete levels by direct-state
    setup (m2a-style): required fish set, penguin on the goal, step()
    runs the real completeLevel() path. The winning time is set just
    before the final level, as before (the winning step adds 1/60 s). */
-const CAMPAIGN_ORDER = ['world1-level1', 'world2-level1', 'world3-level1',
+const CAMPAIGN_ORDER = ['world1-level1', 'world1-level2', 'world1-level3',
+  'world2-level1', 'world2-level2', 'world2-level3',
+  'world3-level1', 'world3-level2', 'world3-level3',
   'world4-level1', 'world4-level2', 'world4-level3',
   'world5-level1-first-gust', 'world5-level2-shelter-run', 'world5-level3-whiteout-pass',
-  'world6-level1-first-light', 'world6-level2-rune-garden', 'world6-level3-the-long-night'];
+  'world6-level1-first-light', 'world6-level2-rune-garden', 'world6-level3-the-long-night',
+  'world7-level1-the-old-gate', 'world7-level2-bridge-of-echoes', 'world7-level3-throne-of-ice',
+  'world8-level1-the-long-climb', 'world8-level2-auroras-farewell', 'world8-level3-the-summit'];
 function completeLevelAt(h, id) {
   const g = h.game, G = g.G;
   const lv = g.levelById(id);
@@ -73,9 +77,9 @@ check('an invalid run still wins but earns no best time and no Speedy', () => {
   h.game.startGame();
   h.runSeconds(1, 60);
   h.frame(5); // stall -> invalid
-  completeLevels(h, 11); // through World 6 Level 2 (invalid run: no level bests improve)
+  completeLevels(h, 23); // through World 8 Level 2 (invalid run: no level bests improve)
   h.game.G.time = 50.4; // would beat gold and set a best
-  completeLevelAt(h, 'world6-level3-the-long-night'); // the campaign win
+  completeLevelAt(h, 'world8-level3-the-summit'); // the campaign win
   assert.equal(h.game.G.state, 'won', 'invalid run did not win');
   assert.equal(h.game.save.wins, 1, 'win itself was not counted');
   assert.equal(h.game.save.bestTime, 0, 'stalled run recorded a bestTime');
@@ -87,9 +91,9 @@ check('an invalid run still wins but earns no best time and no Speedy', () => {
 check('a clean run still records its best time and Speedy', () => {
   const h = loadGame();
   h.game.startGame();
-  completeLevels(h, 11);
+  completeLevels(h, 23);
   h.game.G.time = 50.4 - 1 / 60; // the winning step adds one 1/60 s tick
-  completeLevelAt(h, 'world6-level3-the-long-night');
+  completeLevelAt(h, 'world8-level3-the-summit');
   assert.equal(h.game.G.state, 'won');
   assert.equal(h.game.save.bestTime, 50.4, 'clean run did not record bestTime');
   assert.ok(h.game.save.ach.ACH_SPEEDY, 'clean run did not unlock Speedy');
@@ -101,9 +105,9 @@ check('a stall outside a run (start screen) does not poison the next run', () =>
   assert.equal(h.game.G.runInvalid, false, 'stall on the start screen marked a run invalid');
   h.game.startGame();
   assert.equal(h.game.G.runInvalid, false, 'new run starts invalid');
-  completeLevels(h, 11);
+  completeLevels(h, 23);
   h.game.G.time = 50.4 - 1 / 60; // the winning step adds one 1/60 s tick
-  completeLevelAt(h, 'world6-level3-the-long-night');
+  completeLevelAt(h, 'world8-level3-the-summit');
   assert.equal(h.game.save.bestTime, 50.4, 'run after a start-screen stall lost its record');
 });
 

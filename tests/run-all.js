@@ -10,11 +10,17 @@ const path = require('path');
 
 const ALL = ['pp01', 'pp02', 'pp03', 'pp04', 'pp05', 'pp06', 'pp07', 'pp08', 'pp09', 'pp10', 'pp11', 'pp12', 'pp13', 'pp14', 'pp15', 'pp16', 'pp17', 'pp18', 'pp19', 'pp20', 'pp21', 'pp22', 'pp23', 'pp24', 'pp25', 'pp26', 'pp27', 'pp28', 'pp29', 'pp30', 'pp31', 'pp32', 'pp33', 'pp34', 'pp35', 'pp36', 'pp37', 'pp38', 'pp39', 'pp40', 'pp41', 'pp42',
   'm2a', 'm2b', 'm2c', 'm2d', 'm2e', 'm2f', 'm2g', 'world4', 'w4mech', 'w4wire',
+  'world123',
   'world5', 'w5mech', 'w5wire',
   'w6mech', 'world6', 'w6wire',
-  'pp63', 'pp55runtime',
-  'arch1', 'arch2', 'arch3', 'arch4', 'arch5', 'arch6', 'arch7', 'arch8',
-  'm4q1', 'm4q2', 'm4q3'];
+  'world7', 'world8',
+  'pp63', 'pp55runtime', 'pp8592',
+  'pp71', 'pp72', 'pp73', 'pp74', 'pp75', 'pp76', 'pp77', 'pp78', 'pp79', 'pp80', 'pp81', 'pp84',
+  'pp93', 'pp94', 'pp95', 'pp96', 'pp97', 'pp98', 'pp99', 'pp100',
+  'pp108', 'pp109', 'pp110', 'pp111', 'pp112', 'pp113', 'pp114', 'pp115',
+  'arch1', 'arch2', 'arch3', 'arch4', 'arch5', 'arch6', 'arch7', 'arch8', 'arch9',
+  'm4q1', 'm4q2', 'm4q3',
+  'striporder', 'spawncheck'];
 /* M2 test files have descriptive suffixes (test-m2a-movement.js, ...). */
 const FILES = {
   m2a: 'test-m2a-movement.js', m2b: 'test-m2b-slide.js', m2c: 'test-m2c-settings.js',
@@ -22,11 +28,15 @@ const FILES = {
   m2g: 'test-m2g-save.js', world4: 'test-world4-levels.js', w4mech: 'test-w4-mechanics.js', w4wire: 'test-w4-wiring.js',
   world5: 'test-world5-levels.js', w5mech: 'test-w5-mechanics.js', w5wire: 'test-w5-wiring.js',
   w6mech: 'test-w6-mechanics.js', world6: 'test-world6-levels.js', w6wire: 'test-w6-wiring.js',
+  world7: 'test-world7-levels.js', world8: 'test-world8-levels.js',
+  world123: 'test-world123-levels.js',
   arch1: 'test-arch-level-format.js', arch2: 'test-arch-input.js', arch3: 'test-arch-save.js',
   arch4: 'test-arch-levels-w123.js', arch5: 'test-arch-inline-sync.js', arch6: 'test-arch-input-live.js',
-  arch7: 'test-arch-save-live.js', arch8: 'test-arch-level-loader.js',
+  arch7: 'test-arch-save-live.js', arch8: 'test-arch-level-loader.js', arch9: 'test-arch-generic.js',
+  pp94: 'test-pp94-repro.js',
   m4q1: 'test-m4qual-lifecycle.js', m4q2: 'test-m4qual-recovery.js', m4q3: 'test-m4qual-records.js',
-  pp63: 'test-pp63.js', pp55runtime: 'test-pp55-runtime.js',
+  pp63: 'test-pp63.js', pp55runtime: 'test-pp55-runtime.js', pp8592: 'test-pp85-92.js',
+  striporder: 'test-strip-order.js', spawncheck: 'test-spawncheck.js',
 };
 const selected = process.argv.slice(2).map((s) => s.toLowerCase()).filter(Boolean);
 const tests = selected.length ? selected : ALL;

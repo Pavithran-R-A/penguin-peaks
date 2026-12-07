@@ -39,6 +39,23 @@ const FILES = {
   2: 'world2-level1.json',
   3: 'world3-level1.json',
 };
+/* WS-CAMP123: Worlds 1-3 now ship 3 levels each (their data is
+ * covered by test-world123-levels.js — this file keeps the L1
+ * transcription cross-check and the campaign totals). WS-REZ: the
+ * expansion levels sit in the strip in manifest order now (no annex). */
+const WORLD_FILES = {
+  1: ['world1-level1.json', 'world1-level2.json', 'world1-level3.json'],
+  2: ['world2-level1.json', 'world2-level2.json', 'world2-level3.json'],
+  3: ['world3-level1.json', 'world3-level2.json', 'world3-level3.json'],
+};
+const worldLevels = {};
+for (const w of [1, 2, 3]) {
+  worldLevels[w] = WORLD_FILES[w].map((f) => {
+    const r = parseLevel(fs.readFileSync(path.join(__dirname, '..', 'src', 'levels', f), 'utf8'));
+    assert.strictEqual(r.ok, true, f + ': ' + JSON.stringify(r.errors));
+    return r.level;
+  });
+}
 const levels = {};
 for (const w of [1, 2, 3]) {
   const text = fs.readFileSync(path.join(__dirname, '..', 'src', 'levels', FILES[w]), 'utf8');
@@ -54,38 +71,46 @@ for (const w of [1, 2, 3]) {
 
 check('manifest orders worlds 1-3 with the right files', () => {
   const m = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'levels', 'manifest.json'), 'utf8'));
-  assert.strictEqual(m.worlds.length, 6, 'manifest must list worlds 1-6 now');
+  assert.strictEqual(m.worlds.length, 8, 'manifest must list worlds 1-8 now');
   for (const w of [1, 2, 3]) {
     assert.strictEqual(m.worlds[w - 1].id, w);
-    assert.deepStrictEqual(m.worlds[w - 1].levels, [FILES[w]]);
+    assert.deepStrictEqual(m.worlds[w - 1].levels, WORLD_FILES[w]);
   }
 });
 
-check('each world has 8 fish and fishRequired 8 (24 total, as shipped)', () => {
+check('each world has 26 fish (8+9+9) and fishRequired 8 (78 total)', () => {
   let total = 0;
   for (const w of [1, 2, 3]) {
-    assert.strictEqual(levels[w].fish.length, 8, 'world ' + w);
-    assert.strictEqual(levels[w].fishRequired, 8, 'world ' + w);
-    total += levels[w].fish.length;
+    let wf = 0;
+    for (const lv of worldLevels[w]) {
+      assert.strictEqual(lv.fishRequired, 8, lv.id);
+      wf += lv.fish.length;
+    }
+    assert.strictEqual(wf, 26, 'world ' + w);
+    total += wf;
   }
-  assert.strictEqual(total, 24);
+  assert.strictEqual(total, 78);
 });
 
 check('spawns match startGameAtWorld / adventure start', () => {
   assert.deepStrictEqual(levels[1].spawn, { x: 0, y: 0, z: 2 });
-  assert.deepStrictEqual(levels[2].spawn, { x: 0, y: 1.2, z: -32 });
-  assert.deepStrictEqual(levels[3].spawn, { x: 0, y: 3.1, z: -75 });
+  /* WS-REZ (PP-101): the W2/W3 spawns moved onto the live entry pads
+     (W1-L3 / W2-L3 goal islands, duplicated as platform[0]). */
+  assert.deepStrictEqual(levels[2].spawn, { x: 0, y: 3, z: -127 });
+  assert.deepStrictEqual(levels[3].spawn, { x: 0, y: 5.2, z: -272 });
 });
 
 const h = loadGame();
 const game = h.game;
 /* No frames have run yet, so moving platforms still sit at baseX/baseZ
  * (their x/z fields are the build-time values the JSON transcribed). */
-/* WS-W6: 109 total now (18 in Worlds 1-3 + 29 in World 4 + 31 in
- * World 5 + 31 in World 6); the per-world 1:1 diff below is unchanged — Worlds 1-3
- * still match their JSON. */
-check('platforms: 109 total, same x/z/w/d/top/move per world, same order', () => {
-  assert.strictEqual(game.platforms.length, 109);
+/* WS-CAMP78B: 234 total now (72 in Worlds 1-3 + 29 in World 4 + 31 in
+ * World 5 + 31 in World 6 + 37 in World 7 + 34 in World 8) — the +2 are the PP-101 live entry pads
+ * (W2-L1 / W3-L1 platform[0]); the per-world 1:1 diff below is
+ * unchanged — Worlds 1-3 still match their JSON (L1 here; L2/L3 in
+ * test-world123-levels.js). */
+check('platforms: 234 total, same x/z/w/d/top/move per world, same order', () => {
+  assert.strictEqual(game.platforms.length, 234);
   for (const w of [1, 2, 3]) {
     const live = game.platforms.filter((p) => p.levelId === levels[w].id);
     const json = levels[w].platforms;
@@ -107,9 +132,9 @@ check('platforms: 109 total, same x/z/w/d/top/move per world, same order', () =>
   }
 });
 
-/* WS-W6: 99 total now (24 in Worlds 1-3 + 25 in World 4 + 26 in World 5 + 24 in World 6). */
-check('fish: 99 total, same x/y/z per world (game order), level matches world', () => {
-  assert.strictEqual(game.fishes.length, 99);
+/* WS-CAMP78B: 207 total now (78 in Worlds 1-3 + 25 in World 4 + 26 in World 5 + 24 in World 6 + 27 in World 7 + 27 in World 8). */
+check('fish: 207 total, same x/y/z per world (game order), level matches world', () => {
+  assert.strictEqual(game.fishes.length, 207);
   for (const w of [1, 2, 3]) {
     const live = game.fishes.filter((f) => f.levelId === levels[w].id);
     const json = levels[w].fish;
@@ -124,9 +149,9 @@ check('fish: 99 total, same x/y/z per world (game order), level matches world', 
   }
 });
 
-/* WS-W6: 21 total now (4 in Worlds 1-3 + 5 crystal crabs in World 4 + 6 in World 5 + 6 wisps in World 6). */
-check('enemies: 21 total, same cx/cz/top/range/axis/speed per world', () => {
-  assert.strictEqual(game.enemies.length, 21);
+/* WS-CAMP78B: 46 total now (12 in Worlds 1-3 + 5 crystal crabs in World 4 + 6 in World 5 + 6 wisps in World 6 + 9 in World 7 + 8 in World 8). */
+check('enemies: 46 total, same cx/cz/top/range/axis/speed per world', () => {
+  assert.strictEqual(game.enemies.length, 46);
   for (const w of [1, 2, 3]) {
     const live = game.enemies.filter((e) => e.levelId === levels[w].id);
     const json = levels[w].enemies;
@@ -141,9 +166,9 @@ check('enemies: 21 total, same cx/cz/top/range/axis/speed per world', () => {
   }
 });
 
-/* WS-W6: 20 total now (2 in Worlds 1-3 + 6 in World 4 + 6 in World 5 + 6 in World 6). */
+/* WS-CAMP78B: 40 total now (10 in Worlds 1-3 + 6 in World 4 + 6 in World 5 + 6 in World 6 + 6 in World 7 + 6 in World 8). */
 check('checkpoints: CP1 in world 1, CP2 in world 2, none in world 3', () => {
-  assert.strictEqual(game.checkpoints.length, 20);
+  assert.strictEqual(game.checkpoints.length, 40);
   for (const w of [1, 2, 3]) {
     const live = game.checkpoints.filter((c) => c.levelId === levels[w].id);
     const json = levels[w].checkpoints;
@@ -158,9 +183,9 @@ check('checkpoints: CP1 in world 1, CP2 in world 2, none in world 3', () => {
 /* Spikes, decor and the flag goal are read from the live game (the
  * loader's output), via the hazards array, the built-level summaries
  * and flagPos exposed on window.__game. */
-/* WS-W5: 10 total now (4 in Worlds 1-3 + 5 crystal spike strips in World 4 + 1 in World 5). */
-check('spike strips: 10 total, same x/z/top per world (live hazards array)', () => {
-  assert.strictEqual(game.hazards.length, 10);
+/* WS-CAMP123: 15 total now (9 in Worlds 1-3 + 5 crystal spike strips in World 4 + 1 in World 5). */
+check('spike strips: 15 total, same x/z/top per world (live hazards array)', () => {
+  assert.strictEqual(game.hazards.length, 15);
   for (const w of [1, 2, 3]) {
     /* Build the list with a host-side loop: .filter().map() on the
      * vm-realm hazards array returns a vm-realm array, which
@@ -177,7 +202,9 @@ check('spike strips: 10 total, same x/z/top per world (live hazards array)', () 
 check('decor: pines/mounds/snowmen at the same positions, in order (live loader output)', () => {
   let total = 0;
   for (const w of [1, 2, 3]) {
-    const live = game.builtLevels[w - 1].decor
+    /* WS-CAMP123: builtLevels is manifest order (18 levels) — find the
+       L1 by id, not by world index. */
+    const live = game.builtLevels.find((b) => b.level.id === levels[w].id).decor
       .map((g) => ({ x: g.position.x, y: g.position.y, z: g.position.z }));
     const json = levels[w].decor;
     assert.strictEqual(json.length, live.length, 'world ' + w + ' decor count');
