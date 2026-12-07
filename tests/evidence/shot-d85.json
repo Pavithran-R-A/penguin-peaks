@@ -1,0 +1,61 @@
+{
+  "generatedAt": "2026-12-06T16:09:03.121Z",
+  "width": 1280,
+  "height": 720,
+  "shots": [
+    "/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d85/tests/evidence/shot-d85-title.png",
+    "/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d85/tests/evidence/shot-d85-pause.png",
+    "/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d85/tests/evidence/shot-d85-title-after-pause.png",
+    "/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d85/tests/evidence/shot-d85-results.png",
+    "/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d85/tests/evidence/shot-d85-title-after-results.png"
+  ],
+  "checks": [
+    {
+      "name": "PP-92 title intro names the derived counts",
+      "ok": true,
+      "detail": "{\"line\":\"Pebbles the penguin (red scarf, big dreams) must cross the icy floating islands at sunset. Gather the fish in each level and reach its goal — clear all 12 levels across 6 worlds to win the whole campaign!\",\"fish\":\"There are 99 fish hidden across the 6 worlds. Your best collection per world and your trophies are saved on this device — chase 100%!\",\"levels\":6,\"fishTotal\":99,\"state\":\"start\"}"
+    },
+    {
+      "name": "PP-92 intro has no hardcoded words",
+      "ok": true,
+      "detail": "Pebbles the penguin (red scarf, big dreams) must cross the icy floating islands at sunset. Gather the fish in each level and reach its goal — clear all 12 levels across 6 worlds to win the whole campaign!"
+    },
+    {
+      "name": "real click on Start Adventure starts the game",
+      "ok": true,
+      "detail": "state=playing"
+    },
+    {
+      "name": "real P key pauses the game",
+      "ok": true,
+      "detail": "{\"state\":\"paused\",\"pauseShown\":true,\"titleBtn\":true,\"titleBtnText\":\"🏠 Title / World Select\"}"
+    },
+    {
+      "name": "PP-91 pause screen carries the Title button",
+      "ok": true,
+      "detail": "🏠 Title / World Select"
+    },
+    {
+      "name": "PP-91 real click on pause Title button returns to title/world select",
+      "ok": true,
+      "detail": "{\"state\":\"start\",\"startShown\":true,\"pauseHidden\":true,\"levelSelect\":true}"
+    },
+    {
+      "name": "results screen shows with the Title button (PP-91)",
+      "ok": true,
+      "detail": "{\"state\":\"won\",\"winShown\":true,\"titleBtn\":true,\"titleBtnText\":\"🏠 Title / World Select\"}"
+    },
+    {
+      "name": "PP-91 real click on results Title button returns to title",
+      "ok": true,
+      "detail": "{\"state\":\"start\",\"startShown\":true,\"winHidden\":true}"
+    },
+    {
+      "name": "no console errors during the live run",
+      "ok": true,
+      "detail": "0 error event(s)"
+    }
+  ],
+  "errors": [],
+  "consoleErrorCount": 0
+}

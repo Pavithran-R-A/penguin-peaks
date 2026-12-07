@@ -4,19 +4,19 @@
     "start640": {
       "cardTop": 24,
       "cardBottom": 376,
-      "scrollH": 772,
+      "scrollH": 853,
       "clientH": 348,
       "startBtn": {
-        "top": 360,
-        "bottom": 404,
-        "visible": false
+        "top": 341,
+        "bottom": 385,
+        "visible": true
       },
       "canvas": true,
       "game": true
     },
     "start640AfterScroll": {
-      "top": -64,
-      "bottom": -20,
+      "top": -164,
+      "bottom": -120,
       "visible": false
     },
     "gameplay640": {
@@ -24,19 +24,19 @@
       "pos": {
         "x": 0,
         "y": 0,
-        "z": 2
+        "z": -7.15
       },
-      "fish": 0,
+      "fish": 1,
       "hearts": 3,
-      "time": 0.5
+      "time": 1.9
     },
     "slide640": {
-      "sliding": false,
-      "speed": 7.11
+      "sliding": true,
+      "speed": 8.32
     },
     "fps640": {
-      "frames": 3,
-      "fps": 1.3
+      "frames": 8,
+      "fps": 3.8
     },
     "settings720": {
       "visible": true,
@@ -46,8 +46,8 @@
       "hasRebind": true
     },
     "fps720": {
-      "frames": 2,
-      "fps": 0.4
+      "frames": 5,
+      "fps": 1.9
     },
     "start1080": {
       "cardFits": true,

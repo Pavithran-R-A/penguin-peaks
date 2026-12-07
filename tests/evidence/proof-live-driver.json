@@ -1,0 +1,112 @@
+{
+  "generatedAt": "2026-12-07T02:22:11.299Z",
+  "method": "real Electron app under Xvfb, real CDP key events, polled __game state; no injected state",
+  "status": "attempted-live-w1l1-failed",
+  "attempt": {
+    "launchMs": 12473,
+    "pageAppeared": true,
+    "afterStartClick": {
+      "state": "playing",
+      "levelId": "world1-level1"
+    },
+    "fps": {
+      "frames": 3,
+      "fps": 1
+    }
+  },
+  "world1Level1": {
+    "level": "world1-level1",
+    "steps": [
+      {
+        "leg": "W1 spawn fish W (-5,4)",
+        "ok": true,
+        "note": "arrived via burst segment",
+        "wallMs": 7808,
+        "fish": "0->1",
+        "hearts": "3->3",
+        "pos": [
+          -5.09,
+          0,
+          5.39
+        ],
+        "state": "playing"
+      },
+      {
+        "leg": "W1 spawn fish E (5,0)",
+        "ok": true,
+        "note": "arrived via burst segment",
+        "wallMs": 13319,
+        "fish": "1->2",
+        "hearts": "3->3",
+        "pos": [
+          5.09,
+          0,
+          2.32
+        ],
+        "state": "playing"
+      },
+      {
+        "leg": "W1 spawn fish N (0,-4)",
+        "ok": true,
+        "note": "arrived",
+        "wallMs": 5782,
+        "fish": "2->3",
+        "hearts": "3->3",
+        "pos": [
+          0,
+          0,
+          -3.21
+        ],
+        "state": "playing"
+      },
+      {
+        "leg": "W1 jump to (0,-9.5)",
+        "ok": true,
+        "note": "landed",
+        "wallMs": 5611,
+        "fish": "3->4",
+        "hearts": "3->3",
+        "pos": [
+          0,
+          0,
+          -10.08
+        ],
+        "state": "playing"
+      },
+      {
+        "leg": "W1 jump to (-3.5,-17)",
+        "ok": false,
+        "note": "no landing (state=playing)",
+        "wallMs": 17490,
+        "fish": "4->4",
+        "hearts": "3->2",
+        "pos": [
+          0.75,
+          0,
+          1.25
+        ],
+        "state": "playing"
+      }
+    ],
+    "ok": false
+  },
+  "errors": [],
+  "finalState": {
+    "state": "playing",
+    "x": 0.75,
+    "y": 0,
+    "z": 1.25,
+    "fish": 4,
+    "hearts": 2,
+    "time": 22.9,
+    "levelId": "world1-level1",
+    "level": 1,
+    "grounded": true,
+    "levelFish": {
+      "world1-level1": 4
+    },
+    "levelsDone": {},
+    "hasDoubleJump": false,
+    "hasDash": false
+  }
+}

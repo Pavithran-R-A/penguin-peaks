@@ -1,0 +1,193 @@
+{
+  "binary": "/home/hatch/workspace/penguin-peaks-audit/pp-pack-probe/ws-fix4/dist/PenguinPeaks-linux-x64/PenguinPeaks",
+  "port": 9344,
+  "requests": [
+    "file:///home/hatch/workspace/penguin-peaks-audit/pp-pack-probe/ws-fix4/dist/PenguinPeaks-linux-x64/resources/app.asar/app/index.html",
+    "file:///home/hatch/workspace/penguin-peaks-audit/pp-pack-probe/ws-fix4/dist/PenguinPeaks-linux-x64/resources/app.asar/app/assets/three.min.js"
+  ],
+  "consoleErrors": [],
+  "checks": {
+    "failures": []
+  },
+  "boot": {
+    "title": "Penguin Peaks — 3D Platformer",
+    "three": "object",
+    "canvas": true,
+    "gameHook": "undefined",
+    "csp": true
+  },
+  "afterLoad": {
+    "schemaVersion": 2,
+    "bestZone": [
+      8,
+      6,
+      0
+    ],
+    "lifetimeFish": 42,
+    "wins": 1,
+    "bestTime": 50.5,
+    "ach": {
+      "ACH_FIRST_CATCH": true
+    },
+    "settings": {
+      "quality": "high",
+      "renderScale": 1,
+      "musicVol": 0.8,
+      "sfxVol": 0.8,
+      "muted": false,
+      "reduceShake": false,
+      "reduceFlash": false,
+      "bindings": {
+        "forward": [
+          "KeyW",
+          "ArrowUp"
+        ],
+        "back": [
+          "KeyS",
+          "ArrowDown"
+        ],
+        "left": [
+          "KeyA",
+          "ArrowLeft"
+        ],
+        "right": [
+          "KeyD",
+          "ArrowRight"
+        ],
+        "jump": [
+          "Space"
+        ],
+        "dash": [
+          "ShiftLeft",
+          "ShiftRight",
+          "KeyK"
+        ],
+        "slide": [
+          "KeyX"
+        ]
+      }
+    },
+    "unlockedWorld": 3,
+    "worldBest": {
+      "1": {
+        "time": 40,
+        "fish": 8
+      },
+      "2": {
+        "time": 60,
+        "fish": 7
+      },
+      "3": null
+    }
+  },
+  "persistClick": "ok",
+  "afterPersist": {
+    "schemaVersion": 3,
+    "bestZone": [
+      8,
+      6,
+      0
+    ],
+    "lifetimeFish": 42,
+    "wins": 1,
+    "bestTime": 50.5,
+    "ach": {
+      "ACH_FIRST_CATCH": true
+    },
+    "settings": {
+      "quality": "low",
+      "renderScale": 1,
+      "musicVol": 0.8,
+      "sfxVol": 0.8,
+      "muted": false,
+      "reduceShake": false,
+      "reduceFlash": false,
+      "bindings": {
+        "forward": [
+          "KeyW",
+          "ArrowUp"
+        ],
+        "back": [
+          "KeyS",
+          "ArrowDown"
+        ],
+        "left": [
+          "KeyA",
+          "ArrowLeft"
+        ],
+        "right": [
+          "KeyD",
+          "ArrowRight"
+        ],
+        "jump": [
+          "Space"
+        ],
+        "dash": [
+          "ShiftLeft",
+          "ShiftRight",
+          "KeyK"
+        ],
+        "slide": [
+          "KeyX"
+        ],
+        "pause": [
+          "KeyP",
+          "Escape"
+        ]
+      }
+    },
+    "unlockedWorld": 3,
+    "worldBest": {
+      "1": {
+        "time": 40,
+        "fish": 8
+      },
+      "2": {
+        "time": 60,
+        "fish": 7
+      },
+      "3": null
+    },
+    "levels": {
+      "world1-level1": {
+        "bestFish": 8,
+        "bestTime": 0,
+        "medal": "none",
+        "secretsFound": [],
+        "completed": false,
+        "foundFish": []
+      },
+      "world2-level1": {
+        "bestFish": 6,
+        "bestTime": 0,
+        "medal": "none",
+        "secretsFound": [],
+        "completed": false,
+        "foundFish": []
+      }
+    },
+    "cosmetics": {
+      "owned": [
+        "scarf-red"
+      ],
+      "equipped": {
+        "scarf": "scarf-red",
+        "hat": null,
+        "trail": null
+      }
+    },
+    "bestRuns": {},
+    "bestTimeCampaign": {
+      "levels": 3,
+      "worlds": 3
+    },
+    "legacyBestTimes": [],
+    "legacyWorldBests": []
+  },
+  "requestsAfterPersist": [
+    "file:///home/hatch/workspace/penguin-peaks-audit/pp-pack-probe/ws-fix4/dist/PenguinPeaks-linux-x64/resources/app.asar/app/index.html",
+    "file:///home/hatch/workspace/penguin-peaks-audit/pp-pack-probe/ws-fix4/dist/PenguinPeaks-linux-x64/resources/app.asar/app/assets/three.min.js"
+  ],
+  "stdout": "[17586:1207/111936.291541:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory\n[17586:1207/111936.291666:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[17586:1207/111936.515278:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory\n[17586:1207/111936.515355:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory\n\nDevTools listening on ws://127.0.0.1:9344/devtools/browser/9d8b8913-fa78-4e13-84a7-7e0aa02f5e4f\n[Penguin Peaks] save location (userData): /tmp/prod-pack-probe-9344\n[17586:1207/111936.558908:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[17586:1207/111936.579239:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[Penguin Peaks] GPU diagnostics: softwareRendering=true glVersion=unknown glRenderer=unknown webgl=disabled_off webgl2=unknown\n[17586:1207/111936.585334:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n[17586:1207/111936.586180:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[17586:1207/111936.595554:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: \n",
+  "stderr": ""
+}
