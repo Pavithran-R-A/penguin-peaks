@@ -215,7 +215,7 @@ order is the file list in `src/levels/manifest.json`
 | `hazards` | object[] | no | `{type: 'spikes'\|'wind'\|'collapsing-ice', x, z, ...}`; `wind` needs `direction` + `strength` |
 | `checkpoints` | `{x,z,top}[]` | yes | May be empty for a tutorial level; otherwise must sit on a platform |
 | `goal` | `{x,z,top}` | yes | **Must sit exactly on a platform top** (error otherwise) |
-| `decor` | object[] | no | `{type: 'pine'\|'mound'\|'snowman'\|'crystal'\|'lantern'\|'arch'\|'pillar', x, z, top, scale?}` |
+| `decor` | object[] | no | `{type: 'pine'\|'mound'\|'snowman'\|'crystal'\|'lantern'\|'arch', x, z, top, scale?}` |
 | `secrets` | object[] | no | `{id, fishIndex?, hint}`; `fishIndex` must be in range |
 
 **Validation policy:** structural problems are **errors** (the level

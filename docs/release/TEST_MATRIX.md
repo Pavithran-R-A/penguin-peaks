@@ -339,7 +339,62 @@ verification on the worktree tip:
   (`pillar` decor is schema-valid but unbuildable; renumbered from
   CAMP78's PP-101 — see `DEFECT_REGISTER.md`).
 
-## 2. Files wired into `tests/run-all.js` (47 files at `07b7662`; 55 at `24dd07a` — the 8 additions are listed in §1A; 57 at `01811af` — the 2 additions are `w4mech` + `w4wire`; **63 at the integrated WS-M4QUAL + WS-M3REVAL tip** — pp37/38/39 wired plus new m4q1/2/3; see §1B/§1C; **66 on branch `ws-w5`** — the 3 additions are `world5` + `w5mech` + `w5wire`; see §1E; **86 on branch `ws-arch2`** — the 2 additions are `pp94` + `arch9`; see §1J; **94 on branch `ws-camp123`** — the 1 addition is `world123`; see §2l; **96 on branch `ws-rez`** — the 2 additions are `striporder` + `spawncheck`; see §2m; **98 on branch `ws-camp78b`** — the 2 additions are `world7` + `world8`; see §1L; **106 on branch `ws-fix2`** — the 8 additions are `pp108` … `pp115`; see §2q)
+## 2. Files wired into `tests/run-all.js` (47 files at `07b7662`; 55 at `24dd07a` — the 8 additions are listed in §1A; 57 at `01811af` — the 2 additions are `w4mech` + `w4wire`; **63 at the integrated WS-M4QUAL + WS-M3REVAL tip** — pp37/38/39 wired plus new m4q1/2/3; see §1B/§1C; **66 on branch `ws-w5`** — the 3 additions are `world5` + `w5mech` + `w5wire`; see §1E; **86 on branch `ws-arch2`** — the 2 additions are `pp94` + `arch9`; see §1J; **94 on branch `ws-camp123`** — the 1 addition is `world123`; see §2l; **96 on branch `ws-rez`** — the 2 additions are `striporder` + `spawncheck`; see §2m; **98 on branch `ws-camp78b`** — the 2 additions are `world7` + `world8`; see §1L; **106 on branch `ws-fix2`** — the 8 additions are `pp108` … `pp115`; see §2q; **109 on branch `ws-cx`** — the 3 additions are `pp117` … `pp119`; see §2r; **113 on branch `ws-prod`** — the 4 additions are `pp106`, `pp122`, `pp123`, `prodsaveupg`; see §2s; **114 on the integrated tip** — the 1 addition is `campaign` (wired green by WS-FIX3); see §1M)
+## 1M. Full-campaign prover (WS-PROVER, 2026-12-07, base `88c57a3`; wired green by WS-FIX3, 2026-12-07)
+
+The full 24-level / 207-fish campaign prover (`tests/proof-campaign.cjs`,
+wired into `run-all.js` as `campaign` by WS-FIX3 2026-12-07 after
+PP-120 was fixed and the deaths section passed 24/24 — the
+coordinator's 2026-12-07 condition for wiring). It plays the entire
+campaign end-to-end in the `vm` harness with genuine keyboard input
+(no teleporting, no injected state in the campaign runs). Evidence:
+`tests/evidence/proof-campaign.json`. Full report:
+`docs/release/PROVER_REPORT.md`.
+
+- **Boot (Layer 1):** manifest == registry == disk (24 levels, 234
+  platforms, 207 fish, 40 checkpoints, 46 enemies) — **PASS**.
+  `scripts/validate-levels.js` "All 24 level file(s) valid";
+  `scripts/validate-release.js` PASS; `striporder`/`spawncheck` PASS.
+- **Campaign (Layer 2, core):** completionist **WON 3/3 seeds,
+  207/207 fish, 2 hearts** (12345: 595.83 s; 7: 590.10 s; 999:
+  593.55 s); mandatory **WON 3/3 seeds, 183/183, 183/183, 182/182
+  fish, 2 hearts** (expected = fishRequired 180 + route secrets).
+  **PASS.**
+- **Deaths (Layer 2):** forced fall at every checkpoint region, seed
+  12345 — **24/24 levels PASS** (WS-FIX3 re-run 2026-12-07; respawn
+  proven at every checkpoint of all 24 levels, every level completes
+  with at least `fishRequired` after the falls). The 4 first-run
+  continuation failures are fixed: W6-L2/L3 were game defect PP-121
+  (respawn rune reset + order gate soft-lock; `litOnce` fix + W6-L3
+  re-light detour), W7-L3 was a late hook firing (prefix never called
+  `onLegEnd`), W8-L2 was `forceFall` mistaking a crab hit for a fall;
+  goal-checkpoint falls are judged against the live spawn. See
+  `PROVER_REPORT.md` for the corrected root causes.
+- **Interrupt (Layer 2):** pause/resume **PASS**; save+reload
+  mid-campaign **PASS**; replay of a completed level **PASS**
+  (`lifetimeFish` is cumulative, 207 → 215 on replay). Save
+  persistence **PASS** (`all24Records` true; W5-L3 `bestFish` 9 —
+  PP-120 RESOLVED by WS-FIX3 2026-12-07).
+- **Layer 3 (live driver):** `tests/proof-live-driver.cjs` — real
+  input into the real Electron app PROVEN (7 attempts, 0 console
+  errors); full W1-L1 live completion NOT proven at 0.4–2 FPS on this
+  VM. Driver is READY for a faster machine.
+- **Per-world provers re-run on the 24-level tree (2026-12-07):**
+  `proof-w5.cjs` **ALL PASS** (gust/par/zero/death/hazard/save/
+  visual); `proof-w4.cjs` mp/par/zero/death **FAIL** (known owed
+  items reproduce bit-for-bit: seed-2026 L3 MP fish #6 ride, death L3);
+  `proof-w6.cjs` par **FAIL** 4/5 (seed 2026 L3 fish #5 + rune-3),
+  all else PASS; `proof-w123.cjs` **18/18 PASS**;
+  `proof-system1.cjs` standalone route **PASS** after the L2/L3 LEGS
+  delegation to `proof-w123.cjs` (its inline copies had gone stale).
+- **Defects filed/fixed:** **PP-120** (W5-L3 save under-reports
+  `bestFish`) — FIXED by WS-FIX3 2026-12-07 (fish-pickup re-record);
+  **PP-121** (W6-L2/L3 CP1-fall soft-lock) — filed + FIXED by WS-FIX3
+  2026-12-07 (`litOnce` order progress). One latent harness bug fixed
+  in the same work: bare `G` in `proof-w6.cjs runL3`
+  (`ReferenceError` when a deaths run won with fewer than all fish).
+
+## 2. Files wired into `tests/run-all.js` (47 files at `07b7662`; 55 at `24dd07a` — the 8 additions are listed in §1A; 57 at `01811af` — the 2 additions are `w4mech` + `w4wire`; **63 at the integrated WS-M4QUAL + WS-M3REVAL tip** — pp37/38/39 wired plus new m4q1/2/3; see §1B/§1C; **66 on branch `ws-w5`** — the 3 additions are `world5` + `w5mech` + `w5wire`; see §1E; **86 on branch `ws-arch2`** — the 2 additions are `pp94` + `arch9`; see §1J; **94 on branch `ws-camp123`** — the 1 addition is `world123`; see §2l; **96 on branch `ws-rez`** — the 2 additions are `striporder` + `spawncheck`; see §2m; **98 on branch `ws-camp78b`** — the 2 additions are `world7` + `world8`; see §1L; **99 on branch `ws-prover`** — the 1 addition is `campaign` (`tests/proof-campaign.cjs`); see §1M; **109 on branch `ws-cx`** — the 3 additions are `pp117` … `pp119`; see §2r; **110 on branch `ws-fix3`** — the 1 addition is `campaign` (`tests/proof-campaign.cjs`, wired green 2026-12-07 after PP-120 + deaths fixes); see §1M; **114 at the frozen candidate `8f6f3a1`** — the 4 additions are `pp97` + `pp122` + `pp123` + `prodsaveupg` (WS-PROD, 113/113 on the PROD tip; see §2s). WS-FIX4 re-ran the full suite on the fixed tip 2026-12-07: **114/114 ALL GREEN** (log `tests/logs/run-all-2026-12-07T11-01-40-844Z.log`); the fixed-tip results are recorded in `PP_FIX4_PUSH_MANIFEST.md` (audit dir).
 
 ### 2a. PP-01..PP-10 — M1 audit defects (base suite)
 
@@ -585,6 +640,39 @@ verification on the fix tip: `node tests/run-all.js` — exit 0,
 | `tests/test-pp114.js` | PP-114 (Low, narrowed): caught fish are permanent discoveries (`foundFish`); panel total no longer drops after an abandoned run; lifetimeFish persists (3), W1–3 held by bestZone cover (controls) | 4 | PASS |
 | `tests/test-pp115.js` | PP-115 (Medium): `validateLevel()` / `parseLevel()` / `validateManifest()` never throw on malformed input — every defect is a structured error naming the field; `buildLevel()` keeps its explicit-throw contract | 14 | PASS |
 
+### 2r. PP-117..PP-119 CX fixes (WS-CX, 2026-12-07)
+
+CX workstream on branch `ws-cx` (base `40c8b05`, 24 levels / 207 fish).
+Three customer-experience defects found by play-through review and
+fixed in the same workstream — see `docs/release/CX_REVIEW.md` and
+`DEFECT_REGISTER.md` PP-117..PP-119. Full verification on the CX tip:
+`node tests/run-all.js` — exit 0, 109/109; `node tests/run-arch.js` —
+exit 0, all 9 arch files green; `node scripts/validate-levels.js` —
+all 24 levels valid; `node scripts/validate-release.js` — RELEASE
+GATE: PASS; `node tests/proof-w8.cjs ending` — PASS (campaign won in
+adventure mode); live Electron probe (tag `fixed2`, final tip) — 0
+console errors.
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-pp117.js` | PP-117 (Medium): level teach shows on entry and auto-hides within ~13 s wall time (10 s timer); ms=0 new-move grant teach still persists until the move is used (control) | 3 | PASS |
+| `tests/test-pp118.js` | PP-118 (Medium): W1-L1 welcome teach in the level data and shown on adventure start, world-mode start and R restart; never on the title screen; W2-L1/W3-L1 still have no level teach (grant banner wins) | 6 | PASS |
+| `tests/test-pp119.js` | PP-119 (Low): `:focus-visible` rule draws the 3 px solid gold outline on buttons and inputs; gamepad `.pad-focus` ring untouched | 3 | PASS |
+
+### 2s. PP-97 follow-ups, PP-106, PP-122, PP-123 production engineering (WS-PROD, 2026-12-07)
+
+Production-engineering workstream on branch `ws-prod` (base `4ea3f36`, 24 levels / 207 fish). PP-97 follow-ups + PP-106 + two pack defects (filed as PP-120/PP-121 by WS-PROD; renumbered to PP-122/PP-123 by the coordinator on merge — WS-PROVER already holds PP-120, PP-121 is reserved for WS-FIX3). See `docs/release/PACKAGING_POLICY.md`, `SECURITY_REPORT.md` and `DEFECT_REGISTER.md` PP-97/PP-106/PP-122/PP-123. Full verification on the PROD tip: `node tests/run-all.js` — exit 0, 113/113; `node tests/run-arch.js` — exit 0, all 9 arch files green; `node scripts/validate-levels.js` — all 24 levels valid; `node scripts/validate-release.js` — RELEASE GATE: PASS. Linux probe pack: asar 1,307,917 bytes, 7 entries (5 files + 2 dirs), `verify-package.cjs` PASSED, `flip-fuses.mjs --check` PASSED (4 fuses); artifact tarball + SHA-256 under `~/workspace/penguin-peaks-audit/pp-pack-probe/ws-prod/` (local evidence, not committed).
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-pp97.js` | PP-97 follow-ups: `G.levelStartTime` reset on end-checkpoint advance; world-mode checkpoint unlock removed (unlock only via `completeLevel()`/`winWorld()`) | 5 | PASS |
+| `tests/test-pp106.js` | PP-106 (Medium): `pillar` removed from the decor schema (zero shipped levels use it; 12 W7/W8 `pillar` decors already `crystal`) | 6 | PASS |
+| `tests/test-pp122.js` | PP-122 (Medium): pack ships no `node_modules` subtree in app.asar; verifier is an allowlist of the 5 shipping files | 4 | PASS |
+| `tests/test-pp123.js` | PP-123 (High): four-fuse policy — `GrantFileProtocolExtraPrivileges` NOT flipped (flipping it breaks the file:// asar page load); other four fuses flip | 3 | PASS |
+| `tests/test-prod-save-upgrade.js` | Save upgrade/persistence: v2 save survives boot untouched; UI persist stores v3 with progress intact; offline operation (zero network requests) | 5 | PASS |
+
+Separately run (NOT in `run-all.js`): `tests/prod-pack-probe.cjs` — the live pack probe (boots the packed binary, CSP present, reload = exactly 2 `file://` requests, v2 save survives, UI persist stores v3) — ALL CHECKS PASSED; evidence `tests/evidence/prod-pack-probe.json`.
+
 ## 3. Arch prototype tests (`tests/run-arch.js` — wired into `run-all.js` since WS-MIG Step 0; WS-M4QUAL extended `run-arch.js` from 3 files to all 8; WS-ARCH2 to all 9)
 
 | File | Covers | Checks | Status |
@@ -668,13 +756,26 @@ and repro scripts; do not merge their results into the suite counts.
 - **Sound by ear, real gamepad, human playtest, phone touch tap**
   (owner-gated; `OWNER_ACTIONS.md`).
 - **Live drag of the Settings sliders** (PP-42: harness DOM cannot
-  model `innerHTML` detachment; needs one real-browser drag).
+  model `innerHTML` detachment; needs one real-browser drag) —
+  DONE by WS-M3REVAL 2026-12-05 (real CDP mouse drag, Music slider
+  80→91, 0 console errors; see RELEASE_CHECKLIST §7 item 2).
 - **Live CSP check** (PP-33: needs one live Electron run to confirm
-  the CSP does not block the bundled `three.min.js`).
-- **Live `PP_WIDTH` garbage-value launch** (PP-35: code-path proof only).
+  the CSP does not block the bundled `three.min.js`) — DONE by
+  WS-M3REVAL 2026-12-05 (CSP meta present, `THREE` loaded, 0 console
+  errors; see RELEASE_CHECKLIST §7 item 3).
+- **Live `PP_WIDTH` garbage-value launch** (PP-35: code-path proof only) —
+  DONE by WS-M3REVAL 2026-12-05 (`PP_WIDTH=abc PP_HEIGHT=-5` →
+  1280×320; see RELEASE_CHECKLIST §7 item 4).
 - **Real screen-reader pass** (PP-40: test asserts the regions exist,
   not that a reader announces them well).
-- **Worlds 5–8 levels** (no level files exist; designs only).
+- **Worlds 5–8 levels** — now exist as level files (W5/W6 by
+  WS-W5/WS-W6, W7/W8 by WS-CAMP78B) with deterministic gameplay
+  proofs (`tests/proof-w5.cjs` … `tests/proof-w8.cjs`) and the
+  full-campaign prover (`tests/proof-campaign.cjs`, 207/207 fish).
+  **Caveat (WS-FIX4, 2026-12-07):** W4's `mp` section has 1 of 4
+  phases failing at the boarding jump and its `zero`/`death`
+  sections fail on the L1 crab-wait heart loss — see
+  `PROVER_REPORT.md` §W4 disposition.
 - **`npm audit`** (registry 403 in this sandbox; PP-37).
 - **Soak testing** (no soak test recorded).
 - Rendering itself: the harness stubs THREE, so no test exercises real
@@ -683,8 +784,8 @@ and repro scripts; do not merge their results into the suite counts.
 ## 8. How to run
 
 ```sh
-node tests/run-all.js     # 60 files (57 + pp37/38/39, wired by WS-M3REVAL); exit 0 only when all pass; log in tests/logs/
-node tests/run-arch.js    # 3 prototype files, 40 checks; exit 0 only when all pass
+node tests/run-all.js     # 114 files at the frozen candidate 8f6f3a1; exit 0 only when all pass; log in tests/logs/
+node tests/run-arch.js    # 9 arch files, 9/9 green; exit 0 only when all pass
 node tests/test-pp37.js   # PASS at 01811af (Electron 45.6.1); now wired into run-all.js
 node tests/test-pp38.js   # PASS at 01811af (workflow landed); now wired into run-all.js — see PP-38 note: Actions allowance exhausted
 node tests/test-pp39.js   # PASS once all 12 §25 docs exist; now wired into run-all.js

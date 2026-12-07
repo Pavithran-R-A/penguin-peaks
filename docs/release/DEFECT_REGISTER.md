@@ -473,7 +473,7 @@ fixes for PP-56/58/59/60 are in this workstream (WS-PPFIX-DOCS).
 - **Proposed fix:** one manifest the game actually reads (or a documented decision it stays metadata); uniform `prev`/`next`/`level`/`unlocks` on every level; filename↔id mapping stated and checked; unlock chain validated end-to-end; 24-level target tracked (9/24 at `d310b59`, 12/24 at `96c4bb7`).
 - **Regression test:** `tests/test-pp57-repro.js` (standalone).
 - **Verification evidence:** repro fails on `d310b59` (all 6 checks fail).
-- **Status:** PARTIAL — engine part RESOLVED by WS-PPFIX-ENGINE: the manifest is the campaign source of truth (6 worlds, 12 levels, `targetLevels: 24`), validated by `levelFormat.js` + `validate-levels.js`. Content gap remains: only 12/24 levels exist (Worlds 7–8 + Worlds 1–3 levels 2–3 are campaign work, not engine work) — `tests/test-pp57-repro.js` check 1 still fails on that count alone. **Revalidated 2026-12-06 (WS-REVAL, base `2a1d1a2`): still PARTIAL, correctly** — `tests/test-pp57-repro.js` 5/6 pass (check 1 fails: 12 ≠ 24); `node scripts/validate-levels.js` — all 12 files + manifest OK. **Update (WS-CAMP123, 2026-12-07): Worlds 1–3 levels 2–3 now exist — the campaign is 18/24 levels, 18 level files + manifest valid; the remaining content gap is Worlds 7–8 only (WS-CAMP78). `tests/test-pp57-repro.js` check 1 still fails on the count alone (18 ≠ 24).**
+- **Status:** PARTIAL — engine part RESOLVED by WS-PPFIX-ENGINE: the manifest is the campaign source of truth (6 worlds, 12 levels, `targetLevels: 24`), validated by `levelFormat.js` + `validate-levels.js`. Content gap remains: only 12/24 levels exist (Worlds 7–8 + Worlds 1–3 levels 2–3 are campaign work, not engine work) — `tests/test-pp57-repro.js` check 1 still fails on that count alone. **Revalidated 2026-12-06 (WS-REVAL, base `2a1d1a2`): still PARTIAL, correctly** — `tests/test-pp57-repro.js` 5/6 pass (check 1 fails: 12 ≠ 24); `node scripts/validate-levels.js` — all 12 files + manifest OK. **Update (WS-CAMP123, 2026-12-07): Worlds 1–3 levels 2–3 now exist — the campaign is 18/24 levels, 18 level files + manifest valid; the remaining content gap is Worlds 7–8 only (WS-CAMP78). `tests/test-pp57-repro.js` check 1 still fails on the count alone (18 ≠ 24).** **RESOLVED — WS-FIX4 2026-12-07 (frozen candidate `8f6f3a1`):** `node tests/test-pp57-repro.js` re-run on the fixed tip — all checks PASS, **PP-57 NOT REPRODUCED** (every level file carries uniform chaining fields, prev/next chains consistent, the game reads the manifest at runtime, manifest filename matches the level id it contains, `validate-levels.js` validates the manifest). The campaign is now 24/24 levels, 207 fish, manifest valid.
 
 ### PP-58 — Low — Build provenance from clean release commit
 
@@ -874,7 +874,7 @@ workstream (reproduce only).
 PP-93, PP-95, PP-96, PP-97, PP-98, PP-99 and PP-100 are RESOLVED
 (see each entry's Resolution block). Their repro tests were renamed
 `test-ppNN-repro.js` → `test-ppNN.js` and wired into
-`tests/run-all.js`. PP-94 stays OPEN (arch-owned, separate worker).
+`tests/run-all.js`. PP-94 is RESOLVED by WS-ARCH2 (see the PP-94 entry).
 
 ### PP-93 — Medium — Backup recovery accepts malformed objects as recovered saves
 
@@ -1170,6 +1170,23 @@ or `world === 4/5/6` branch remains in `src/*.js` or
   `G.levelStartTime` is not reset on a checkpoint advance, so
   completing the next level before the current one records a
   conservative (never fake-fast) medal time.
+- **Follow-ups RESOLVED by WS-PROD 2026-12-07.** (1) The world-mode
+  checkpoint unlock is REMOVED, not left as-is: the `else` (world
+  mode) branch of the end-checkpoint advance no longer unlocks the
+  next world or moves the run's level — a world unlock is earned
+  only by completing the level (`completeLevel()` / `winWorld()`),
+  and the run's level is authoritative in world mode. On shipped
+  data the branch never fired (every end checkpoint's next level is
+  in the same world — no L3 carries a goal checkpoint — and the
+  run's world is already unlocked), so removing it changes no shipped
+  behaviour; it pins the invariant for future levels.
+  (2) `G.levelStartTime` IS now reset on a checkpoint advance
+  (`G.levelStartTime=G.time` in the adventure-mode advance): the
+  checkpoint island is the next level's entry pad, so crossing it
+  starts the next level's continuous stay, the same reset band entry
+  performs. **Proving tests:** `tests/test-pp97.js` 5/5 checks PASS
+  (the timer check failed pre-fix with `levelStartTime=0.00s` after
+  2.08 s of play; post-fix it reads 2.68 s at the crossing).
 - **Status:** RESOLVED.
 
 ### PP-98 — Medium — Visual theme changes depend on soundtrack identity
@@ -2075,14 +2092,27 @@ limitation, recorded for the coordinator's re-z decision.
   `ARCHITECTURE.md` so the schema matches the engine. Whichever
   is chosen, the validator and the engine must agree on the
   decor set.
-- **Coordinator decision — OPEN:** whether to add a `pillar`
-  builder or remove `pillar` from the schema is still undecided.
-  Recorded here, not decided by this workstream.
+- **Coordinator decision — RESOLVED by WS-PROD 2026-12-07 (option
+  (b): remove `pillar` from the schema).** Evidence: no shipped
+  level uses `pillar` (zero hits in `src/levels/`); the 12 W7/W8
+  `pillar` decors were already replaced with `crystal`, which reads
+  as a pillar in the Frozen Kingdom theme; adding a builder would
+  need a new-art/design decision for what a pillar looks like, which
+  is out of scope for production engineering. The schema must equal
+  the builder set, so the type goes, not the engine. Change:
+  `'pillar'` removed from `DECOR_TYPES` (`src/levelFormat.js`,
+  re-inlined into `app/index.html` via `scripts/inline-modules.cjs`,
+  synced to the root demo) and from the `ARCHITECTURE.md` decor row;
+  `COMPLETABILITY_PROOF.md` §8c updated to record the resolution.
 - **Regression test:** a test that loads a level carrying one
   decor of every type in `DECOR_TYPES` and asserts the boot /
   `buildLevel` does not throw (i.e. the schema set equals the
   builder set); or a static test asserting every `DECOR_TYPES`
   entry has a matching `buildLevel` branch.
+  **Proving test (WS-PROD):** `tests/test-pp106.js` — 6/6 checks
+  PASS (failing-first: 5/6 failed pre-fix — schema listed `pillar`
+  with no builder branch, validator accepted it); `validate-levels.js`
+  still passes all 24 levels.
 - **Verification evidence:** source inspection above (schema
   lists `pillar`; builder chain does not; `else` throws);
   validator passes a `pillar` level (schema-valid); live crash
@@ -2099,7 +2129,7 @@ limitation, recorded for the coordinator's re-z decision.
   reference (register entry, `COMPLETABILITY_PROOF.md`,
   `TEST_MATRIX.md`, `WORLD_DESIGNS.md`, `M4_QUALIFICATION.md`,
   `RELEASE_CHECKLIST.md`, push manifest) uses `PP-106`.
-- **Status:** OPEN.
+- **Status:** RESOLVED — WS-PROD 2026-12-07.
 
 ### PP-107 — High — Adventure-mode chaining grants no moves, so the next level's mechanics are unavailable (RESOLVED)
 
@@ -2685,3 +2715,353 @@ Per-defect resolution evidence is in each entry below.
 - **Regression test:** `tests/test-pp116-perf.js` (standalone — NOT wired into `run-all.js`; its wall-time budget is VM-load sensitive by design). Equivalence: `platformAt()` vs a brute-force reference on 28,420 queries (adventure, world modes 1+8, after moving platforms advance, after a runtime `addPlatform`) — all match. Benchmark: direct `platformAt()` cost median < 60 µs/call (failed before the fix at 326.1 µs/call); playing-still frame cost printed for before/after comparison with no budget assert (load-dominated: before-fix min-of-5 observed 2.72–7.39 ms/frame).
 - **Verification evidence:** `tests/test-pp116-perf.js` — all checks pass after the fix; before the fix the platformAt benchmark failed (326.1 µs/call vs the 60 µs budget) while the equivalence checks passed (validating the oracle). After-fix cpu-prof (same 3600 frames): `platformAt()` and `goalIslandOf()` gone from the top 20; total samples 3108 → 1920 (−38%). `platformAt()` median **326.1 → 3.2 µs/call**. Playing-still min-of-5: 2.72 → 1.98 ms/frame. `loadGame` after the fix: 5 runs median 202 ms (before pooled median 309 ms) — no load regression. Full suite on the fixed tip: `node tests/run-all.js` 106/106 green, `node tests/run-arch.js` 9/9 green, `node scripts/validate-levels.js` 24/24 valid, `node scripts/validate-release.js` RELEASE GATE PASS.
 - **Status:** RESOLVED — WS-PERF 2026-12-07. Remaining hot spots (fish bob 23.1%, `waveFlag` 17.9%, fish pickup 13.1% of post-fix samples) are NOT fixed: distance-culling them would change visible behavior for distant entities and cannot be verified in the harness (no rendering) — recorded as a follow-up in `PERFORMANCE_REPORT.md` §1h, not a defect.
+## New — PP-117..PP-119 (customer experience, WS-CX, 2026-12-07)
+
+Found by repeated play-throughs from a paying customer's perspective
+(mission §10); reproduced in the harness and live in Electron before
+fixing; all three RESOLVED in the same workstream. Full reviews,
+before/after facts and owner-gated items: `docs/release/CX_REVIEW.md`.
+**ID note:** filed as PP-116..PP-118 by WS-CX; the coordinator
+renumbered them to PP-117..PP-119 on merge because WS-PERF had
+already taken PP-116. Tests are `test-pp117.js` / `test-pp118.js` /
+`test-pp119.js` in the merged tree.
+
+### PP-117 — Medium — Level teach banners never dismiss (RESOLVED)
+
+- **File:** `app/index.html` (`maybeShowTeach`, `showTeach`).
+- **Finding:** `maybeShowTeach()` showed every level teach with
+  `ms=0`, and `showTeach()` only arms its auto-hide timer when `ms`
+  is truthy — so a level intro banner stayed at opacity 1 for the
+  WHOLE level. It was only replaced by the next level's teach or
+  hidden by a reset / a double-jump / dash use.
+- **Reproduction evidence (WS-CX, 2026-12-07, base `40c8b05`):**
+  harness — W1-L3's "🌅 Shallows Crossing" teach still opacity 1
+  after 10 s of play in the level. Live Electron 1280×720 — W1-L2's
+  "🌅 Sunset Stroll" teach still opacity 1 after 9 s; the banner is
+  560×82 px at top 138 (x 360–920), centre-top of the view.
+  `tests/test-pp117.js` failed pre-fix (1/3 checks: the auto-hide
+  check; the show-on-entry and ms=0-control checks passed).
+- **Severity justification:** Medium — every level with a teach
+  (W1-L2/L3, W2-L2/L3, W3-L2/L3, all W4–W8 L1/L2 teaches) carries a
+  permanent centre-top banner for its whole duration; it obscures
+  the view and teaches nothing after the first seconds.
+- **Acceptance criteria:** a level teach shows on entry and hides
+  on its own within ~10 s; a new-move grant teach (`ms=0`) still
+  persists until the move is used.
+- **Fix (WS-CX, 2026-12-07) — RESOLVED.** `maybeShowTeach()` now
+  passes `TEACH_AUTO_HIDE_MS` (10 s — long enough to read a
+  ~30-word banner, short enough to clear the view). The NEW MOVE
+  grant teaches in `completeLevel` and the end-checkpoint grant
+  keep `ms=0` on purpose (persist until used).
+  **Proving test:** `tests/test-pp117.js` — 3/3 checks PASS
+  (shows on entry; opacity 0 after 13 s wall time; ms=0 control
+  still visible after 1.5 s). Live after-fix: opacity 0 at 11 s
+  (see `CX_REVIEW.md` §5).
+- **Status:** RESOLVED — WS-CX 2026-12-07.
+
+### PP-118 — Medium — The first level has no in-level teach (RESOLVED)
+
+- **File:** `src/levels/world1-level1.json`, `app/index.html`
+  (`resetGame`).
+- **Finding:** World 1 Level 1 — the very first thing a paying
+  customer plays — shipped with NO `teach` copy at all (every other
+  onboarding level has one, and the move-intro levels W2-L1/W3-L1
+  get theirs from the end-checkpoint grant). The only jump
+  instruction was the static title-screen keys line and the bottom
+  help bar. Yet the first gap (1.5 u, z≈-5.5) needs a jump ~2 s of
+  walking from spawn.
+- **Reproduction evidence (WS-CX, 2026-12-07, base `40c8b05`):**
+  live + harness — teach opacity 0, title empty, at adventure
+  start. Harness walk-forward-only driver: 2 fish collected, then
+  falls at the gaps and reaches GAME OVER (`state: 'over'`) without
+  ever pressing Space. `tests/test-pp118.js` failed pre-fix (4/6
+  checks).
+- **Severity justification:** Medium — the first two seconds of
+  the game can cost a new player all three hearts before they learn
+  the core verb; first impressions are the whole purchase.
+- **Acceptance criteria:** W1-L1 shows a welcome teach naming the
+  move keys, the jump, the 8 fish and the goal, on adventure start,
+  world-mode start and R restart — never on the title screen; W2-L1
+  and W3-L1 keep having no level teach (their grant banners must
+  not be overwritten on entry).
+- **Fix (WS-CX, 2026-12-07) — RESOLVED.** `world1-level1.json`
+  gains a welcome teach ("🐧 Welcome to Penguin Peaks! — Move with
+  WASD or the arrow keys — press Space to jump the gaps and collect
+  all 8 fish, then reach the checkpoint flag!"), re-inlined into
+  `app/index.html` (`scripts/inline-levels.cjs`, sync verified with
+  `cmp`). `resetGame(true)` now shows the run's first level's teach
+  directly — `showTeach(...)`, not `maybeShowTeach(...)`: a restart
+  must leave `teachShown` cleared (the w4/w5/w6 wiring tests pin
+  that), so the display must not re-mark the level as taught. The
+  first version of this hook did call `maybeShowTeach` and the full
+  suite caught it (`w4wire`/`w5wire`/`w6wire` failed on "teachShown
+  not cleared"); corrected to the direct call, all three pass again
+  with no existing test changed. The adventure start previously
+  never showed the first level's teach (only `startGameAtWorld`
+  did); `resetGame(false)` (title return) shows nothing.
+  **Proving test:** `tests/test-pp118.js` — 6/6 checks PASS.
+- **Status:** RESOLVED — WS-CX 2026-12-07.
+
+### PP-119 — Low — Keyboard Tab focus is invisible in the menus (RESOLVED)
+
+- **File:** `app/index.html` (stylesheet).
+- **Finding:** the stylesheet's only focus ring is `.pad-focus` —
+  the class the gamepad D-pad navigation adds (PP-22). There is no
+  `:focus` or `:focus-visible` rule, so a keyboard-only player
+  pressing Tab through the title / settings / pause menus gets no
+  visible indication of which button is focused. Gamepad players
+  see a gold ring; keyboard players see nothing.
+- **Reproduction evidence (WS-CX, 2026-12-07, base `40c8b05`):**
+  live Electron 1280×720 — after two Tabs on the title screen the
+  focused button (`collBtn`) showed the browser default outline
+  (1 px, `auto`, grey `rgb(238,238,238)`), not the game's gold ring.
+  `tests/test-pp119.js` failed pre-fix (2/3 checks; the
+  `.pad-focus` control passed).
+- **Severity justification:** Low — menus are still fully usable
+  by mouse, gamepad and (blindly) keyboard; but keyboard-only
+  players cannot see where they are, which is an accessibility gap
+  in a game that otherwise supports full controller navigation.
+- **Acceptance criteria:** Tab focus shows the same gold ring as
+  the gamepad focus, on buttons and inputs; the gamepad ring is
+  unchanged.
+- **Fix (WS-CX, 2026-12-07) — RESOLVED.** One CSS rule next to
+  `.pad-focus`: `button:focus-visible,input:focus-visible{outline:
+  3px solid #ffd166;outline-offset:2px}` (settings sliders and
+  checkboxes are inputs, so they are covered).
+  **Proving test:** `tests/test-pp119.js` — 3/3 checks PASS.
+  Live after-fix (tag `fixed2`, final tip): the focused button's
+  computed outline is 3 px solid `rgb(255,209,102)` — the gold ring.
+- **Status:** RESOLVED — WS-CX 2026-12-07.
+## New — PP-120 (full-campaign prover, WS-PROVER, 2026-12-07)
+
+**ID note:** filed as PP-108 by WS-PROVER; the coordinator renumbered it
+to PP-120 on merge because WS-FIX2 already holds PP-108 (malformed
+bindings, RESOLVED).
+
+### PP-120 — Medium — W5-L3 save under-reports bestFish (8 instead of 9) when the level completes via the hut-ledge landing
+
+- **File:** `app/index.html` (`completeLevel()` / save recording).
+- **Reproduction:** `tests/proof-campaign.cjs` completionist run,
+  seed 12345 (and 7), 2026-12-07: W5-L3 plays 9/9 fish live
+  (`G.levelFish['world5-level3-whiteout-pass']` = 9, level ok, medal
+  silver), but the save record for the level is
+  `{"bestFish":8,"bestTime":14.73,"medal":"silver","secretsFound":["w5l3-wind-corridor"],"completed":true}`
+  — the hut secret (`w5l3-behind-the-hut`, fish #8) is missing from
+  `secretsFound` and `bestFish` is 8, not 9. Seed 999 (which
+  completes via the goal leg instead) records bestFish 9 correctly.
+- **Root cause (confirmed in source by WS-FIX3, 2026-12-07):** in
+  adventure mode the level completes when the penguin lands the hut
+  out-jump (leg 19, `#10->#11 hut ledge (secret)`) — the completionist
+  log ends there (20 markers, legs 20–22 never run) — and
+  `completeLevel()` records `bestFish` before the secret fish picked
+  up on that same landing is counted in the save (a completion-vs-
+  pickup ordering race). The live count reaches 9, but the persisted
+  record stays 8. The goal-radius completion fires while the penguin
+  is still en route to a secret fish on the same level; the
+  fish-pickup path updates live counts + `foundFish` (PP-114) but
+  never re-records competitive `bestFish`/`secretsFound` for a level
+  already completed this run, and `completeLevel()` is a no-op once
+  `levelsDone` is set.
+- **Impact:** the end-of-campaign save persistence check
+  (`proof-campaign.cjs` `savePersistenceCheck`, `all24Records`)
+  correctly fails on W5-L3 (`bestFish 8 !== 9`); a player who
+  completes W5-L3 this way sees 8/9 in their level record and the
+  campaign lifetime total is unaffected (207/207 live) but the
+  per-level best is wrong. The campaign itself is unaffected (all
+  24 levels complete, 207/207 fish live, all 3 seeds).
+- **Fix (WS-FIX3, 2026-12-07):** in `app/index.html`, the
+  fish-pickup block now re-records the level when a fish is
+  collected after that level completed in this run
+  (`G.levelsDone[f.levelId]`): `saveStore.recordLevelRun(saveData,
+  f.levelId, {fish: G.levelFish[f.levelId], time: 0, medal: 'none',
+  secretsFound: <this level's secrets found this run>, completed:
+  true, valid: !G.runInvalid})`. Passing time 0 / medal 'none'
+  leaves `bestTime` and the medal untouched
+  (`recordLevelRun`'s own guards require time>0 / a higher rank);
+  `valid: !G.runInvalid` keeps PP-50's protection for invalid runs.
+  Only levels completed in THIS run re-record (a fish found in a run
+  abandoned before the goal stays a `foundFish` only, per PP-114).
+  The fix is general, not W5-L3-specific (same latent staleness at
+  any level where a secret lies beyond the goal radius, e.g. W6-L1's
+  behind-the-arch secret). The persistence check was NOT weakened.
+- **Regression test:** `tests/proof-campaign.cjs` interrupt section
+  — re-run 2026-12-07 after the fix: **PASS, `all24Records` true**;
+  W5-L3 records `{"bestFish":9,"bestTime":14.70,"medal":"silver",
+  "secretsFound":["w5l3-wind-corridor","w5l3-behind-the-hut"],
+  "completed":true,"foundFish":[0,1,2,3,4,5,6,7,8]}`. Minimal
+  repro (`/tmp/pp120-repro.cjs`, not committed) also passes after
+  the fix (record `bestFish: 9`, both secrets, bestTime/medal
+  untouched).
+- **Status:** RESOLVED by WS-FIX3 2026-12-07 (interrupt section
+  PASS, `all24Records` true).
+
+## New — PP-121 (full-campaign prover deaths section, WS-FIX3, 2026-12-07)
+
+### PP-121 — Medium — W6-L2/L3 uncompletable after a checkpoint-1 fall (respawn rune reset + order gate soft-lock)
+
+- **File:** `app/index.html` (`resetRunes()` / `respawn()` / rune order gate in `step()`).
+- **Reproduction:** `tests/proof-campaign.cjs deaths`, 2026-12-07
+  (baseline, before fix): W6-L2 `L2 leg failed: L2 #6->#7 (lit
+  seg-c) — fell after jump`; W6-L3 `L3 leg failed: L3 #6->#7 (lit
+  seg-b) — fell after jump`. Minimal keyboard-only probes
+  (`/tmp/w6-softlock.cjs`, `/tmp/w6l3-softlock.cjs`, not committed):
+  after a forced fall at CP1, all runes are dark; stepping on rune-3
+  (W6-L2, on #6) does NOT light it, seg-c stays dark, the #6→#7
+  jump falls through (hearts 2→1), and walking back south falls
+  into the void (hearts 1→0, state=over, levelFish 5 < 7 required).
+  W6-L3 is identical with rune-2 (on #4) and seg-b (5/7 fish).
+- **Root cause (confirmed in source and empirically):** `respawn()`
+  calls `resetRunes()`, which clears every rune's `lit` state, and
+  the order gate in `step()` blocks a rune unless every lower-order
+  same-level rune is lit. After a CP1 fall the needed rune sits on a
+  reachable platform but cannot light because its lower-order runes
+  are unlit and unreachable — the route back south crosses the dark
+  lit segments. The level is geometrically uncompletable after the
+  fall (max 5/7 fish). This contradicts the game's own `respawn()`
+  comment claiming "The checkpoint spawn sits past the lit segments
+  on every W6 level, so a death never strands the player behind an
+  unlit gate" — CP1 sits BEFORE a needed lit segment gated by
+  earlier runes. The prover's classification ("harness gap, not a
+  game defect") is wrong for the W6 CP1 falls: no honest harness
+  workaround exists (re-lighting by state injection or teleporting
+  back to level start would cheat the test).
+- **Impact:** a player who dies at W6-L2 or W6-L3 CP1 cannot finish
+  the level — the run is a soft-lock (game over on recovery
+  attempts), not a retry. W6-L2 and W6-L3 are both affected; the
+  same latent shape exists on any level where a lit segment's rune
+  is gated by an earlier rune across a dark segment.
+- **Fix (WS-FIX3, 2026-12-07):** runes gain a `litOnce` flag
+  (`addRune` / `lightRune`): the order gate now accepts a
+  lower-order same-level rune that is lit OR was lit earlier in
+  this run (`other.lit || other.litOnce`). `resetGame()` clears
+  `litOnce` (a fresh run re-solves the order from scratch);
+  `resetRunes()` (respawn) does NOT clear it (respawn keeps order
+  progress). The `lit` state itself still resets on respawn —
+  segments go dark and must be re-stepped — and a rune never lit
+  in this run still blocks its successors. Comments updated
+  (WORLD6_MECHANICS §1, `respawn()`, order gate).
+- **Regression test:** keyboard-only probes pass after the fix
+  (W6-L2: rune-3 lights, seg-c + seg-d solid, #6→#7 lands, hearts
+  2, state playing; W6-L3: rune-2 lights, seg-b solid, #6→#7
+  lands, hearts 1, state playing). `tests/test-w6-mechanics.js`
+  ALL CHECKS PASSED; `tests/proof-w6.cjs rune` PASS;
+  `tests/proof-w7.cjs rune` PASS; `tests/proof-w8.cjs rune` PASS.
+  Deaths-section confirmation: `node tests/proof-campaign.cjs
+  deaths` 2026-12-07 — **24/24 levels PASS**, W6-L2 and W6-L3
+  each 2/2 checkpoints, both falls passing (the CP1 continuation
+  re-lights the needed rune: W6-L3 via the shared-legs re-light
+  detour, W6-L2 via the route itself).
+- **Status:** FIXED by WS-FIX3 2026-12-07 (deaths section 24/24
+  PASS).
+
+## New — PP-122..PP-123 (production engineering, WS-PROD, 2026-12-07)
+
+**ID note:** filed as PP-120..PP-121 by WS-PROD; the coordinator renumbered
+them to PP-122..PP-123 on merge because WS-PROVER already holds PP-120
+(W5-L3 save bestFish, OPEN) and PP-121 is reserved for WS-FIX3 findings.
+
+### PP-122 — Medium — The pack ships electron's npm-package subtree inside app.asar (RESOLVED)
+
+- **File:** `package.json` (`pack:win32` `--ignore`), `scripts/verify-package.cjs`.
+- **Reproduction (WS-PROD, 2026-12-07, base `4ea3f36`):** Linux probe
+  pack with the exact `pack:win32` flags (`--platform=linux`):
+  `resources/app.asar` is 14,185,846 bytes with **548 entries** — the
+  5 shipping files plus ~540 files under `node_modules/`: the
+  production dependencies of the `electron` npm package
+  (`@electron/get` + `undici` + `semver` + `sumchecker` +
+  `@types/node` — which electron@45.6.1 declares as a *production*
+  dependency — plus `@electron-internal/extract-zip` with native
+  `.node` binaries for darwin/win32/arm), including `.js.map` source
+  maps, `.d.ts` files, READMEs and LICENSEs, and a 73,555-byte
+  `node_modules/.package-lock.json`. None of it is needed at runtime
+  (`main.js` requires only the runtime-internal `electron` + builtin
+  `path`; the game loads only `app/assets/three.min.js`).
+  `scripts/verify-package.cjs` PASSED that asar: its denylist covered
+  only tests/docs/scripts/src/assets/.github/dist + root md files and
+  never looked inside `node_modules/`.
+- **Root cause:** electron-packager's prune keeps production
+  dependencies of the root — `electron` is a production dependency,
+  so galactus keeps its whole subtree. `PACKAGING_POLICY.md` claimed
+  `node_modules/` ships empty, which was false for the current
+  installed tree (WS-F93's 2026-12-06 probe showed an 8-entry asar;
+  the flags are identical, so the difference is the installed
+  `node_modules` tree — e.g. `@electron/fuses` had since gone missing
+  from it, which also broke the pack outright until restored. The fix
+  makes the outcome independent of the installed tree).
+- **Severity justification:** Medium — bloat (14 MB asar vs 1.3 MB)
+  + hygiene (source maps, unused multi-platform native binaries and
+  network-capable code shipped inside the game); no player-facing
+  bug, no remote vector (the code never runs — nothing requires it).
+- **Fix (WS-PROD, 2026-12-07) — RESOLVED.** (a) `pack:win32`
+  `--ignore` now excludes `node_modules` outright, so the pack ships
+  nothing from it regardless of prune behaviour. (b)
+  `scripts/verify-package.cjs` now enforces an ALLOWLIST: the asar
+  may contain only the 5 shipping files (plus directory entries) —
+  any `node_modules/` file, `.map` file or stray file fails
+  verification. The policy doc is corrected to the truth.
+  **Proving test:** `tests/test-pp122.js` — 4/4 checks PASS
+  (failing-first: 3/4 failed pre-fix; the strengthened verifier
+  also fails the old bloated asar). Re-packed + verified: asar
+  1,307,917 bytes, 7 entries (5 files + 2 dirs), `verify-package`
+  PASSED; the packed binary launches (see `PACKAGING_POLICY.md`
+  evidence). `tests/test-pp100.js` still green.
+- **Status:** RESOLVED — WS-PROD 2026-12-07.
+
+### PP-123 — High — Flipping GrantFileProtocolExtraPrivileges breaks the shipped game: the file:// asar page never loads (RESOLVED)
+
+- **File:** `scripts/flip-fuses.mjs` (`EXPECTED` map),
+  `docs/release/PACKAGING_POLICY.md` (fuse table).
+- **Reproduction (WS-PROD, 2026-12-07, base `4ea3f36`, Electron
+  45.6.1, Linux probe pack):** the production fuse flip (all five
+  fuses, as WS-F93 documented) makes the packed binary fail to load
+  its own game page — `(node:…) electron: Failed to load URL:
+  file://…/resources/app.asar/app/index.html with error:
+  ERR_FILE_NOT_FOUND` — and the window sits on an error page.
+  Single-fuse isolation matrix (each fuse alone to its production
+  value, all others at defaults, fresh launch each): RunAsNode off
+  LOADS OK; NodeOptions off LOADS OK; Inspect off LOADS OK;
+  AsarIntegrity on LOADS OK; FileProtocol off BROKEN (reproduced
+  3/3: matrix + 2 retests). Restoring FileProtocol to Enabled on the
+  fully-flipped binary (other four still production) makes the same
+  pack LOAD OK. The fuse is therefore incompatible with a
+  file://-loaded asar app: the asar URL form needs the extra
+  file-protocol privileges to resolve. (WS-F93's 2026-12-06 note said
+  the all-five combination loaded twice; that observation conflicts
+  with this controlled matrix and is superseded for the policy —
+  recorded in `PACKAGING_POLICY.md`, not deleted. Two matrix defects
+  were caught and fixed during the isolation itself: the first matrix
+  ran a script that could not resolve `@electron/fuses` from /tmp,
+  so its flips silently never applied; and the script passed
+  `FuseState.DISABLE` (=48, truthy) where `flipFuses` takes booleans,
+  so "off" flips wrote ENABLE.)
+- **Root cause:** SEC-05's five-fuse policy assumed every fuse was
+  flippable. `GrantFileProtocolExtraPrivileges` is not, for an app
+  that loads its game from `file://` inside an asar.
+- **Severity justification:** High — as documented, the production
+  fuse policy shipped a game that never boots. Caught by the Linux
+  probe pack before any release; no player ever received it.
+- **Fix (WS-PROD, 2026-12-07) — RESOLVED.**
+  `GrantFileProtocolExtraPrivileges` is NOT flipped (left at its
+  Electron default Enabled); the other four production fuses still
+  flip. The residual SEC-04 risk (file:// keeps extra privileges) is
+  bounded by the sandboxed renderer, no Node, no remote content, CSP
+  `connect-src 'none'` and the SEC-01 fix — see
+  `SECURITY_REPORT.md` SEC-04 disposition. Windows re-check is owed
+  on the first real Windows run (CI `package-win`): the asar-URL
+  mechanism is platform-independent in Electron, so Windows is
+  expected to break the same way — do NOT re-add this fuse without a
+  Windows boot test.
+  **Proving test:** `tests/test-pp123.js` — 3/3 checks PASS (pins the
+  four-fuse EXPECTED set + the policy-doc statement); the live probe
+  (`tests/prod-pack-probe.cjs`) runs `flip-fuses.mjs --check` and
+  boots the packed binary, so a re-added fifth flip fails in both
+  places.
+- **Status:** RESOLVED — WS-PROD 2026-12-07.
+### PP-124 — Low — Deaths-oracle weakness: a checkpoint fall that never actually fell can pass (test-oracle weakness, NOT a game defect)
+
+- **File:** `tests/proof-campaign.cjs` (~809–825, pass rule), `tests/proof-driver.cjs` (`frame()` fall detector)
+- **Reproduction (FINAL1 §3, on the frozen candidate `8f6f3a1`):** the campaign prover's deaths section reported 40/40 checkpoint falls "proven", but the committed evidence (`tests/evidence/proof-campaign.json`) showed **8 of the 40 falls never actually fell (`fell: false`)** yet passed: 6 L3 goal checkpoints (W4-L3, W5-L3, W6-L3, W7-L3, W8-L1 CP2, W8-L2 CP2) where the level completed mid-test, plus BOTH W8-L3 checkpoints (CP1 `-2,-1372`, CP2 `3.8,-1404`), where all four directions returned "no fall" and the −1 heart was spent during an unmonitored return walk. The pass rule accepted exactly −1 heart + fish kept + penguin at the live spawn regardless of cause, so a heart lost elsewhere satisfied a fall that was never observed.
+- **Root causes (found by WS-FIX4, 2026-12-07):** (a) the oracle: `res.pass` did not require `res.fell` — a heart spent during an unmonitored return walk counted; (b) the `forceFall` harness walked back to the checkpoint spawn unmonitored, so a fall (or a hit) during the return walk was invisible; (c) the `fellCount` detector in `proof-driver.cjs` `frame()` checked only the post-frame spawn — a fall whose respawn completes the level moves the live spawn in the same frame, so the fall was missed; (d) the direction-attempt loop broke on `!d.frame(1)` when a fall and a win landed in the same frame, before re-checking fellCount/hearts. Geometry: W8-L3 is a staircase of small platforms close enough that walking off any edge lands on another platform; goal checkpoints sit on big goal islands whose centre (the spawn) is ~2–3 units from the goal, inside the 3.4 goal radius.
+- **Fix (WS-FIX4, 2026-12-07):** oracle strengthened, not weakened — `res.pass` now requires an observed fall (`res.fell`); no observed fall → `res.untested=true` + `untestedReason`, `pass:false`. `forceFall` was rewritten: (1) walk onto the checkpoint's own platform before trying directions (for goal checkpoints, the platform edge point farthest from the goal that stays outside the goal radius); (2) monitored return walks — a fall during a return walk IS an observed fall (`dir='return-walk'`), a heart spent without a fall is a hit, restored, and never satisfies the pass, and a return walk that would complete the level is skipped so all four directions get tried; (3) falls are judged against the ENTRY spawn, not the live spawn; (4) the `fellCount` detector captures the pre-frame spawn and accepts a fall at it, and the direction loop re-checks fellCount/hearts after the loop. `runDeaths` now reports `fallsTotal` / `fallsProven` / `fallsUntested`.
+- **Verification evidence:** deaths-only run on the fixed tip (log `/tmp/fix4-deaths4.log`, ~30 s): **deaths PASS — respawn proven at 40/40 checkpoint falls** (`fallsProven: 40 / 40`, `fallsUntested: 0`); all 40 falls have `fell:true` with a real observed fall, and the 8 previously-false cases were proven by cardinal direction or by monitored positioning/return-walk falls, all transparently labeled in the evidence. The full-suite campaign run regenerates `tests/evidence/proof-campaign.json` from the fixed tip (WS-FIX4 final validation).
+- **Status:** RESOLVED — WS-FIX4 2026-12-07 (oracle weakness only; no game-code change, no game defect).

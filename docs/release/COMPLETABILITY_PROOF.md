@@ -3,6 +3,151 @@
 **Repo:** Pavithran-R-A/penguin-peaks · **Branch:** `ws-proof` · **Base commit:** `98ddc0e`
 (mission branch `release/penguin-peaks-commercial-v1`; regression suite 17/17 green at base,
 re-run 2026-12-04, log `tests/logs/run-all-2026-12-04T16-15-54-617Z.log`.)
+
+> **UPDATE — Full 24-level campaign proof (WS-PROVER, 2026-12-07).**
+> The sections below (§1–§4) document the **old 3-world** System 1 /
+> System 2 proof (2026-12-04) and are kept as history. The **current**
+> proof is the **full 24-level campaign** in this section and in
+> `docs/release/PROVER_REPORT.md` (the authoritative layer-status
+> report). Prover base `88c57a3` (mission branch
+> `release/penguin-peaks-commercial-v1`, 24 levels / 207 fish, suite
+> 98/98 green, release gate PASS). Prover:
+> `tests/proof-campaign.cjs`, evidence
+> `tests/evidence/proof-campaign.json`, driver
+> `tests/proof-driver.cjs`. Method: Node `vm` harness, real inline
+> game JS, seeded RNG, fixed 60 Hz steps, genuine keyboard events
+> only. No teleporting, no injected fish, no `winGame()` calls, no
+> heart edits in the campaign runs.
+
+## Full-campaign proof — 24 levels, 3 seeds (WS-PROVER, 2026-12-07)
+
+Played as ONE adventure-mode game (`startGame()`, chaining via the
+game's own `completeLevel()`), 3 seeds (12345 / 7 / 999), legs reused
+from the per-world provers. Hearts persist across all 24 levels
+(3 total, no restore on completion).
+
+| Run | Seeds | Result | Fish | Hearts (end) |
+|---|---|---|---|---|
+| Completionist (all fish, incl. all secrets) | 12345 / 7 / 999 | **WON 3/3** | 207/207 each | 2 / 2 / 2 |
+| Mandatory (fishRequired only) | 12345 / 7 / 999 | **WON 3/3** | 183/183, 183/183, 182/182 | 2 / 2 / 2 |
+
+Mandatory expected totals are `fishRequired` summed (180) **plus route
+secrets** (secret fish on a platform the main route must cross, collected
+incidentally): W5-L2 fish 6 (all seeds); W5-L3 fish 7 (all seeds) and
+fish 8 (seeds 12345/7 only — for seed 999 the hut secret is a proper
+detour and is skipped). See `computeSkipSets` in
+`tests/proof-campaign.cjs`.
+
+### Per-level results (completionist, seed 12345)
+
+`time` is the save record's `bestTime`; `measured` is `G.time` across
+the level's legs. They differ in adventure mode because the PP-97
+position-follow resets the medal timer when the penguin crosses into
+the next level's band near the goal (e.g. W1-L2 record 2.38 s vs
+measured 18.93 s); the medal is the game's own award on its own timer
+and is reported as-is.
+
+**WS-FIX4 (2026-12-07, F-01):** this table is regenerated from the
+fixed tip (full suite, log
+`tests/logs/run-all-2026-12-07T11-01-40-844Z.log`). The WS-PROD PP-97
+follow-up had broken the adventure-mode timer (W1-L1 recorded 1.55 s
+gold for a 30.33 s level; W2-L2 4.7 s gold, was bronze); the fix
+snapshots the completing level's start time before the checkpoint
+advance, so the recorded times now reproduce the pre-PROD table
+(W1-L1 30.42 s gold, W2-L2 21.22 s bronze — exact). The one medal
+change vs the pre-PROD table is W8-L3 (bronze → silver): its time
+(30.95 s) crossed the 31 s silver par, 0.12 s faster than the
+pre-PROD run (31.07 s) — ordinary run-to-run variation, not the fix
+(W8-L3 is the last level; the checkpoint-advance reset never fires
+for it). W1-L2's 2.38 s record is the unchanged band-adoption
+artifact (see above), not the F-01 bug.
+
+| Level | Fish | Record / measured (s) | Medal | Hearts |
+|---|---|---|---|---|
+| W1-L1 | 8/8 | 30.42 / 30.33 | gold | 3→3 |
+| W1-L2 | 9/9 | 2.38 / 18.93 | gold | 3→3 |
+| W1-L3 | 9/9 | 18.67 / 18.67 | silver | 3→3 |
+| W2-L1 | 8/8 | 46.58 / 46.58 | gold | 3→3 |
+| W2-L2 | 9/9 | 21.22 / 21.22 | bronze | 3→3 |
+| W2-L3 | 9/9 | 19.92 / 19.92 | silver | 3→2 |
+| W3-L1 | 8/8 | 15.27 / 14.95 | gold | 2→2 |
+| W3-L2 | 9/9 | 16.00 / 16.02 | bronze | 2→2 |
+| W3-L3 | 9/9 | 17.42 / 17.72 | bronze | 2→2 |
+| W4-L1 | 8/8 | 19.77 / 19.78 | gold | 2→2 |
+| W4-L2 | 8/8 | 19.50 / 19.52 | silver | 2→2 |
+| W4-L3 | 9/9 | 29.48 / 29.48 | silver | 2→2 |
+| W5-L1 | 8/8 | 19.97 / 19.97 | silver | 2→2 |
+| W5-L2 | 9/9 | 18.02 / 17.98 | silver | 2→2 |
+| W5-L3 | 9/9 | 14.70 / 16.30 | silver | 2→2 |
+| W6-L1 | 7/7 | 26.88 / 25.32 | bronze | 2→2 |
+| W6-L2 | 8/8 | 29.22 / 29.22 | silver | 2→2 |
+| W6-L3 | 9/9 | 36.72 / 36.72 | silver | 2→2 |
+| W7-L1 | 8/8 | 26.60 / 26.60 | silver | 2→2 |
+| W7-L2 | 9/9 | 31.73 / 31.72 | silver | 2→2 |
+| W7-L3 | 10/10 | 40.57 / 40.55 | silver | 2→2 |
+| W8-L1 | 8/8 | 20.48 / 20.52 | gold | 2→2 |
+| W8-L2 | 9/9 | 26.77 / 26.75 | gold | 2→2 |
+| W8-L3 | 10/10 | 30.95 / 30.52 | silver | 2→2 |
+
+Campaign ends at the win screen (`state:'won'`, `wins: 1`,
+`lifetimeFish: 207`, `unlockedWorld: 8`, 17–18 achievements incl.
+`ACH_FIRST_WIN`, `ACH_COMPLETIONIST`).
+
+### Deaths, checkpoints, retries (seed 12345)
+
+One fresh game per target level, chained from the world's L1 in world
+mode; after each leg the hook force-falls at each newly-active
+checkpoint (respawn point = the checkpoint's `pos`, the platform
+centre), verifies exactly −1 heart, fish kept, respawn at the
+checkpoint, then continues the level. **24/24 levels PASS**
+(WS-FIX3 re-run 2026-12-07, seed 12345; re-proven by WS-FIX4 on the
+fixed tip, full suite 2026-12-07). The respawn mechanic is proven at
+every checkpoint of all 24 levels — **40/40 checkpoint falls with a
+real observed fall** (`fallsProven: 40 / 40`, `fallsUntested: 0`) — and
+every level completes with at least `fishRequired` after the falls.
+**Caveat (WS-FIX4, PP-124):** at base, 8 of the 40 falls passed with
+`fell: false` on a heart spent elsewhere; the oracle was strengthened
+so a fall counts only when actually observed, and all 40 were
+re-proven (see `DEFECT_REGISTER.md` PP-124 and `PROVER_REPORT.md`).
+The 4 levels that failed on post-fall continuation in the first run
+are fixed: W6-L2/L3 were a genuine game defect (PP-121 — respawn
+rune reset + order gate soft-locked the level after a CP1 fall;
+fixed in the game with `litOnce` order progress, plus a re-light
+detour in the W6-L3 shared legs); W7-L3 was a late hook firing (the
+CP1 fall was tested only after the first suffix leg — fixed by
+threading `onLegEnd` through the prefix); W8-L2 was `forceFall`
+mistaking a crab hit for a fall (fixed: a direction counts only when
+the penguin ends up at the respawn point); goal-checkpoint falls are
+now judged against the live spawn (the level can complete mid-test,
+moving the spawn to the next level). See `PROVER_REPORT.md` for the
+corrected root causes — the "harness gap" / "crab-phase" /
+"chain-timing" labels in the earlier version were wrong in part.
+
+### Interruptions (seed 12345)
+
+| Check | Result |
+|---|---|
+| Pause/resume mid-level (W4-L1, `KeyP`) | **PASS** — `G.time` frozen while paused, advances after resume |
+| Save + reload mid-campaign (after W4-L3) | **PASS** — 12 levels recorded, 103 fish, `unlockedWorld: 5`; reload returns to title, then W5-L1 continues (8/8) |
+| Replay of a completed level (W1-L1) | **PASS** — replay 8/8 gold, record kept; `lifetimeFish` 207 → 215 (cumulative, not a fixed total), `wins: 1` kept |
+| Save persistence after win | **PASS** — `lifetimeFish: 207`, `wins: 1`, `unlockedWorld: 8`, 18 achievements, all 24 records correct (`all24Records: true`). W5-L3 records `bestFish: 9` (PP-120 RESOLVED by WS-FIX3 2026-12-07). |
+
+### What is proven vs blocked
+
+- **Proven (deterministic, category (a)):** the full 24-level
+  campaign is completable end-to-end (completionist + mandatory, 3
+  seeds, 207/207 and 183/182 fish); deaths/respawn at every
+  checkpoint (24/24 full continuation, respawn proven at all 24);
+  pause/resume, save+reload, replay, save persistence after win
+  (`all24Records` true).
+- **Blocked / open:** Layer 3 live W1-L1 completion (driver READY,
+  0.4–2 FPS on this VM); Layers 4–5 (packaged Windows, human
+  acceptance) owner-gated. PP-120 and the deaths continuation gaps
+  are RESOLVED (WS-FIX3 2026-12-07). See `PROVER_REPORT.md` for the
+  layer table and owners.
+
+---
+
 **Proven:** 2026-12-04 — System 1 COMPLETE and all green (see §1). System 2
 real-application runs (category (c)) PARTIAL (see §3): the real-app
 driver demonstrates the individual mechanics (walks, fish pickups, the
@@ -371,7 +516,7 @@ changed. Base `902e851` (mission branch
 | W2-L2 | +592 | −218 | [−222.5, −165.5] |
 | W2-L3 | +592 | −272 | [−276.5, −213.5] |
 | W3-L1 | −197 | −314 | [−319.5, −267.5] |
-| W3-L2 | +550 | −364 | [−370, −309.5] |
+| W3-L2 | +550 | −364 | [−370, −308.5] |
 | W3-L3 | +550 | −424 | [−428.5, −359.5] |
 | W4-L1 | −307 | −470 | [−472.5, −425.5] |
 | W4-L2 | −307 | −520 | [−522.5, −463.5] |
@@ -596,9 +741,11 @@ seeds 7/42/2026 in the same par run, so the par is attainable).
   reachable with 0 fish. W8 L3 fishRequired = 8 non-secret fish.
 - W8 L3 camera pan from the photo spot: not implemented (no new code);
   the platform + flag + win-screen Collection summary carry the moment.
-- `pillar` decor is documented and schema-valid but unbuildable —
+- `pillar` decor was documented and schema-valid but unbuildable —
   filed as **PP-106**; the 12 pillar decors in W7/W8 were replaced
-  with `crystal`. No game-code change was made.
+  with `crystal`. RESOLVED by WS-PROD 2026-12-07: `pillar` removed
+  from the schema (`DECOR_TYPES`, validator, architecture doc) so the
+  schema equals the builder set; no shipped level used it.
 - W8 L2 CP1 sits on #6, not on seg-b (respawn/`resetRunes`
   invariant — see §8b death).
 - W8 L1 wind is gust-tolerant, not lull-only (see §8b wind).

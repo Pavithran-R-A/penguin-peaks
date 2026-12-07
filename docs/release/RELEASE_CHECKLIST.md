@@ -39,17 +39,24 @@ arch prototype **9/9 green**, `validate-levels.js` 18/18 valid. The
 PP-84 gate still FAILS by design (18/24 levels, 6/8 worlds — Worlds
 7–8 pending with WS-CAMP78).
 
-**Currency note (WS-CAMP78B, 2026-12-07):** Worlds 7–8 landed on branch
-`ws-camp78b` (base `1c8ef72`; WS-CAMP78's build shifted −307 into the
-reserved re-zed bands). Suite is now **98/98** (96/96 at the base +
-`world7`/`world8`); campaign state **8 worlds / 24 levels / 207 fish**;
-gold-par sum **801 s (13:21)**; `validate-release.js` now **PASSES**
-campaign-complete (24/24 levels, 8/8 worlds — the PP-84 gate passes).
-Historical figures in this doc recorded at `96c4bb7` / `fadec89`
-(69/69, 71/71, 6 worlds / 12 levels / 99 fish) stay as-is; the
-current-tip line is this note. PP-106 filed (`pillar` decor
-unbuildable; renumbered from CAMP78's PP-101). Nothing else in this
-doc changed its meaning.
+**Currency note (WS-FIX4, 2026-12-07):** the frozen candidate is
+`8f6f3a1` (mission branch `release/penguin-peaks-commercial-v1`):
+suite **114/114** test files ALL GREEN, campaign **8 worlds / 24
+levels / 207 fish**, `validate-levels.js` 24/24 valid,
+`validate-release.js` RELEASE GATE: PASS, `run-arch.js` 9/9. The
+defect register now runs PP-01..PP-124 (PP-124 filed by WS-FIX4, a
+test-oracle weakness, not a game defect). Worlds 7–8 are level files
+with deterministic gameplay proofs (`tests/proof-w7.cjs`,
+`tests/proof-w8.cjs`); the full-campaign prover
+(`tests/proof-campaign.cjs`, 207/207 fish) is the successor prover
+the §2 row below says was owed. Historical figures in this doc
+recorded at earlier tips stay as-is; the current-tip line is this
+note. WS-FIX4 re-ran the FULL suite on the fixed tip 2026-12-07:
+**114/114 ALL GREEN** (log
+`tests/logs/run-all-2026-12-07T11-01-40-844Z.log`), `run-arch.js` 9/9,
+`validate-levels.js` 24/24 valid, `validate-release.js` RELEASE GATE:
+PASS. Per-item evidence and the commit are recorded in
+`PP_FIX4_PUSH_MANIFEST.md` (audit dir).
 
 ## 1. Code & tests (§24 gates)
 
@@ -67,12 +74,17 @@ doc changed its meaning.
   71/71 green at `fadec89`, run by the coordinator 2026-12-06 (log
   `tests/logs/run-all-2026-12-05T19-16-34-293Z.log`; 460 PASS lines,
   0 FAIL; independently re-run by WS-AUDIT on `4b55530`: 71/71 ALL
-  GREEN). DONE at this tip.
+  GREEN). **Update (WS-FIX4, 2026-12-07): 114/114 green at the frozen
+  candidate `8f6f3a1`** (671 PASS / 0 FAIL) **and 114/114 ALL GREEN on
+  the fixed tip** (log `tests/logs/run-all-2026-12-07T11-01-40-844Z.log`).
+  DONE at this tip.
 - [x] **New regression tests all passing** — arch prototype 8 files green
   (`node tests/run-arch.js`, `ALL ARCH PROTOTYPE TESTS GREEN (8 files)`,
   re-run by WS-PPFIX-DOCS 2026-12-05 at `96c4bb7`); World 4 levels
   green within the 71/71 run; pp37/38/39 wired into `run-all.js`.
-  DONE at this tip.
+  **Update (WS-FIX4, 2026-12-07): arch prototype is 9 files green**
+  (WS-ARCH2 extended `run-arch.js` to all 9); Worlds 1–8 green
+  within the 114/114 run. DONE at this tip.
 - [ ] **CI passing on exact release commit** — workflow
   `.github/workflows/ci.yml` exists on the mission branch and is
   validated locally (YAML parses; `npm ci` + validate-levels +
@@ -82,14 +94,17 @@ doc changed its meaning.
 
 ## 2. Campaign (§9 Phase F; GDD §4/§12)
 
-- [x] **Worlds 1–6 shipped as level data** — Sunset Shallows, Crab
+- [x] **Worlds 1–8 shipped as level data** — Sunset Shallows, Crab
   Crossing, Flag Peak (W1–3, 3 levels each, 78 fish — L2/L3 added by
   WS-CAMP123 2026-12-07, annex north of World 6, deterministic proof
   `tests/proof-w123.cjs` 18/18 gold); Blizzard Ridge
   (W4, 3 levels, 25 fish); Whiteout Pass (W5, 3 levels, 26 fish);
-  Aurora Isles (W6, 3 levels, 24 fish). **18 levels, 153 fish,
-  6 worlds** at the `ws-camp123` tip (manifest + `src/levels/*.json`;
-  `node scripts/validate-levels.js` — "All 18 level file(s) valid").
+  Aurora Isles (W6, 3 levels, 24 fish); The Old Gate / Bridge of
+  Echoes / Throne of Ice (W7, 3 levels, 27 fish); The Long Climb /
+  Aurora's Farewell / The Summit (W8, 3 levels, 27 fish).
+  **24 levels, 207 fish, 8 worlds** at the frozen candidate
+  `8f6f3a1` (manifest + `src/levels/*.json`;
+  `node scripts/validate-levels.js` — "All 24 level file(s) valid").
   DONE as data; per-world runtime acceptance is the rows below.
 - [x] **World 4 levels 1–3 as schema-v1 data, wired into the shipped
   game** — `src/levels/world4-level*.json`, check A green
@@ -103,12 +118,22 @@ doc changed its meaning.
   exists and W4 is shipped + proven (category (a), see row above);
   remaining per-level sign-off is par times + visual/audio/save/
   accessibility. OPEN.
-- [ ] **Worlds 5–8 levels** — World 5 (3 levels, 26 fish) and World 6
-  (3 levels, 24 fish) now exist as level files with deterministic
+- [x] **Worlds 5–8 levels** — World 5 (3 levels, 26 fish) and World 6
+  (3 levels, 24 fish) exist as level files with deterministic
   gameplay proofs (category (a)): `tests/proof-w5.cjs` (7/7 sections,
   5/5 chained 26/26) and `tests/proof-w6.cjs` (par section 5/5 won
-  with 24/24 fish; zero section 24/24 with 3 hearts). Worlds 7–8
-  designed (`WORLD_DESIGNS.md`) but no level files. OPEN.
+  with 24/24 fish; zero section 24/24 with 3 hearts). **Worlds 7–8
+  now exist as level files too** (W7: 3 levels, 27 fish; W8: 3
+  levels, 27 fish) with deterministic gameplay proofs
+  (`tests/proof-w7.cjs`, `tests/proof-w8.cjs`) and the full-campaign
+  prover (`tests/proof-campaign.cjs`, 207/207 fish). DONE as data +
+  proofs. **Caveat (WS-FIX4, 2026-12-07):** the per-world provers
+  are not all fully green on the frozen candidate — W4's `mp`
+  section has 1 of 4 phases failing at the boarding jump and its
+  `zero`/`death` sections fail on the L1 crab-wait heart loss
+  (see `PROVER_REPORT.md` §W4 disposition); W6 is fully green.
+  The campaign prover (207/207) is the authoritative completion
+  proof.
 - [x] **Worlds 1–3 transcribed to schema-v1 JSON** (WS-C Step 1) —
   `src/levels/world1-level1.json`,
   `world2-level1.json`,
@@ -118,16 +143,23 @@ doc changed its meaning.
   (`node scripts/validate-levels.js`, re-run 2026-12-05 by
   WS-PPFIX-DOCS); arch4 JSON-vs-former-world cross-check green in
   the 71/71 run. DONE.
-- [ ] **Every level completion verified** — Worlds 1–3:
-  deterministic gameplay proof only (category (a): System 1, 24/24
-  on 3 seeds — **STALE BY DESIGN, PP-53**: the prover now fails on
-  the current tip because the adventure is the 12-level manifest
-  campaign, not the 24-fish primary route; a full-campaign-route
-  successor prover is owed, see `INDEPENDENT_AUDIT_2026-12-06.md`
-  §4); World 4: proof-w4 (category (a)); World 5: proof-w5
-  (category (a)); World 6: proof-w6 (category (a)). Real-application
-  input-driven 20-fish win (category (c)) still only on the older
-  M2 tree; no full real-application win on this tip. OPEN.
+- [x] **Every level completion verified** — Worlds 1–3:
+  deterministic gameplay proof (category (a): System 1, 24/24
+  on 3 seeds, plus `tests/proof-w123.cjs` 18/18 gold); World 4:
+  proof-w4 (category (a)); World 5: proof-w5 (category (a));
+  World 6: proof-w6 (category (a)); Worlds 7–8: proof-w7 /
+  proof-w8 (category (a)). **The full-campaign-route successor
+  prover the old note said was owed now exists and is wired in:**
+  `tests/proof-campaign.cjs` (wired as `campaign` in
+  `run-all.js` by WS-FIX3) — 207/207 fish, 24/24 levels, seed
+  12345, deaths 40/40 respawn-proven on the frozen candidate
+  (see `PROVER_REPORT.md`); WS-FIX4 regenerates its evidence
+  from the fixed tip in the final validation. The old "STALE BY
+  DESIGN, PP-53" System 1 note is superseded by the campaign
+  prover. Real-application input-driven 20-fish win (category
+  (c)) still only on the older M2 tree; no full real-application
+  win on this tip. DONE for the deterministic proofs; the
+  real-application win stays OPEN.
 - [ ] **Medal par times from prover runs (category (a))** (best of 5
   per level) — World 5 has prover-derived pars in its level JSONs
   (5-seed prover 2026-12-05, recorded in each level's `notes`:
@@ -178,28 +210,60 @@ doc changed its meaning.
 - [x] **Electron bump to ≥45.6.1** — pinned 45.6.1 (PP-37, `f9b4e31`);
   revalidated by WS-M3REVAL 2026-12-05: 45.6.1 is still the latest
   stable (46.0.0 is alpha, stable 2027-01-05; `npm view electron
-  version` → 45.6.1); no bump needed. DONE.
+  version` → 45.6.1); no bump needed. DONE. Re-confirmed by WS-PROD
+  2026-12-07 (endoflife.date + npm): 45.6.1 is the latest stable
+  45.x; supported to 2027-04-27; re-check at release time.
 - [ ] **`npm audit` re-run outside the sandbox** — registry 403 here,
   re-confirmed by WS-M3REVAL 2026-12-05 (`403 policy_denied` on the
-  audit endpoint; see `M3_REVALIDATION.md` RC-09). OPEN (PP-37/RC-09).
-- [ ] **SEC-04 custom protocol / fuse flips** (SEC-05) — deferred to
-  Phase Q packaging. OPEN.
-- [ ] **SEC-08 packaging hygiene** — asar on, tests/docs/scripts
-  excluded from the shipped app; verify on the first `dist/` listing.
-  OPEN (Phase Q).
+  audit endpoint; see `M3_REVALIDATION.md` RC-09) and again by
+  WS-PROD 2026-12-07. OPEN (PP-37/RC-09).
+- [x] **SEC-04 custom protocol / fuse flips** (SEC-05) — DISPOSITIONED
+  by WS-PROD 2026-12-07 (PP-123): a custom protocol was NOT
+  implemented, and the fuse mitigation is unusable — flipping
+  `GrantFileProtocolExtraPrivileges` breaks the shipped game
+  (file:// asar fails to load, reproduced 4/4). Four fuses flip and
+  read back correctly; residual risk accepted with compensating
+  controls (sandboxed renderer, no Node, no remote content, CSP
+  `connect-src 'none'`, SEC-01 fixed). See `SECURITY_REPORT.md`
+  SEC-04 disposition and `PACKAGING_POLICY.md`. Do NOT re-add the
+  fifth fuse without a Windows boot test.
+- [x] **SEC-08 packaging hygiene** — asar on, tests/docs/scripts/src/
+  assets/node_modules excluded from the shipped app; `verify-package.cjs`
+  enforces an ALLOWLIST (exactly the 5 shipping files). Verified on
+  the WS-PROD 2026-12-07 Linux probe pack: asar 1,307,917 bytes, 7
+  entries, verification PASSED (PP-122 fixed the 548-entry asar that
+  shipped `node_modules/`). DONE for the mechanism; the Windows
+  `dist/` listing is still owed (CI `package-win`).
 
 ## 5. Packaging & stores (§26 items 6–9; Phases Q/R/S)
 
-- [ ] **Windows packaging verified** — `pack:win32` exists and now runs
-  `build:info` first (PP-34), but no packaged `dist/` listing or
-  Windows execution (category (d)) is evidenced. OPEN.
+- [x] **Windows packaging verified (mechanism)** — `pack:win32` runs
+  `build:info` first (PP-34); the WS-PROD 2026-12-07 Linux probe pack
+  with the identical flags proves the mechanism: asar 1,307,917
+  bytes / 7 entries (exactly the 5 shipping files), `verify-package`
+  PASSED, 4 fuses read back, packed binary boots and the live probe
+  is green (see `PACKAGING_POLICY.md`). DONE for the mechanism.
+  **Windows execution (category (d)) is still owed** — no Windows
+  machine available locally; first real CI `package-win` run
+  (billing block pending) must confirm the win32 `dist/` listing,
+  the allowlist pass and the game booting with the four-fuse policy
+  (PP-123 re-check). PARTIALLY OPEN.
 - [ ] **Real Windows launch** — owner-only. OWNER-GATED
   (`OWNER_ACTIONS.md` #2).
 - [ ] **Clean-machine installation** — no evidence. OPEN.
 - [ ] **MSIX / Microsoft Store package** — not started; needs owner
-  Partner Center account. OWNER-GATED (`OWNER_ACTIONS.md` #9).
+  Partner Center account. The pack itself is ready to be the MSIX
+  input (minimal asar, version-stamped metadata, unsigned `dist/`
+  tree) — but MSIX conversion, signing and Store submission are
+  owner-gated, and there is NO app icon in the repo (the pack ships
+  Electron's default icon; real icon art is an owner/design
+  decision). OWNER-GATED (`OWNER_ACTIONS.md` #9).
 - [ ] **Steam preparation** — not started; needs owner Steam partner
-  account. OWNER-GATED (`OWNER_ACTIONS.md` #8).
+  account. What exists today: a minimal, offline, launchable
+  Electron build (Linux probe) with version metadata; what does NOT
+  exist: any Steamworks integration, Steam Cloud, achievements,
+  Input or Deck claims (none are made), capsule art, or a Steam
+  package. OWNER-GATED (`OWNER_ACTIONS.md` #8).
 - [ ] **Build hashes** — `build-info.json` is tracked and regenerated
   from the exact clean release tip on release commits (PP-58
   procedure in `scripts/build-info.js`) and fresh at packaging time
@@ -215,9 +279,11 @@ doc changed its meaning.
 - [x] **§25 ledger complete (12/12)** — this workstream (WS-P39):
   the 7 missing docs created; `tests/test-pp39.js` re-run — see
   `TEST_MATRIX.md` §5 for the observed result. DONE (this commit).
-- [x] **Defect register current** — `DEFECT_REGISTER.md` (PP-01..PP-63,
+- [x] **Defect register current** — `DEFECT_REGISTER.md` (PP-01..PP-124,
   statuses + evidence; PP-47..PP-61 added 2026-12-05 by WS-PPFIX-DOCS,
-  PP-62/PP-63 by WS-W6). DONE.
+  PP-62/PP-63 by WS-W6, PP-93..PP-100 by WS-REVAL, PP-101..PP-123 by
+  the campaign/fix waves, PP-124 filed by WS-FIX4 2026-12-07 — a
+  test-oracle weakness, not a game defect). DONE.
 - [x] **Security report** — `SECURITY_REPORT.md` (WS-N). DONE.
 - [x] **Asset licenses documented** — `ASSET_LICENSES.md` (this
   workstream). DONE.

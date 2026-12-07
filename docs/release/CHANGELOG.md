@@ -19,6 +19,103 @@ separate versioning scheme beyond `package.json` + `build-info.json`.
 
 ## Unreleased (M4 — in progress, base `07b7662`, merged tip `24dd07a`)
 
+- **Frozen candidate `8f6f3a1` (coordinator, 2026-12-07):** "Coordinator:
+  regenerate build provenance snapshot from clean tip b2cb46d
+  (PP-58)". Mission branch `release/penguin-peaks-commercial-v1`,
+  24 levels / 207 fish, suite **114/114 green**, release gate PASS.
+  This is the frozen candidate for both independent final passes
+  (WS-FINAL1 + WS-FINAL2, verdicts: ENGINEERING QUALIFIED — OWNER
+  ACTIONS REMAIN) and the base for WS-FIX4.
+- **WS-FIX4 (2026-12-07):** final-pass findings fixes on the frozen
+  candidate — F-01 (adventure-mode medal timer regression, WS-PROD
+  PP-97 follow-up; W1-L1 records 30.42 s gold again, W2-L2 21.22 s
+  bronze), PP-124 (deaths-oracle weakness, filed by this workstream;
+  respawn now proven at 40/40 checkpoint falls), F-03 (prover base
+  hardcoding), F-04 (`lightRune()` guard pinning), F-05 (title card
+  overflow at 640×400, Start reachable at 640×400), docs re-base,
+  W4/W6 seed-2026 prover legs (both par 5/5 now PASS; W6 prover fully
+  green; W4 `mp` 1 phase + `zero`/`death` dispositioned, see
+  `PROVER_REPORT.md`), fresh Linux probe pack (asar 1,315,711 bytes,
+  live probe green). Full suite **114/114 ALL GREEN** on the fixed
+  tip (log `tests/logs/run-all-2026-12-07T11-01-40-844Z.log`),
+  `run-arch.js` 9/9, `validate-release.js` RELEASE GATE: PASS. One
+  commit on branch `ws-fix4`; see `PP_FIX4_PUSH_MANIFEST.md` (audit
+  dir) for the commit SHA, full validation results and per-item
+  evidence.
+- **WS-FIX3 (2026-12-07, commit `7b69fbe85bdaa989f59a4edc27ee53d221a8370f`,
+  base `2ceb688`):** PP-120 (W5-L3 save under-reports bestFish, 8
+  instead of 9) + PP-121 (W6-L2/L3 CP1-fall soft-lock) fixed; the
+  full-campaign prover wired as `campaign` in `run-all.js` once
+  PP-120 was fixed and the deaths sections passed. Suite **110/110**.
+- **WS-PROVER (2026-12-07, commit
+  `41d41c6d3a0bbb6d611dd68c76aac429a202341d`, base `88c57a3`):**
+  full-campaign prover (`tests/proof-campaign.cjs`, brief §9 layers
+  1–3) — 207/207 fish, 24/24 levels, seed 12345, 595.83 s; deaths
+  40/40 checkpoint falls (see the PP-124 caveat in WS-FIX4: 8 of
+  those falls had `fell: false` at base). Evidence
+  `tests/evidence/proof-campaign.json` + `COMPLETABILITY_PROOF.md`.
+- **WS-PROD (2026-12-07, base `4ea3f36`):** production engineering —
+  PP-97 follow-ups (level-start timer reset on end-checkpoint
+  advance; world-mode checkpoint unlock removed), PP-106 (`pillar`
+  decor removed), PP-122 (pack ships no `node_modules` subtree in
+  app.asar; allowlist verifier), PP-123 (four-fuse policy — the
+  fifth fuse breaks the file:// asar load). Suite **113/113**;
+  `run-arch.js` 9/9; `validate-release.js` RELEASE GATE: PASS.
+  Linux probe pack with the identical `pack:win32` flags: asar
+  1,307,917 bytes / 7 entries, `verify-package.cjs` PASSED,
+  `flip-fuses.mjs --check` PASSED (4 fuses), packed binary boots,
+  live probe green; artifact tarball + SHA-256 under
+  `~/workspace/penguin-peaks-audit/pp-pack-probe/ws-prod/`.
+- **WS-PERF (2026-12-07, commit
+  `d2cd70d038bb34f8e19ea73bbcb771d0ba787c39`, base `40c8b05`):**
+  performance re-measurement at full 24-level scale — PP-56
+  RESOLVED: `loadGame()` pooled median **309 ms** (p95 1215 ms),
+  24 levels / 234 platforms / 207 fish / 46 enemies / 40
+  checkpoints, heap 13.8 MB forced-gc — far below the §1e budgets
+  (2,000 ms median, 100 MB heap). Streaming is NOT justified at
+  this scale and is NOT implemented.
+- **WS-CX (2026-12-07, commit
+  `11382d464717c735c2c79adf8484f167af2ce1e3`, base `40c8b05`):**
+  customer-experience fixes PP-117..PP-119 (see
+  `DEFECT_REGISTER.md`).
+- **WS-FIX2 (2026-12-07, commit
+  `9428f0b579aeb3dd61625d811f49fc29511dfa68`, base `1df0f98`):**
+  PP-108..PP-115 fixed (bindings, save plausibility, read errors,
+  rune isolation, controller interruption, audio lifecycle,
+  collection persistence, validator robustness).
+- **WS-AUDIT2 (2026-12-07, commit `c980f38`, base `299de26`):**
+  PP-108..PP-115 reproduction pass — all CONFIRMED (PP-113/PP-114
+  narrowed, severities re-assessed).
+- **WS-CAMP78B (2026-12-07, commit
+  `d4d23871b793dc62181451e48f9025a0f65f0330`):** Worlds 7–8 landed —
+  6 levels, 54 fish (W7: The Old Gate / Bridge of Echoes / Throne
+  of Ice; W8: The Long Climb / Aurora's Farewell / The Summit),
+  built shifted uniformly −307 into the reserved re-zed bands.
+  Campaign now **8 worlds / 24 levels / 207 fish**; suite **98/98**;
+  gold-par sum 801 s (13:21); `validate-release.js` now PASSES
+  campaign-complete (24/24 levels, 8/8 worlds — the PP-84 gate
+  passes).
+- **WS-REZ (2026-12-07, commit
+  `9b46e1f6a91f9ef1542bcbd905335e01469d86df`, base `902e851`):**
+  re-z — the campaign strip re-laid in manifest order (59 files);
+  suite 94/94 green at base.
+
+- **WS-CAMP123 (2026-12-07):** Worlds 1–3 expansion — 6 new levels
+  (W1-L2 "Sunset Stroll", W1-L3 "Shallows Crossing", W2-L2 "Moving
+  Tides", W2-L3 "Crab Gauntlet", W3-L2 "Dash Ridge", W3-L3 "Summit
+  Ascent"), 9 fish each, 54 fish total; campaign now 18 levels /
+  153 fish. Annex placement north of World 6 (z -662..-979); world
+  mode plays them fully, adventure mode cannot walk to them yet
+  (PP-102). Deterministic proof `tests/proof-w123.cjs` 18/18 runs
+  gold; measured pars in the level files. Shared-mechanic fixes the
+  expansion required: bestZone cap follows the world's fish total
+  (PP-104); dash is granted at start only for worlds past the
+  onboarding arc (PP-71). New defects filed: PP-101 (W2/W3
+  world-mode spawn fall, pre-existing), PP-102 (adventure skips the
+  annex), PP-103 (gold-route goal-radius auto-complete, fixed),
+  PP-104 (bestZone clamp, fixed). Test updates across the suite for
+  the 3-level W1–3 shape (world wins, adventure chain, totals).
+
 - **WS-W4 + WS-W4FIX (2026-12-05):** World 4 (Crystal Caverns) wired
   into the shipped game — slippery friction + collapsing-ice state
   machine, 3 levels with goal chaining, per-level evidence
