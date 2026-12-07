@@ -26,7 +26,7 @@ check('worked example level parses and validates', () => {
   assert.strictEqual(r.level.platforms.length, 8);
   assert.strictEqual(r.level.fish.length, 8);
   assert.strictEqual(r.level.fishRequired, 7);
-  assert.strictEqual(r.level.goal.z, -163);
+  assert.strictEqual(r.level.goal.z, -470); /* WS-REZ: W4-L1 re-zed −307 (was −163) */
   assert.strictEqual(r.level.theme.music, 'crystal-caverns');
   assert.deepStrictEqual(r.level.mechanics.slice(0, 2), ['walk', 'jump']);
   assert.strictEqual(r.warnings.length, 0, 'example must be warning-free: ' + r.warnings.join('; '));
@@ -108,7 +108,7 @@ check('rejects non-object input without throwing', () => {
 
 check('warns (does not fail) on a fish far above any platform', () => {
   const data = JSON.parse(exampleText);
-  data.fish.push({ x: 0, y: 30, z: -130 });
+  data.fish.push({ x: 0, y: 30, z: -437 }); // above W4-L1 platform #1 (0,−437) — WS-REZ: was −130
   const r = validateLevel(data);
   assert.strictEqual(r.ok, true, JSON.stringify(r.errors));
   assert.ok(r.warnings.some((w) => /above the nearest platform/.test(w)), r.warnings.join('; '));

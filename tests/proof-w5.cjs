@@ -26,8 +26,10 @@
  * 4 = L2 U1 updraft (-5,-371, 34), 5..11 = L3 Z1..Z7 (all 28).
  * Enemy indices: 0-3 Worlds 1-3, 4-8 World 4, 9-14 World 5
  * (9 = L1 crab, 10/11 = L2, 12/13/14 = L3).
- * Platform indices: W1-3 = 0-17, W4 = 18-46, W5 L1 = 47-55,
- * L2 = 56-65, L3 = 66-77. Checkpoints: W5 L1 CP1 = 8, CP2 = 9;
+ * Platform/checkpoint/enemy lookups are by (levelId, local index) —
+ * see platById/cpById/enemyById (WS-REZ). (The old global indices were
+ * W1-3 = 0-17, W4 = 18-46, W5 L1 = 47-55, L2 = 56-65, L3 = 66-77;
+ * W5 L1 CP1 was 8, CP2 was 9.)
  * L2 CP1 = 10, CP2 = 11; L3 CP1 = 12, CP2 = 13.
  *
  * Coverage:
@@ -51,6 +53,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadGame } = require('./harness');
+const { runLegs } = require('./proof-driver.cjs');
 
 const EVIDENCE = path.join(__dirname, 'evidence');
 fs.mkdirSync(EVIDENCE, { recursive: true });
@@ -62,6 +65,16 @@ const out = {
 };
 
 function fmt(n) { return +n.toFixed(2); }
+/* WS-REZ: entity lookups by (levelId, local index). The old global
+ * game.platforms[N] / checkpoints[N] / enemies[N] indices were computed
+ * for the 12-level layout and went stale when the expansion levels
+ * landed (+54 platforms, +8 checkpoints, +8 enemies) and again when
+ * WS-REZ added the two entry pads. Local indices are the 0-based
+ * position within the level's own list, so they survive any re-z. */
+function platById(game, id, i) { return game.platforms.filter((p) => p.levelId === id)[i]; }
+function cpById(game, id, i) { return game.checkpoints.filter((c) => c.levelId === id)[i]; }
+function enemyById(game, id, i) { return game.enemies.filter((e) => e.levelId === id)[i]; }
+
 
 /* The save of a player who has cleared Worlds 1-4 (World 5 unlocked). */
 function unlockedSave() {
@@ -169,8 +182,8 @@ function makeDriver(h) {
     }
     return !!cond();
   }
-  function waitCrabCond(idx, test, maxSec, sx, sz) {
-    const e = game.enemies[idx];
+  function waitCrabCond(levelId, localIdx, test, maxSec, sx, sz) {
+    const e = enemyById(game, levelId, localIdx);
     let prev = null, prevF = 0;
     const ok = waitFor(() => {
       const now = { x: e.mesh.position.x, z: e.mesh.position.z };
@@ -182,11 +195,11 @@ function makeDriver(h) {
       prev = now; prevF = frames;
       return test(now, vx, vz);
     }, (maxSec || 20) * FPS, sx, sz);
-    log.push({ leg: 'crab-cond-wait[' + idx + ']', ok, note: ok ? 'clear' : 'TIMEOUT proceeded anyway', pos: [fmt(G.pos.x), fmt(G.pos.y), fmt(G.pos.z)], fish: G.fish, hearts: G.hearts, state: G.state });
+    log.push({ leg: 'crab-cond-wait[' + levelId + '#' + localIdx + ']', ok, note: ok ? 'clear' : 'TIMEOUT proceeded anyway', pos: [fmt(G.pos.x), fmt(G.pos.y), fmt(G.pos.z)], fish: G.fish, hearts: G.hearts, state: G.state });
     return ok;
   }
-  function waitCrabClear(idx, px, pz, minDist, maxSec, sx, sz, away) {
-    const e = game.enemies[idx];
+  function waitCrabClear(levelId, localIdx, px, pz, minDist, maxSec, sx, sz, away) {
+    const e = enemyById(game, levelId, localIdx);
     let prev = null, prevT = 0;
     const ok = waitFor(() => {
       const d = Math.hypot(e.mesh.position.x - px, e.mesh.position.z - pz);
@@ -201,7 +214,7 @@ function makeDriver(h) {
       prev = now; prevT = frames;
       return false;
     }, (maxSec || 20) * FPS, sx, sz);
-    log.push({ leg: 'crab-wait[' + idx + ']@(' + px + ',' + pz + ')' + (away ? ' away' : ''), ok, note: ok ? 'clear' : 'TIMEOUT proceeded anyway', pos: [fmt(G.pos.x), fmt(G.pos.y), fmt(G.pos.z)], fish: G.fish, hearts: G.hearts, state: G.state });
+    log.push({ leg: 'crab-wait[' + levelId + '#' + localIdx + ']@(' + px + ',' + pz + ')' + (away ? ' away' : ''), ok, note: ok ? 'clear' : 'TIMEOUT proceeded anyway', pos: [fmt(G.pos.x), fmt(G.pos.y), fmt(G.pos.z)], fish: G.fish, hearts: G.hearts, state: G.state });
     return ok;
   }
   /* ---- wind helpers (WS-W5) ---- */
@@ -240,6 +253,11 @@ function makeDriver(h) {
     const noAutoJump = opts && opts.noAutoJump;
     const arriveR = (opts && opts.arrive) || 0.45;
     const prevDB = steerDB; steerDB = (opts && opts.deadband) || 0.25;
+    /* WS-FIX4 (2026-12-07): the deadband is NOT clamped globally here —
+       a global clamp broke the W6-L3 deaths continuation (the re-light
+       detour's timing shifted into a wisp hit on '#6->#7'). Legs that
+       need a tight arrive pass an explicit deadband (see the W6-L3
+       fish #5 leg: {arrive: 0.15, deadband: 0.07}). */
     for (let i = 0; i < limit; i++) {
       const cur = platAt(G.pos.x, G.pos.z, G.pos.y);
       const targetPlat = platAt(tx, tz, G.pos.y + 3);
@@ -456,10 +474,10 @@ function runGust() {
    * to the next gust, then single-jump from #2's north edge to #3.
    * #2 is a shelter platform, so the wait itself is wind-free. */
   {
-    const { h, d, G } = setupOn('world5-level2-shelter-run', -3.5, 12.8, -336);
-    const target = h.game.platforms[59]; // L2 #3
-    d.waitLull(3, 1.5, -3.5, -338.2);
-    const r = d.jumpTo({ x: -3.5, z: -338.2 }, { x: -2, z: -343.5 }, 'single', 'G1 L2 #2->#3 in lull');
+    const { h, d, G } = setupOn('world5-level2-shelter-run', -3.5, 12.8, -643);
+    const target = platById(h.game, 'world5-level2-shelter-run', 3); // L2 #3
+    d.waitLull(3, 1.5, -3.5, -645.2);
+    const r = d.jumpTo({ x: -3.5, z: -645.2 }, { x: -2, z: -650.5 }, 'single', 'G1 L2 #2->#3 in lull');
     const landed = G.grounded && G.groundPlat === target;
     g.lullJump = {
       attempt: 'L2 #2 north edge -> #3, single jump, Z2 lull (>=1.5 s to gust)',
@@ -478,8 +496,8 @@ function runGust() {
    * land on #3: it falls into the void (or back onto #2). This is the
    * proof the jump is genuinely lull-only, not just lull-convenient. */
   {
-    const { h, d, G } = setupOn('world5-level2-shelter-run', -3.5, 12.8, -336);
-    const target = h.game.platforms[59]; // L2 #3
+    const { h, d, G } = setupOn('world5-level2-shelter-run', -3.5, 12.8, -643);
+    const target = platById(h.game, 'world5-level2-shelter-run', 3); // L2 #3
     const f0 = d.fellCount;
     // steer to a SAFE point 2 u back from the edge while waiting: the
     // onset window is narrow (0.25 s per 5 s cycle), so the penguin
@@ -491,9 +509,9 @@ function runGust() {
     const waited = d.waitFor(() => {
       const st = d.windState(3);
       return !st.active && st.timeToGust < 0.25;
-    }, 30 * FPS, -3.5, -336.5);
+    }, 30 * FPS, -3.5, -643.5);
     const stAtJump = d.windState(3);
-    const r = d.jumpTo({ x: -3.5, z: -338.2 }, { x: -2, z: -343.5 }, 'single', 'G2 L2 #2->#3 at gust onset');
+    const r = d.jumpTo({ x: -3.5, z: -645.2 }, { x: -2, z: -650.5 }, 'single', 'G2 L2 #2->#3 at gust onset');
     const landed = G.grounded && G.groundPlat === target;
     g.gustOnsetJump = {
       attempt: 'L2 #2 north edge -> #3, single jump, fired at gust onset',
@@ -512,12 +530,12 @@ function runGust() {
    * from #7's north edge (a gust would push the penguin off the edge
    * while it waits), then jump from the edge to the corridor ledge. */
   {
-    const { h, d, G } = setupOn('world5-level3-whiteout-pass', 0, 15.2, -443);
-    const target = h.game.platforms[74]; // L3 #8 corridor
+    const { h, d, G } = setupOn('world5-level3-whiteout-pass', 0, 15.2, -750);
+    const target = platById(h.game, 'world5-level3-whiteout-pass', 8); // L3 #8 corridor
     // Z6's lull is 2.5 s, so needSec must be < 2.5 (1.5 leaves a 1.0 s
     // window per cycle and 1.5 s of lull for the edge walk + jump).
-    d.waitLull(10, 1.5, -2.8, -445.5);
-    const r = d.jumpTo({ x: -2.8, z: -447.3 }, { x: -8, z: -450 }, 'single', 'G3 L3 #7->#8 corridor in lull');
+    d.waitLull(10, 1.5, -2.8, -752.5);
+    const r = d.jumpTo({ x: -2.8, z: -754.3 }, { x: -8, z: -757 }, 'single', 'G3 L3 #7->#8 corridor in lull');
     const landed = G.grounded && G.groundPlat === target;
     g.corridorLull = {
       attempt: 'L3 #7 west edge -> #8 corridor, single jump, Z6 lull (>=1.5 s to gust)',
@@ -533,15 +551,15 @@ function runGust() {
    * during the flight and cuts the westward range from ~5.67 u to
    * ~4.09 u — short of the 4.6 u diagonal. Must NOT land on #8. */
   {
-    const { h, d, G } = setupOn('world5-level3-whiteout-pass', 0, 15.2, -443);
-    const target = h.game.platforms[74]; // L3 #8 corridor
+    const { h, d, G } = setupOn('world5-level3-whiteout-pass', 0, 15.2, -750);
+    const target = platById(h.game, 'world5-level3-whiteout-pass', 8); // L3 #8 corridor
     const f0 = d.fellCount;
     d.waitFor(() => {
       const st = d.windState(10);
       return !st.active && st.timeToGust < 0.25;
-    }, 30 * FPS, -2.8, -445.5);
+    }, 30 * FPS, -2.8, -752.5);
     const stAtJump = d.windState(10);
-    const r = d.jumpTo({ x: -2.8, z: -447.3 }, { x: -8, z: -450 }, 'single', 'G4 L3 #7->#8 at gust onset');
+    const r = d.jumpTo({ x: -2.8, z: -754.3 }, { x: -8, z: -757 }, 'single', 'G4 L3 #7->#8 at gust onset');
     const landed = G.grounded && G.groundPlat === target;
     g.corridorGust = {
       attempt: 'L3 #7 west edge -> #8 corridor, single jump, fired at gust onset',
@@ -565,14 +583,14 @@ function runGust() {
     const attempts = [];
     let passed = false;
     for (let a = 0; a < 3 && !passed; a++) {
-      const { h, d, G } = setupOn('world5-level2-shelter-run', -5, 13.6, -367);
-      const target = h.game.platforms[63]; // L2 #7 secret ledge
+      const { h, d, G } = setupOn('world5-level2-shelter-run', -5, 13.6, -674);
+      const target = platById(h.game, 'world5-level2-shelter-run', 7); // L2 #7 secret ledge
       // wait OUTSIDE the updraft rect (the fish at (-5,-367) is north
       // of U1's z range): a grounded penguin inside an active updraft
       // is lifted off the platform while it waits.
-      d.waitGust(4, -5, -367);
+      d.waitGust(4, -5, -674);
       const stAtJump = d.windState(4);
-      const r = d.jumpToBrake({ x: -5, z: -369.5 }, { x: -5, z: -374.5 }, 'single', 'G5 updraft route attempt ' + (a + 1), 1.5);
+      const r = d.jumpToBrake({ x: -5, z: -676.5 }, { x: -5, z: -681.5 }, 'single', 'G5 updraft route attempt ' + (a + 1), 1.5);
       const landed = G.grounded && G.groundPlat === target;
       attempts.push({
         attempt: a + 1, updraftActiveAtJump: stAtJump.active,
@@ -603,7 +621,7 @@ function runGust() {
 /* Enemy indices: 9 = L1 crab (5.8,-282), 10 = L2 crab 1 (-6.4,-336),
  * 11 = L2 crab 2 (6,-352), 12 = L3 crab 1 (-6.4,-404),
  * 13 = L3 crab 2 (-2.8,-427), 14 = L3 crab 3 (4.4,-457).
- * Platform indices: L1 = 47-55, L2 = 56-65, L3 = 66-77.
+ * (Platform lookups are by levelId + local index — see platAt.)
  * Land points sit ~1 u inside the target platform's near edge: the
  * W5 gaps are 3-4.7 u, so the penguin lands near the near edge, not
  * the centre (a centre land point would fail the 1.6 arrival check
@@ -616,11 +634,11 @@ function runGust() {
  * cross the goal radius early (L1: the secret return lands 3.6 from
  * the goal; L3: the hut-ledge return lands 5.8 from the goal). */
 
-function runL1(d) {
+function l1Legs(d) {
   const G = d.G;
-  const legs = [
-    () => d.jumpTo({ x: 0, z: -275.5 }, { x: 0, z: -279.5 }, 'single', 'L1 #0->#1'),
-    () => d.walkTo(0, -282, 'L1 fish #0'),
+    return [
+    () => d.jumpTo({ x: 0, z: -582.5 }, { x: 0, z: -586.5 }, 'single', 'L1 #0->#1'),
+    () => d.walkTo(0, -589, 'L1 fish #0'),
     // Crab-guarded fish: jump OVER the crab both ways. The crab patrols
     // x 4.8-6.8 on the alcove; the fish sits at the east end (8,-282).
     // A dart would run the penguin into the crab from behind (the
@@ -635,29 +653,29 @@ function runL1(d) {
     // waits, seed 12345 loses a heart on the return (the crab at its
     // east extreme while the penguin is still low at x ~ 7.8).
     () => {
-      d.waitCrabCond(9, (p, vx) => p.x > 6.5 && vx > 0, 20, 2, -282);
-      return d.jumpTo({ x: 4, z: -282 }, { x: 8, z: -282 }, 'single', 'L1 #1->#2 over crab (fish #1)');
+      d.waitCrabCond('world5-level1-first-gust', 0, (p, vx) => p.x > 6.5 && vx > 0, 20, 2, -589);
+      return d.jumpTo({ x: 4, z: -589 }, { x: 8, z: -589 }, 'single', 'L1 #1->#2 over crab (fish #1)');
     },
     () => {
-      d.waitCrabCond(9, (p, vx) => p.x < 5.0 && vx < 0, 20, 8, -282);
-      const r = d.jumpTo({ x: 8, z: -282 }, { x: 1, z: -282 }, 'double', 'L1 #2->#1 return over crab');
+      d.waitCrabCond('world5-level1-first-gust', 0, (p, vx) => p.x < 5.0 && vx < 0, 20, 8, -589);
+      const r = d.jumpTo({ x: 8, z: -589 }, { x: 1, z: -589 }, 'double', 'L1 #2->#1 return over crab');
       // the double jump's range varies with the takeoff; accept any
       // landing safely back on #1 (game platform 48).
-      if (!r.ok && d.G.grounded && d.G.groundPlat === d.game.platforms[48]) {
+      if (!r.ok && d.G.grounded && d.G.groundPlat === platById(d.game, 'world5-level1-first-gust', 1)) {
         return { ok: true, leg: 'L1 #2->#1 return over crab', note: 'landed on #1 west of the land point' };
       }
       return r;
     },
-    () => d.jumpTo({ x: 0, z: -284.5 }, { x: 0, z: -288.5 }, 'single', 'L1 #1->#3'),
-    () => d.walkTo(0, -290, 'L1 fish #2'),
-    () => d.jumpTo({ x: 0, z: -291.5 }, { x: -2, z: -295.5 }, 'single', 'L1 #3->#4'),
-    () => d.walkTo(-4, -297, 'L1 fish #3'),
-    () => d.jumpTo({ x: -2, z: -298.5 }, { x: 0, z: -303.5 }, 'single', 'L1 #4->#5'),
-    () => d.walkTo(2, -305, 'L1 fish #4'),
-    () => d.jumpTo({ x: 2, z: -306.5 }, { x: 4, z: -310.5 }, 'single', 'L1 #5->#6'),
-    () => d.walkTo(4, -312, 'L1 fish #5'),
-    () => d.jumpTo({ x: 4, z: -313.5 }, { x: 2, z: -316.5 }, 'single', 'L1 #6->#7'),
-    () => d.walkTo(2, -321, 'L1 fish #6'),
+    () => d.jumpTo({ x: 0, z: -591.5 }, { x: 0, z: -595.5 }, 'single', 'L1 #1->#3'),
+    () => d.walkTo(0, -597, 'L1 fish #2'),
+    () => d.jumpTo({ x: 0, z: -598.5 }, { x: -2, z: -602.5 }, 'single', 'L1 #3->#4'),
+    () => d.walkTo(-4, -604, 'L1 fish #3'),
+    () => d.jumpTo({ x: -2, z: -605.5 }, { x: 0, z: -610.5 }, 'single', 'L1 #4->#5'),
+    () => d.walkTo(2, -612, 'L1 fish #4'),
+    () => d.jumpTo({ x: 2, z: -613.5 }, { x: 4, z: -617.5 }, 'single', 'L1 #5->#6'),
+    () => d.walkTo(4, -619, 'L1 fish #5'),
+    () => d.jumpTo({ x: 4, z: -620.5 }, { x: 2, z: -623.5 }, 'single', 'L1 #6->#7'),
+    () => d.walkTo(2, -628, 'L1 fish #6'),
     // SECRET detour: the direct line from the fish to the secret stage
     // (-4,-321) passes (-1,-321), 2.0 u from the goal (-1,-323) —
     // inside the 3.4 goal radius with 7 fish (fishRequired), so L1
@@ -667,109 +685,107 @@ function runL1(d) {
     // from the goal, so the level only completes at the real goal
     // walk after the secret is collected. (W4 L3 needed the same
     // detour for the same reason.)
-    () => d.walkTo(2, -317, 'L1 secret detour north (avoid goal radius)'),
-    () => d.walkTo(-4, -317, 'L1 secret detour west'),
-    () => d.jumpTo({ x: -4, z: -321 }, { x: -9, z: -322 }, 'double', 'L1 #7->#8 secret ledge'),
-    () => d.walkTo(-9, -322, 'L1 fish #7 (secret behind the windmill)'),
-    () => d.jumpTo({ x: -8, z: -322 }, { x: -4, z: -321 }, 'single', 'L1 #8->#7 return'),
-    () => d.walkTo(-1, -323, 'L1 goal (8/8)'),
+    () => d.walkTo(2, -624, 'L1 secret detour north (avoid goal radius)'),
+    () => d.walkTo(-4, -624, 'L1 secret detour west'),
+    () => d.jumpTo({ x: -4, z: -628 }, { x: -9, z: -629 }, 'double', 'L1 #7->#8 secret ledge'),
+    () => d.walkTo(-9, -629, 'L1 fish #7 (secret behind the windmill)'),
+    () => d.jumpTo({ x: -8, z: -629 }, { x: -4, z: -628 }, 'single', 'L1 #8->#7 return'),
+    () => d.walkTo(-1, -630, 'L1 goal (8/8)'),
   ];
-  for (const leg of legs) {
-    const r = leg();
-    if (!r.ok) return { ok: false, fail: 'L1 leg failed: ' + (r.leg || '?') + ' — ' + (r.note || ''), legs: d.log, final: d.state() };
-    if (G.levelId !== 'world5-level1-first-gust' && G.state === 'playing') break; // chained to L2
-  }
-  const fish = G.levelFish['world5-level1-first-gust'] || 0;
-  const done = !!G.levelsDone['world5-level1-first-gust'];
-  return { ok: done && fish === 8, fish, done, levelId: G.levelId, legs: d.log, final: d.state() };
 }
 
-function runL2(d) {
+function runL1(d, opts) {
+  const r = runLegs(d, l1Legs(d), 'world5-level1-first-gust', 8, opts, ((opts && opts.breakMode) || 'chain'), 'L1');
+  return r;
+}
+
+function l2Legs(d) {
   const G = d.G;
-  const legs = [
-    () => d.jumpTo({ x: 0, z: -323.5 }, { x: 0, z: -326 }, 'single', 'L2 #0->#1'),
-    () => d.walkTo(0, -329, 'L2 fish #0'),
-    () => d.jumpTo({ x: -1, z: -331.5 }, { x: -4, z: -334.5 }, 'single', 'L2 #1->#2'),
-    () => d.walkTo(-3.5, -336, 'L2 fish #1 (1.9 u east of the crab patrol)'),
+    return [
+    () => d.jumpTo({ x: 0, z: -630.5 }, { x: 0, z: -633 }, 'single', 'L2 #0->#1'),
+    () => d.walkTo(0, -636, 'L2 fish #0'),
+    () => d.jumpTo({ x: -1, z: -638.5 }, { x: -4, z: -641.5 }, 'single', 'L2 #1->#2'),
+    () => d.walkTo(-3.5, -643, 'L2 fish #1 (1.9 u east of the crab patrol)'),
     // LULL-ONLY: #2->#3 is 4.7 u into the headwind (Z2, south 24).
     // #2 is a shelter platform, so the wait itself is wind-free.
-    () => { const ok = d.waitLull(3, 1.5, -3.5, -338.2); return { ok, leg: 'L2 wait Z2 lull', note: ok ? 'lull, ' + fmt(d.windState(3).timeToGust) + 's to gust' : 'TIMEOUT' }; },
-    () => d.jumpTo({ x: -3.5, z: -338.2 }, { x: -2, z: -343.5 }, 'single', 'L2 #2->#3 (lull-only)'),
-    () => d.walkTo(0, -345.7, 'L2 fish #2'),
-    () => d.jumpTo({ x: 1, z: -347.5 }, { x: 4, z: -350.5 }, 'single', 'L2 #3->#4'),
-    () => d.walkTo(3.5, -352, 'L2 fish #3 (2.5 u west of crab 2 and the spikes)'),
-    () => d.jumpTo({ x: 4, z: -353.5 }, { x: 1, z: -358.5 }, 'single', 'L2 #4->#5'),
-    () => d.walkTo(0, -360, 'L2 fish #4'),
-    () => d.jumpTo({ x: -2, z: -361.5 }, { x: -5, z: -366.5 }, 'single', 'L2 #5->#6'),
-    () => d.walkTo(-5, -367, 'L2 fish #5'),
+    // The jump is MARGINAL: from the stage (-3.5,-645.2) the penguin
+    // reaches #3's north edge (-650.2) by ~0.35 u, so a takeoff 0.44 u
+    // north of the stage (the stage walkTo's 0.45 arrival slop letting
+    // it stop short) falls into the gap (campaign mandatory seed 999,
+    // 2026-12-07: 'fell after jump'; completionist, 0.11 u north of the
+    // stage, landed). Walk precisely to the stage (arrive 0.15) before
+    // the jump so the takeoff is at the stage, not up to 0.45 short.
+    () => { const ok = d.waitLull(3, 1.5, -3.5, -645.2); return { ok, leg: 'L2 wait Z2 lull', note: ok ? 'lull, ' + fmt(d.windState(3).timeToGust) + 's to gust' : 'TIMEOUT' }; },
+    () => { d.walkTo(-3.5, -645.2, 'L2 #2->#3 stage (precise)', 10, { arrive: 0.15, noAutoJump: true }); return d.jumpTo({ x: -3.5, z: -645.2 }, { x: -2, z: -650.5 }, 'single', 'L2 #2->#3 (lull-only)'); },
+    () => d.walkTo(0, -652.7, 'L2 fish #2'),
+    () => d.jumpTo({ x: 1, z: -654.5 }, { x: 4, z: -657.5 }, 'single', 'L2 #3->#4'),
+    () => d.walkTo(3.5, -659, 'L2 fish #3 (2.5 u west of crab 2 and the spikes)'),
+    () => d.jumpTo({ x: 4, z: -660.5 }, { x: 1, z: -665.5 }, 'single', 'L2 #4->#5'),
+    () => d.walkTo(0, -667, 'L2 fish #4'),
+    () => d.jumpTo({ x: -2, z: -668.5 }, { x: -5, z: -673.5 }, 'single', 'L2 #5->#6'),
+    () => d.walkTo(-5, -674, 'L2 fish #5'),
     // SECRET (double jump in the updraft LULL): wait outside the
     // updraft rect at the fish — a grounded penguin inside an active
     // updraft is lifted off the platform while it waits.
-    () => { const ok = d.waitLull(4, 2.0, -5, -367); return { ok, leg: 'L2 wait updraft lull', note: ok ? 'lull, ' + fmt(d.windState(4).timeToGust) + 's to gust' : 'TIMEOUT' }; },
-    () => d.jumpTo({ x: -5, z: -369.5 }, { x: -5, z: -374 }, 'double', 'L2 #6->#7 secret ledge (double, lull)'),
-    () => d.walkTo(-5, -374, 'L2 fish #6 (secret updraft ledge)'),
-    () => d.jumpTo({ x: -3.5, z: -374 }, { x: 0, z: -377 }, 'single', 'L2 #7->#8 (drop 2.8)'),
-    () => d.walkTo(0, -377, 'L2 fish #7'),
-    () => d.jumpTo({ x: 0, z: -379.2 }, { x: 0, z: -384.5 }, 'single', 'L2 #8->#9'),
-    () => d.walkTo(-2, -386, 'L2 fish #8'),
-    () => d.walkTo(0, -391, 'L2 goal (9/9)'),
+    () => { const ok = d.waitLull(4, 2.0, -5, -674); return { ok, leg: 'L2 wait updraft lull', note: ok ? 'lull, ' + fmt(d.windState(4).timeToGust) + 's to gust' : 'TIMEOUT' }; },
+    () => d.jumpTo({ x: -5, z: -676.5 }, { x: -5, z: -681 }, 'double', 'L2 #6->#7 secret ledge (double, lull)'),
+    () => d.walkTo(-5, -681, 'L2 fish #6 (secret updraft ledge)'),
+    () => d.jumpTo({ x: -3.5, z: -681 }, { x: 0, z: -684 }, 'single', 'L2 #7->#8 (drop 2.8)'),
+    () => d.walkTo(0, -684, 'L2 fish #7'),
+    () => d.jumpTo({ x: 0, z: -686.2 }, { x: 0, z: -691.5 }, 'single', 'L2 #8->#9'),
+    () => d.walkTo(-2, -693, 'L2 fish #8'),
+    () => d.walkTo(0, -698, 'L2 goal (9/9)'),
   ];
-  for (const leg of legs) {
-    const r = leg();
-    if (!r.ok) return { ok: false, fail: 'L2 leg failed: ' + (r.leg || '?') + ' — ' + (r.note || ''), legs: d.log, final: d.state() };
-    if (G.levelId !== 'world5-level2-shelter-run' && G.state === 'playing') break; // chained to L3
-  }
-  const fish = G.levelFish['world5-level2-shelter-run'] || 0;
-  const done = !!G.levelsDone['world5-level2-shelter-run'];
-  return { ok: done && fish === 9, fish, done, levelId: G.levelId, legs: d.log, final: d.state() };
 }
 
-function runL3(d) {
+function runL2(d, opts) {
+  const r = runLegs(d, l2Legs(d), 'world5-level2-shelter-run', 9, opts, ((opts && opts.breakMode) || 'chain'), 'L2');
+  return r;
+}
+
+function l3Legs(d) {
   const G = d.G;
-  const legs = [
-    () => d.jumpTo({ x: 0, z: -391.5 }, { x: 0, z: -395 }, 'single', 'L3 #0->#1'),
-    () => d.walkTo(0, -397, 'L3 fish #0'),
-    () => d.jumpTo({ x: -1, z: -398.5 }, { x: -4, z: -402.5 }, 'single', 'L3 #1->#2'),
-    () => d.walkTo(-3.5, -404, 'L3 fish #1 (1.9 u east of the crab patrol)'),
-    () => d.jumpTo({ x: -3, z: -405.5 }, { x: 0, z: -410.5 }, 'single', 'L3 #2->#3'),
-    () => d.walkTo(0, -412, 'L3 fish #2'),
-    () => d.jumpTo({ x: 1, z: -413.5 }, { x: 4, z: -417 }, 'single', 'L3 #3->#4'),
-    () => d.walkTo(4, -419, 'L3 fish #3'),
-    () => d.jumpTo({ x: 4, z: -420.5 }, { x: 1, z: -425 }, 'single', 'L3 #4->#5'),
-    () => d.walkTo(2, -425, 'L3 fish #4'),
-    () => d.jumpTo({ x: 0, z: -428.5 }, { x: -3, z: -433.5 }, 'single', 'L3 #5->#6'),
-    () => d.walkTo(-2.5, -435, 'L3 fish #5'),
-    () => d.jumpTo({ x: -2, z: -436.5 }, { x: 0, z: -440 }, 'single', 'L3 #6->#7'),
-    () => d.walkTo(0, -443, 'L3 fish #6'),
+    return [
+    () => d.jumpTo({ x: 0, z: -698.5 }, { x: 0, z: -702 }, 'single', 'L3 #0->#1'),
+    () => d.walkTo(0, -704, 'L3 fish #0'),
+    () => d.jumpTo({ x: -1, z: -705.5 }, { x: -4, z: -709.5 }, 'single', 'L3 #1->#2'),
+    () => d.walkTo(-3.5, -711, 'L3 fish #1 (1.9 u east of the crab patrol)'),
+    () => d.jumpTo({ x: -3, z: -712.5 }, { x: 0, z: -717.5 }, 'single', 'L3 #2->#3'),
+    () => d.walkTo(0, -719, 'L3 fish #2'),
+    () => d.jumpTo({ x: 1, z: -720.5 }, { x: 4, z: -724 }, 'single', 'L3 #3->#4'),
+    () => d.walkTo(4, -726, 'L3 fish #3'),
+    () => d.jumpTo({ x: 4, z: -727.5 }, { x: 1, z: -732 }, 'single', 'L3 #4->#5'),
+    () => d.walkTo(2, -732, 'L3 fish #4'),
+    () => d.jumpTo({ x: 0, z: -735.5 }, { x: -3, z: -740.5 }, 'single', 'L3 #5->#6'),
+    () => d.walkTo(-2.5, -742, 'L3 fish #5'),
+    () => d.jumpTo({ x: -2, z: -743.5 }, { x: 0, z: -747 }, 'single', 'L3 #6->#7'),
+    () => d.walkTo(0, -750, 'L3 fish #6'),
     // LULL-ONLY corridor: Z6 (idx 10) and Z5 (idx 9) share a cycle, so
     // waiting for Z6's lull keeps #7 wind-free too. Wait at a safe
     // point 2.5 u from #7's north edge — a gust would push the
     // penguin off the edge while it waits. Z6's lull is 2.5 s, so
     // needSec is 1.5 (the walk to the edge + the jump take ~1.1 s).
-    () => { const ok = d.waitLull(10, 1.5, -2.8, -445.5); return { ok, leg: 'L3 wait Z6 lull', note: ok ? 'lull, ' + fmt(d.windState(10).timeToGust) + 's to gust' : 'TIMEOUT' }; },
-    () => d.jumpTo({ x: -2.8, z: -447.3 }, { x: -8, z: -450 }, 'single', 'L3 #7->#8 corridor (lull-only)'),
-    () => d.walkTo(-10, -450, 'L3 fish #7 (secret wind corridor)'),
-    () => d.jumpTo({ x: -7.6, z: -450 }, { x: -2.5, z: -451 }, 'single', 'L3 #8->#9 (tailwind helps)'),
-    () => d.jumpTo({ x: 0, z: -453.5 }, { x: 0, z: -458 }, 'single', 'L3 #9->#10 hut island'),
-    () => d.jumpTo({ x: 5, z: -461 }, { x: 9, z: -461 }, 'double', 'L3 #10->#11 hut ledge (secret)'),
-    () => d.walkTo(9, -461, 'L3 fish #8 (secret behind the hut)'),
-    () => d.jumpTo({ x: 8, z: -461 }, { x: 5, z: -459 }, 'single', 'L3 #11->#10 return (drop)'),
+    () => { const ok = d.waitLull(10, 1.5, -2.8, -752.5); return { ok, leg: 'L3 wait Z6 lull', note: ok ? 'lull, ' + fmt(d.windState(10).timeToGust) + 's to gust' : 'TIMEOUT' }; },
+    () => d.jumpTo({ x: -2.8, z: -754.3 }, { x: -8, z: -757 }, 'single', 'L3 #7->#8 corridor (lull-only)'),
+    () => d.walkTo(-10, -757, 'L3 fish #7 (secret wind corridor)'),
+    () => d.jumpTo({ x: -7.6, z: -757 }, { x: -2.5, z: -758 }, 'single', 'L3 #8->#9 (tailwind helps)'),
+    () => d.jumpTo({ x: 0, z: -760.5 }, { x: 0, z: -765 }, 'single', 'L3 #9->#10 hut island'),
+    () => d.jumpTo({ x: 5, z: -768 }, { x: 9, z: -768 }, 'double', 'L3 #10->#11 hut ledge (secret)'),
+    () => d.walkTo(9, -768, 'L3 fish #8 (secret behind the hut)'),
+    () => d.jumpTo({ x: 8, z: -768 }, { x: 5, z: -766 }, 'single', 'L3 #11->#10 return (drop)'),
     () => {
       // the goal check fires at 3.4 from the goal, before walkTo can
       // "arrive" at (0,-462) — the win IS the arrival.
-      const r = d.walkTo(0, -462, 'L3 goal (9/9) — win World 5');
+      const r = d.walkTo(0, -769, 'L3 goal (9/9) — win World 5');
       if (d.G.state === 'won') return { ok: true, leg: 'L3 goal (9/9) — win World 5', note: 'WON with 9/9 fish' };
       return r;
     },
   ];
-  for (const leg of legs) {
-    const r = leg();
-    if (!r.ok) return { ok: false, fail: 'L3 leg failed: ' + (r.leg || '?') + ' — ' + (r.note || ''), legs: d.log, final: d.state() };
-    if (G.state === 'won') break;
-  }
-  const fish = G.levelFish['world5-level3-whiteout-pass'] || 0;
-  const done = !!G.levelsDone['world5-level3-whiteout-pass'];
-  return { ok: G.state === 'won' && done && fish === 9, fish, done, levelId: G.levelId, legs: d.log, final: d.state() };
+}
+
+function runL3(d, opts) {
+  const r = runLegs(d, l3Legs(d), 'world5-level3-whiteout-pass', 9, opts, ((opts && opts.breakMode) || 'win'), 'L3');
+  return r;
 }
 
 /* One chained full-world completionist run (all 26 fish). */
@@ -859,27 +875,27 @@ function runDeath() {
     h.game.startGameAtWorld(5);
     d.frame(30);
     const pre = [
-      () => d.jumpTo({ x: 0, z: -275.5 }, { x: 0, z: -279.5 }, 'single', 'death L1: #0->#1'),
-      () => d.walkTo(0, -282, 'death L1: fish #0'),
+      () => d.jumpTo({ x: 0, z: -582.5 }, { x: 0, z: -586.5 }, 'single', 'death L1: #0->#1'),
+      () => d.walkTo(0, -589, 'death L1: fish #0'),
       () => {
-        d.waitCrabCond(9, (p, vx) => p.x > 6.5 && vx > 0, 20, 2, -282);
-        return d.jumpTo({ x: 4, z: -282 }, { x: 8, z: -282 }, 'single', 'death L1: #1->#2 over crab');
+        d.waitCrabCond('world5-level1-first-gust', 0, (p, vx) => p.x > 6.5 && vx > 0, 20, 2, -589);
+        return d.jumpTo({ x: 4, z: -589 }, { x: 8, z: -589 }, 'single', 'death L1: #1->#2 over crab');
       },
       () => {
-        d.waitCrabCond(9, (p, vx) => p.x < 5.0 && vx < 0, 20, 8, -282);
-        return d.jumpTo({ x: 8, z: -282 }, { x: 1, z: -282 }, 'double', 'death L1: #2->#1 return');
+        d.waitCrabCond('world5-level1-first-gust', 0, (p, vx) => p.x < 5.0 && vx < 0, 20, 8, -589);
+        return d.jumpTo({ x: 8, z: -589 }, { x: 1, z: -589 }, 'double', 'death L1: #2->#1 return');
       },
-      () => d.jumpTo({ x: 0, z: -284.5 }, { x: 0, z: -288.5 }, 'single', 'death L1: #1->#3'),
-      () => d.walkTo(0, -290, 'death L1: fish #2'),
-      () => d.jumpTo({ x: 0, z: -291.5 }, { x: -2, z: -295.5 }, 'single', 'death L1: #3->#4'),
-      () => d.walkTo(-4, -297, 'death L1: fish #3'),
-      () => d.jumpTo({ x: -2, z: -298.5 }, { x: 0, z: -303.5 }, 'single', 'death L1: #4->#5'),
-      () => d.walkTo(2, -305, 'death L1: fish #4'),
-      () => d.walkTo(-2, -305, 'death L1: CP1 activates'),
+      () => d.jumpTo({ x: 0, z: -591.5 }, { x: 0, z: -595.5 }, 'single', 'death L1: #1->#3'),
+      () => d.walkTo(0, -597, 'death L1: fish #2'),
+      () => d.jumpTo({ x: 0, z: -598.5 }, { x: -2, z: -602.5 }, 'single', 'death L1: #3->#4'),
+      () => d.walkTo(-4, -604, 'death L1: fish #3'),
+      () => d.jumpTo({ x: -2, z: -605.5 }, { x: 0, z: -610.5 }, 'single', 'death L1: #4->#5'),
+      () => d.walkTo(2, -612, 'death L1: fish #4'),
+      () => d.walkTo(-2, -612, 'death L1: CP1 activates'),
     ];
     let ok = true;
     for (const leg of pre) { const r = leg(); if (!r.ok) { ok = false; break; } }
-    const cpActive = h.game.checkpoints[8].active;
+    const cpActive = cpById(h.game, 'world5-level1-first-gust', 0).active;
     const spawnAfterCp = { x: G.spawn.x, y: G.spawn.y, z: G.spawn.z };
     const fishBefore = G.levelFish['world5-level1-first-gust'] || 0;
     const heartsBefore = G.hearts;
@@ -915,22 +931,22 @@ function runDeath() {
     if (!l1.ok) { out.death.l2 = { pass: false, note: 'L1 route failed: ' + l1.fail }; }
     else {
       const pre = [
-        () => d.jumpTo({ x: 0, z: -323.5 }, { x: 0, z: -326 }, 'single', 'death L2: #0->#1'),
-        () => d.walkTo(0, -329, 'death L2: fish #0'),
-        () => d.jumpTo({ x: -1, z: -331.5 }, { x: -4, z: -334.5 }, 'single', 'death L2: #1->#2'),
-        () => d.walkTo(-3.5, -336, 'death L2: fish #1'),
-        () => { d.waitLull(3, 1.5, -3.5, -338.2); return { ok: true, leg: 'death L2: wait Z2 lull', note: '' }; },
-        () => d.jumpTo({ x: -3.5, z: -338.2 }, { x: -2, z: -343.5 }, 'single', 'death L2: #2->#3'),
-        () => d.walkTo(0, -345.7, 'death L2: fish #2'),
-        () => d.jumpTo({ x: 1, z: -347.5 }, { x: 4, z: -350.5 }, 'single', 'death L2: #3->#4'),
-        () => d.walkTo(3.5, -352, 'death L2: fish #3'),
-        () => d.jumpTo({ x: 4, z: -353.5 }, { x: 1, z: -358.5 }, 'single', 'death L2: #4->#5'),
-        () => d.walkTo(0, -360, 'death L2: fish #4'),
-        () => d.walkTo(-2, -360, 'death L2: CP1 activates'),
+        () => d.jumpTo({ x: 0, z: -630.5 }, { x: 0, z: -633 }, 'single', 'death L2: #0->#1'),
+        () => d.walkTo(0, -636, 'death L2: fish #0'),
+        () => d.jumpTo({ x: -1, z: -638.5 }, { x: -4, z: -641.5 }, 'single', 'death L2: #1->#2'),
+        () => d.walkTo(-3.5, -643, 'death L2: fish #1'),
+        () => { d.waitLull(3, 1.5, -3.5, -645.2); return { ok: true, leg: 'death L2: wait Z2 lull', note: '' }; },
+        () => d.jumpTo({ x: -3.5, z: -645.2 }, { x: -2, z: -650.5 }, 'single', 'death L2: #2->#3'),
+        () => d.walkTo(0, -652.7, 'death L2: fish #2'),
+        () => d.jumpTo({ x: 1, z: -654.5 }, { x: 4, z: -657.5 }, 'single', 'death L2: #3->#4'),
+        () => d.walkTo(3.5, -659, 'death L2: fish #3'),
+        () => d.jumpTo({ x: 4, z: -660.5 }, { x: 1, z: -665.5 }, 'single', 'death L2: #4->#5'),
+        () => d.walkTo(0, -667, 'death L2: fish #4'),
+        () => d.walkTo(-2, -667, 'death L2: CP1 activates'),
       ];
       let ok = true;
       for (const leg of pre) { const r = leg(); if (!r.ok) { ok = false; break; } }
-      const cpActive = h.game.checkpoints[10].active;
+      const cpActive = cpById(h.game, 'world5-level2-shelter-run', 0).active;
       const spawnAfterCp = { x: G.spawn.x, y: G.spawn.y, z: G.spawn.z };
       const fishBefore = G.levelFish['world5-level2-shelter-run'] || 0;
       const heartsBefore = G.hearts;
@@ -969,21 +985,21 @@ function runDeath() {
       out.death.l3 = { pass: false, note: 'route to L3 failed: ' + (l1.fail || (l2 && l2.fail)) };
     } else {
       const pre = [
-        () => d.jumpTo({ x: 0, z: -391.5 }, { x: 0, z: -395 }, 'single', 'death L3: #0->#1'),
-        () => d.walkTo(0, -397, 'death L3: fish #0'),
-        () => d.jumpTo({ x: -1, z: -398.5 }, { x: -4, z: -402.5 }, 'single', 'death L3: #1->#2'),
-        () => d.walkTo(-3.5, -404, 'death L3: fish #1'),
-        () => d.jumpTo({ x: -3, z: -405.5 }, { x: 0, z: -410.5 }, 'single', 'death L3: #2->#3'),
-        () => d.walkTo(0, -412, 'death L3: fish #2'),
-        () => d.jumpTo({ x: 1, z: -413.5 }, { x: 4, z: -417 }, 'single', 'death L3: #3->#4'),
-        () => d.walkTo(4, -419, 'death L3: fish #3'),
-        () => d.jumpTo({ x: 4, z: -420.5 }, { x: 1, z: -425 }, 'single', 'death L3: #4->#5'),
-        () => d.walkTo(2, -425, 'death L3: fish #4'),
-        () => d.walkTo(2.5, -427, 'death L3: CP1 activates'),
+        () => d.jumpTo({ x: 0, z: -698.5 }, { x: 0, z: -702 }, 'single', 'death L3: #0->#1'),
+        () => d.walkTo(0, -704, 'death L3: fish #0'),
+        () => d.jumpTo({ x: -1, z: -705.5 }, { x: -4, z: -709.5 }, 'single', 'death L3: #1->#2'),
+        () => d.walkTo(-3.5, -711, 'death L3: fish #1'),
+        () => d.jumpTo({ x: -3, z: -712.5 }, { x: 0, z: -717.5 }, 'single', 'death L3: #2->#3'),
+        () => d.walkTo(0, -719, 'death L3: fish #2'),
+        () => d.jumpTo({ x: 1, z: -720.5 }, { x: 4, z: -724 }, 'single', 'death L3: #3->#4'),
+        () => d.walkTo(4, -726, 'death L3: fish #3'),
+        () => d.jumpTo({ x: 4, z: -727.5 }, { x: 1, z: -732 }, 'single', 'death L3: #4->#5'),
+        () => d.walkTo(2, -732, 'death L3: fish #4'),
+        () => d.walkTo(2.5, -734, 'death L3: CP1 activates'),
       ];
       let ok = true;
       for (const leg of pre) { const r = leg(); if (!r.ok) { ok = false; break; } }
-      const cpActive = h.game.checkpoints[12].active;
+      const cpActive = cpById(h.game, 'world5-level3-whiteout-pass', 0).active;
       const spawnAfterCp = { x: G.spawn.x, y: G.spawn.y, z: G.spawn.z };
       const fishBefore = G.levelFish['world5-level3-whiteout-pass'] || 0;
       const heartsBefore = G.hearts;
@@ -1034,9 +1050,9 @@ function runHazard() {
     const G = d.G;
     h.game.startGameAtWorld(5);
     G.levelId = 'world5-level2-shelter-run';
-    G.pos.set(-3.5, 12.8, -336); G.vel.set(0, 0, 0);
+    G.pos.set(-3.5, 12.8, -643); G.vel.set(0, 0, 0);
     d.frame(30);
-    const target = h.game.platforms[59]; // L2 #3
+    const target = platById(h.game, 'world5-level2-shelter-run', 3); // L2 #3
     const heartsBefore = G.hearts;
     const f0 = d.fellCount;
     // wait at a SAFE point 2 u back from #2's north edge (the onset
@@ -1046,8 +1062,8 @@ function runHazard() {
     d.waitFor(() => {
       const st = d.windState(3);
       return !st.active && st.timeToGust < 0.25;
-    }, 30 * FPS, -3.5, -336.5);
-    const r = d.jumpTo({ x: -3.5, z: -338.2 }, { x: -2, z: -343.5 }, 'single', 'hazard wind: #2->#3 at gust onset');
+    }, 30 * FPS, -3.5, -643.5);
+    const r = d.jumpTo({ x: -3.5, z: -645.2 }, { x: -2, z: -650.5 }, 'single', 'hazard wind: #2->#3 at gust onset');
     const landed = G.grounded && G.groundPlat === target;
     // The fall is evidenced by the heart loss + the respawn at the L1
     // spawn (pos == spawn after the jump), NOT by the driver's
@@ -1060,9 +1076,9 @@ function runHazard() {
       landedOnTarget: landed, fellCounted: d.fellCount > f0,
       heartsBefore, heartsAfter: G.hearts,
       respawnPos: [fmt(G.pos.x), fmt(G.pos.y), fmt(G.pos.z)],
-      respawnIsL1Spawn: Math.hypot(G.pos.x - 0, G.pos.z - (-270)) < 0.1,
+      respawnIsL1Spawn: Math.hypot(G.pos.x - 0, G.pos.z - (-577)) < 0.1,
       pass: !landed && G.hearts === heartsBefore - 1 &&
-        Math.hypot(G.pos.x - 0, G.pos.z - (-270)) < 0.1,
+        Math.hypot(G.pos.x - 0, G.pos.z - (-577)) < 0.1,
     };
     out.hazard.wind = res;
     console.log('  hazard wind: ' + JSON.stringify(res));
@@ -1074,7 +1090,7 @@ function runHazard() {
     const d = makeDriver(h);
     const G = d.G;
     h.game.startGameAtWorld(5);
-    G.pos.set(5.8, 10.4, -282); G.vel.set(0, 0, 0);
+    G.pos.set(5.8, 10.4, -589); G.vel.set(0, 0, 0);
     d.frame(30);
     // heartsBefore is read AFTER the settle on purpose: the penguin
     // stands on the patrol line, so the crab may already hit it
@@ -1120,7 +1136,7 @@ function runHazard() {
     const G = d.G;
     h.game.startGameAtWorld(5);
     G.levelId = 'world5-level2-shelter-run';
-    G.pos.set(5, 13.2, -350); G.vel.set(0, 0, 0);
+    G.pos.set(5, 13.2, -657); G.vel.set(0, 0, 0);
     d.frame(30);
     const heartsBefore = G.hearts;
     let hit = false, maxSpeedAfterHit = 0, invulnAfterHit = 0;
@@ -1237,7 +1253,7 @@ function runVisual() {
   {
     const zones = g.windZones.filter((z) => (z.levelId || '').indexOf('world5-') === 0);
     g.startGameAtWorld(5);
-    G.pos.set(0, 10.4, -282); G.vel.set(0, 0, 0);
+    G.pos.set(0, 10.4, -589); G.vel.set(0, 0, 0);
     h.runFrames(30, 1 / FPS);
     // wait for a Z1 gust, then read the signal; then wait for the lull
     let sigGust = null, sigLull = 'not-sampled';
@@ -1261,10 +1277,10 @@ function runVisual() {
   // F3: fish glow gold; checkpoints grey until activated, green after.
   {
     const fishGlow = g.fishes.filter((f) => (f.levelId || '').indexOf('world5-') === 0 && f.glow).length;
-    const cp = g.checkpoints[8]; // L1 CP1
+    const cp = cpById(g, 'world5-level1-first-gust', 0); // L1 CP1
     const greyBefore = cp.visual.flag.material.color.hex;
     g.startGameAtWorld(5);
-    G.pos.set(-2, 11.6, -305); G.vel.set(0, 0, 0);
+    G.pos.set(-2, 11.6, -612); G.vel.set(0, 0, 0);
     h.runFrames(30, 1 / FPS);
     const greenAfter = cp.visual.flag.material.color.hex;
     v.f3 = {
@@ -1310,7 +1326,7 @@ function runVisual() {
 }
 
 /* ---------------- main ---------------- */
-(function main() {
+function main() {
   const args = process.argv.slice(2);
   const want = (s) => args.length === 0 || args.includes('all') || args.includes(s);
   const results = {};
@@ -1326,4 +1342,7 @@ function runVisual() {
   const ok = Object.values(results).every((v) => v === true ||
     (v && typeof v === 'object' && v.pass !== false && v.ok !== false));
   process.exitCode = ok ? 0 : 1;
-})();
+}
+
+if (require.main === module) main();
+module.exports = { runL1, runL2, runL3, runWorld, l1Legs, l2Legs, l3Legs };

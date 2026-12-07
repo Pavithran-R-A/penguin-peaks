@@ -332,8 +332,10 @@ check('live game matches the stub-built summaries per world (platforms/fish/crab
 check('live decor positions match the stub-built summaries (wiring check)', () => {
   const h = loadGame();
   for (const w of [1, 2, 3]) {
-    const built = h.game.builtLevels[w - 1];
-    assert.ok(built, 'builtLevels[' + (w - 1) + '] missing from __game');
+    /* WS-CAMP123: builtLevels is manifest order (18 levels) — find the
+       L1 by id, not by world index. */
+    const built = h.game.builtLevels.find((b) => b.level.id === 'world' + w + '-level1');
+    assert.ok(built, 'world' + w + '-level1 missing from __game');
     assert.strictEqual(built.decor.length, summaries[w].decor.length, 'world ' + w + ' live decor count');
     summaries[w].decor.forEach((sd, i) => {
       const g = built.decor[i];

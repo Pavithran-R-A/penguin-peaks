@@ -68,7 +68,7 @@
  * Output: tests/evidence/proof-w8.json + console summary.
  */
 const { loadGame } = require('./harness');
-const { FPS, fmt, EVIDENCE, makeDriver, unlockedSaveFor, setupOn, runeOf } = require('./proof-driver.cjs');
+const { FPS, fmt, EVIDENCE, makeDriver, runLegs, unlockedSaveFor, setupOn, runeOf } = require('./proof-driver.cjs');
 
 const fs = require('fs');
 const path = require('path');
@@ -443,11 +443,11 @@ function runRune() {
 }
 
 /* ================= level routes ================= */
-function runL1(d) {
+function l1Legs(d) {
   const G = d.G;
   const z11 = windIdxAt({ game: d.game }, 4, -1218);
   const z12 = windIdxAt({ game: d.game }, 0, -1234);
-  const legs = [
+    return [
     () => d.jumpTo({ x: 0, z: -1197 }, { x: 0, z: -1201 }, 'single', 'L1 #1->#2'),
     () => d.walkTo(0, -1202, 'L1 fish #0'),
     () => d.jumpTo({ x: -1, z: -1205 }, { x: -3, z: -1208 }, 'single', 'L1 #2->#3'),
@@ -496,23 +496,18 @@ function runL1(d) {
     () => d.jumpTo({ x: -8, z: -1259 }, { x: -5, z: -1258 }, 'single', 'L1 #10->#9 return'),
     () => d.walkTo(0, -1261, 'L1 goal (8/8)'),
   ];
-  for (const leg of legs) {
-    const r = leg();
-    if (!r.ok) return { ok: false, fail: 'L1 leg failed: ' + (r.leg || '?') + ' — ' + (r.note || ''), legs: d.log, final: d.state() };
-    if (G.levelId !== L1 && G.state === 'playing') break; // chained to L2
-  }
-  const fish = G.levelFish[L1] || 0;
-  const done = !!G.levelsDone[L1];
-  return { ok: done && fish === 8, fish, done, levelId: G.levelId, legs: d.log, final: d.state() };
 }
 
-function runL2(d) {
+function runL1(d, opts) {
+  const r = runLegs(d, l1Legs(d), L1, 8, opts, ((opts && opts.breakMode) || 'chain'), 'L1');
+  return r;
+}
+
+function l2Legs(d) {
   const G = d.G;
   // Play the prefix (shared with R2): light rune-1, cross seg-a,
   // light rune-2. Then continue past rune-2.
-  const pre = l2PrefixToRune2(d);
-  if (!pre.ok) return { ok: false, fail: pre.fail, legs: d.log, final: d.state() };
-  const rest = [
+      return [
     () => d.jumpTo({ x: -3, z: -1286 }, { x: -1, z: -1290 }, 'single', 'L2 #4->#5 seg-b'),
     () => d.walkTo(0, -1292, 'L2 fish #3 on seg-b'),
     () => d.jumpTo({ x: 1, z: -1294 }, { x: 3, z: -1298 }, 'single', 'L2 #5->#6'),
@@ -552,19 +547,19 @@ function runL2(d) {
     () => d.jumpTo({ x: 8, z: -1339 }, { x: 5, z: -1338 }, 'single', 'L2 #13->#11 return'),
     () => d.walkTo(0, -1341, 'L2 goal (9/9)'),
   ];
-  for (const leg of rest) {
-    const r = leg();
-    if (!r.ok) return { ok: false, fail: 'L2 leg failed: ' + (r.leg || '?') + ' — ' + (r.note || ''), legs: d.log, final: d.state() };
-    if (G.levelId !== L2 && G.state === 'playing') break; // chained to L3
-  }
-  const fish = G.levelFish[L2] || 0;
-  const done = !!G.levelsDone[L2];
-  return { ok: done && fish === 9, fish, done, levelId: G.levelId, legs: d.log, final: d.state() };
 }
 
-function runL3(d) {
+function runL2(d, opts) {
   const G = d.G;
-  const legs = [
+  const pre = l2PrefixToRune2(d);
+  if (!pre.ok) return { ok: false, fail: pre.fail, legs: d.log, final: d.state() };
+  const r = runLegs(d, l2Legs(d), L2, 9, opts, ((opts && opts.breakMode) || 'chain'), 'L2');
+  return r;
+}
+
+function l3Legs(d) {
+  const G = d.G;
+    return [
     () => d.jumpTo({ x: 0, z: -1343 }, { x: 0, z: -1347 }, 'single', 'L3 #1->#2'),
     () => d.walkTo(0, -1348, 'L3 fish #0'),
     () => d.jumpTo({ x: -1, z: -1350 }, { x: -3, z: -1354 }, 'single', 'L3 #2->#3'),
@@ -623,14 +618,11 @@ function runL3(d) {
       return r;
     },
   ];
-  for (const leg of legs) {
-    const r = leg();
-    if (!r.ok) return { ok: false, fail: 'L3 leg failed: ' + (r.leg || '?') + ' — ' + (r.note || ''), legs: d.log, final: d.state() };
-    if (G.levelId !== L3 && G.state === 'playing') break; // chained (world complete)
-  }
-  const fish = G.levelFish[L3] || 0;
-  const done = !!G.levelsDone[L3];
-  return { ok: done && fish === 10, fish, done, levelId: G.levelId, legs: d.log, final: d.state() };
+}
+
+function runL3(d, opts) {
+  const r = runLegs(d, l3Legs(d), L3, 10, opts, ((opts && opts.breakMode) || 'chain'), 'L3');
+  return r;
 }
 
 /* ================= world / par / zero ================= */
@@ -1135,4 +1127,4 @@ function main() {
   }
 }
 if (require.main === module) main();
-module.exports = { runL1, runL2, runL3, runWorld };
+module.exports = { runL1, runL2, runL3, runWorld, l1Legs, l2Legs, l3Legs };

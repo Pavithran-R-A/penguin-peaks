@@ -18,10 +18,15 @@ function check(name, fn) {
 
 console.log('PP-06 pause advances hazards');
 
+/* WS-CAMP123: find the moving platforms by level, not by index — the
+   annex added 52 platforms before them in build order. */
+function movingPlatform(h, levelId) {
+  return h.game.platforms.find((p) => p.levelId === levelId && p.moveAxis);
+}
 function snapshot(h) {
   return {
-    platX: h.game.platforms[6].x, // moving platform, World 2
-    platX2: h.game.platforms[11].x, // moving platform, World 3
+    platX: movingPlatform(h, 'world2-level1').x, // moving platform, World 2
+    platX2: movingPlatform(h, 'world3-level1').x, // moving platform, World 3
     enemyX: h.game.enemies[0].mesh.position.x,
     enemyZ: h.game.enemies[1].mesh.position.z,
     time: h.game.G.time,
@@ -73,7 +78,7 @@ check('pause while standing ON a moving platform: attachment + position survive'
   const h = loadGame();
   h.game.startGame();
   // Place the penguin on the moving World 2 platform and let it ground.
-  const plat = h.game.platforms[6];
+  const plat = movingPlatform(h, 'world2-level1');
   h.game.G.pos.set(plat.x, plat.top, plat.z);
   h.runFrames(10, 1 / 60);
   assert.equal(h.game.G.grounded, true, 'penguin did not ground on the moving platform');

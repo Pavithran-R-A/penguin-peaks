@@ -55,8 +55,10 @@ function makeThree(frameDtRef) {
   class BufferGeometry {
     constructor() {
       this.attributes = { position: new BufferAttribute(new Float32Array(24), 3) };
+      this.disposed = false; // PP-81: disposal is observable in tests
     }
     setAttribute(name, attr) { this.attributes[name] = attr; }
+    dispose() { this.disposed = true; }
   }
   class Geometry extends BufferGeometry {}
   class Color {
@@ -75,8 +77,15 @@ function makeThree(frameDtRef) {
       this.scale = { x: 1, y: 1, z: 1, set(x, y, z) { this.x = x; this.y = y; this.z = z; } };
       this.visible = true; this.castShadow = false; this.receiveShadow = false;
       this.userData = {}; this.children = []; this.material = null; this.geometry = null;
+      this.parent = null; // PP-81: disposal removes objects from parents
     }
-    add(c) { this.children.push(c); return this; }
+    add(c) { c.parent = this; this.children.push(c); return this; }
+    remove(c) {
+      const i = this.children.indexOf(c);
+      if (i >= 0) this.children.splice(i, 1);
+      if (c) c.parent = null;
+      return this;
+    }
     clone() {
       const c = new Mesh(this.geometry, this.material);
       c.position.copy(this.position);

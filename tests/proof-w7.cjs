@@ -63,7 +63,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadGame } = require('./harness');
-const { FPS, fmt, EVIDENCE, makeDriver, unlockedSaveFor, setupOn, runeOf } = require('./proof-driver.cjs'); // EVIDENCE = tests/evidence
+const { FPS, fmt, EVIDENCE, makeDriver, runLegs, unlockedSaveFor, setupOn, runeOf } = require('./proof-driver.cjs'); // EVIDENCE = tests/evidence
 
 const WORLD = 7;
 const SAVE = unlockedSaveFor(WORLD);
@@ -370,9 +370,9 @@ function runMP() {
  * L2: the secret stage is 5.39 u out; L3: the ledge stages are
  * 8.6 u and 5.1 u out). */
 
-function runL1(d) {
+function l1Legs(d) {
   const G = d.G;
-  const legs = [
+    return [
     () => d.jumpTo({ x: 0, z: -968.5 }, { x: 0, z: -973 }, 'single', 'L1 #0->#1'),
     () => d.walkTo(0, -973, 'L1 fish #0'),
     () => d.jumpTo({ x: -2, z: -975.5 }, { x: -2, z: -979.5 }, 'single', 'L1 #1->#2'),
@@ -422,19 +422,16 @@ function runL1(d) {
     () => d.jumpTo({ x: -8, z: -1034 }, { x: -4, z: -1034 }, 'single', 'L1 #9->#8 return'),
     () => d.walkTo(0, -1036, 'L1 goal (8/8)'),
   ];
-  for (const leg of legs) {
-    const r = leg();
-    if (!r.ok) return { ok: false, fail: 'L1 leg failed: ' + (r.leg || '?') + ' — ' + (r.note || ''), legs: d.log, final: d.state() };
-    if (G.levelId !== 'world7-level1-the-old-gate' && G.state === 'playing') break; // chained to L2
-  }
-  const fish = G.levelFish['world7-level1-the-old-gate'] || 0;
-  const done = !!G.levelsDone['world7-level1-the-old-gate'];
-  return { ok: done && fish === 8, fish, done, levelId: G.levelId, legs: d.log, final: d.state() };
 }
 
-function runL2(d) {
+function runL1(d, opts) {
+  const r = runLegs(d, l1Legs(d), 'world7-level1-the-old-gate', 8, opts, ((opts && opts.breakMode) || 'chain'), 'L1');
+  return r;
+}
+
+function l2Legs(d) {
   const G = d.G;
-  const legs = [
+    return [
     () => d.jumpTo({ x: 0, z: -1038.5 }, { x: 0, z: -1043.5 }, 'single', 'L2 #0->#1'),
     () => d.walkTo(0, -1043.5, 'L2 fish #0'),
     () => d.jumpTo({ x: -1, z: -1046.5 }, { x: -2, z: -1049.5 }, 'single', 'L2 #1->#2'),
@@ -498,18 +495,25 @@ function runL2(d) {
     () => d.jumpTo({ x: 8, z: -1113 }, { x: 5, z: -1113 }, 'single', 'L2 #11->#10 return'),
     () => d.walkTo(0, -1115, 'L2 goal (9/9)'),
   ];
-  for (const leg of legs) {
-    const r = leg();
-    if (!r.ok) return { ok: false, fail: 'L2 leg failed: ' + (r.leg || '?') + ' — ' + (r.note || ''), legs: d.log, final: d.state() };
-    if (G.levelId !== 'world7-level2-bridge-of-echoes' && G.state === 'playing') break; // chained to L3
-  }
-  const fish = G.levelFish['world7-level2-bridge-of-echoes'] || 0;
-  const done = !!G.levelsDone['world7-level2-bridge-of-echoes'];
-  return { ok: done && fish === 9, fish, done, levelId: G.levelId, legs: d.log, final: d.state() };
 }
 
-/* L3 prefix: entry -> light rune-2 at #8. Shared by R2 and runL3. */
-function l3PrefixToRune2(d) {
+function runL2(d, opts) {
+  const r = runLegs(d, l2Legs(d), 'world7-level2-bridge-of-echoes', 9, opts, ((opts && opts.breakMode) || 'chain'), 'L2');
+  return r;
+}
+
+/* L3 prefix: entry -> light rune-2 at #8. Shared by R2 and runL3.
+ * onLegEnd (optional, deaths section only): called after each
+ * successful prefix leg, exactly as runLegs does — the deaths hook
+ * tests a checkpoint the moment it becomes the active spawn. Without
+ * this the CP1 fall test fires only after the first SUFFIX leg, when
+ * the penguin is already at #9: the fall respawns it at #6 while the
+ * remaining legs assume #9, so the fish #7 leg walks across the
+ * collapsing bridge from the wrong position and falls (WS-FIX3,
+ * PP-121 follow-up: the "crab-phase shift" was this late hook, not
+ * a crab phase). Campaign / per-world runs pass no hook, so this is
+ * a no-op there. */
+function l3PrefixToRune2(d, onLegEnd) {
   const G = d.G;
   const mp = () => P(d, 'world7-level3-throne-of-ice', 5);
   const legs = [
@@ -555,18 +559,17 @@ function l3PrefixToRune2(d) {
       return d.walkTo(4, -1176, 'L3 fish #6 (lights rune-2)');
     },
   ];
-  for (const leg of legs) {
-    const r = leg();
+  for (let i = 0; i < legs.length; i++) {
+    const r = legs[i]();
     if (!r.ok) return { ok: false, fail: 'L3 prefix leg failed: ' + (r.leg || '?') + ' — ' + (r.note || ''), legs: d.log, final: d.state() };
+    if (onLegEnd) onLegEnd(i, r, d);
   }
   return { ok: true, legs: d.log, final: d.state() };
 }
 
-function runL3(d) {
+function l3Legs(d) {
   const G = d.G;
-  const pre = l3PrefixToRune2(d);
-  if (!pre.ok) return { ok: false, fail: pre.fail, legs: d.log, final: d.state() };
-  const legs = [
+      return [
     () => d.jumpTo({ x: 3, z: -1178.5 }, { x: 1, z: -1182.5 }, 'single', 'L3 #8->#9'),
     () => {
       d.waitEnemyCond(37, (p, vx) => p.x < -1.0 && vx < 0, 20, 0, -1182.5);
@@ -592,16 +595,15 @@ function runL3(d) {
       return r;
     },
   ];
-  for (const leg of legs) {
-    const r = leg();
-    if (!r.ok) return { ok: false, fail: 'L3 leg failed: ' + (r.leg || '?') + ' — ' + (r.note || ''), legs: d.log, final: d.state() };
-    if (G.state === 'won') break;
-  }
-  const fish = G.levelFish['world7-level3-throne-of-ice'] || 0;
-  const done = !!G.levelsDone['world7-level3-throne-of-ice'];
-  const ok = G.state === 'won' && done && fish === 10;
-  return { ok, fish, done, levelId: G.levelId, legs: d.log, final: d.state(),
-    fail: ok ? undefined : 'L3 won with ' + fish + '/10 fish (done=' + done + ', state=' + G.state + ')' };
+}
+
+function runL3(d, opts) {
+  const G = d.G;
+  const pre = l3PrefixToRune2(d, opts && opts.onLegEnd);
+  if (!pre.ok) return { ok: false, fail: pre.fail, legs: d.log, final: d.state() };
+  const r = runLegs(d, l3Legs(d), 'world7-level3-throne-of-ice', 10, opts, ((opts && opts.breakMode) || 'win'), 'L3');
+  if (!r.ok && !r.fail) r.fail = 'L3 won with ' + r.fish + '/10 fish (done=' + r.done + ', state=' + G.state + ')';
+  return r;
 }
 
 /* One chained full-world completionist run (all 27 fish).
@@ -1056,7 +1058,7 @@ function runVisual() {
 }
 
 /* ---------------- main ---------------- */
-(function main() {
+function main() {
   const args = process.argv.slice(2);
   const want = (s) => args.length === 0 || args.includes('all') || args.includes(s);
   const results = {};
@@ -1073,4 +1075,7 @@ function runVisual() {
   const ok = Object.values(results).every((v) => v === true ||
     (v && typeof v === 'object' && v.pass !== false && v.ok !== false));
   process.exitCode = ok ? 0 : 1;
-})();
+}
+
+if (require.main === module) main();
+module.exports = { runL1, runL2, runL3, runWorld, l1Legs, l2Legs, l3Legs };

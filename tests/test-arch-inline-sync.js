@@ -31,9 +31,15 @@ const MODULES = [
  * = <exact file bytes>;` — the check below compares the extracted bytes
  * with the file, so the game can never drift from src/levels/*.json. */
 const LEVELS = [
-  { file: 'world1-level1.json', varName: 'LEVEL_WORLD1' },
-  { file: 'world2-level1.json', varName: 'LEVEL_WORLD2' },
-  { file: 'world3-level1.json', varName: 'LEVEL_WORLD3' },
+  { file: 'world1-level1.json', varName: 'LEVEL_WORLD1_1' },
+  { file: 'world1-level2.json', varName: 'LEVEL_WORLD1_2' },
+  { file: 'world1-level3.json', varName: 'LEVEL_WORLD1_3' },
+  { file: 'world2-level1.json', varName: 'LEVEL_WORLD2_1' },
+  { file: 'world2-level2.json', varName: 'LEVEL_WORLD2_2' },
+  { file: 'world2-level3.json', varName: 'LEVEL_WORLD2_3' },
+  { file: 'world3-level1.json', varName: 'LEVEL_WORLD3_1' },
+  { file: 'world3-level2.json', varName: 'LEVEL_WORLD3_2' },
+  { file: 'world3-level3.json', varName: 'LEVEL_WORLD3_3' },
   { file: 'world4-level1.json', varName: 'LEVEL_WORLD4_1' },
   { file: 'world4-level2.json', varName: 'LEVEL_WORLD4_2' },
   { file: 'world4-level3.json', varName: 'LEVEL_WORLD4_3' },

@@ -80,7 +80,10 @@ check('objective marker: above checkpoint 1, then moves to checkpoint 2', () => 
   h.game.G.vel.set(0, 0, 0);
   h.runFrames(5, 1 / 60);
   assert.ok(h.game.checkpoints[0].active, 'checkpoint 1 did not activate');
-  assert.ok(Math.abs(m.position.z - (-72)) < 1, `marker did not move to checkpoint 2 (z ${m.position.z})`);
+  /* WS-REZ: checkpoint 2 in sequence is now W1-L2's first checkpoint
+     (1.5,−61) — the annex z −696 is gone; CP2 (W2-L1 goal, z −167)
+     comes after W1-L3. */
+  assert.ok(Math.abs(m.position.z - (-61)) < 1, `marker did not move to checkpoint 2 (z ${m.position.z})`);
 });
 
 check('camera look-ahead: running north pulls the camera forward', () => {

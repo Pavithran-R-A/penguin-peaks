@@ -16,11 +16,18 @@ const ALL = ['pp01', 'pp02', 'pp03', 'pp04', 'pp05', 'pp06', 'pp07', 'pp08', 'pp
   'world7', 'world8',
   'pp63', 'pp55runtime', 'pp8592',
   'pp71', 'pp72', 'pp73', 'pp74', 'pp75', 'pp76', 'pp77', 'pp78', 'pp79', 'pp80', 'pp81', 'pp84',
-  'pp93', 'pp94', 'pp95', 'pp96', 'pp97', 'pp98', 'pp99', 'pp100',
+  'pp93', 'pp94', 'pp95', 'pp96', 'pp97', 'pp98', 'pp99', 'pp100', 'pp106',
   'pp108', 'pp109', 'pp110', 'pp111', 'pp112', 'pp113', 'pp114', 'pp115',
+  'pp117', 'pp118', 'pp119', 'pp122', 'pp123', 'prodsaveupg',
   'arch1', 'arch2', 'arch3', 'arch4', 'arch5', 'arch6', 'arch7', 'arch8', 'arch9',
   'm4q1', 'm4q2', 'm4q3',
-  'striporder', 'spawncheck'];
+  'striporder', 'spawncheck',
+  'campaign'];
+/* Full-campaign prover (WS-PROVER, brief §9 layers 1–3), wired as
+   'campaign' by WS-FIX3 2026-12-07 after PP-120 was fixed (W5-L3 save
+   bestFish 9) and the deaths section passed 24/24. It plays the whole
+   24-level / 207-fish campaign end-to-end (~20 min); see
+   tests/evidence/proof-campaign.json and docs/release/PROVER_REPORT.md. */
 /* M2 test files have descriptive suffixes (test-m2a-movement.js, ...). */
 const FILES = {
   m2a: 'test-m2a-movement.js', m2b: 'test-m2b-slide.js', m2c: 'test-m2c-settings.js',
@@ -34,9 +41,13 @@ const FILES = {
   arch4: 'test-arch-levels-w123.js', arch5: 'test-arch-inline-sync.js', arch6: 'test-arch-input-live.js',
   arch7: 'test-arch-save-live.js', arch8: 'test-arch-level-loader.js', arch9: 'test-arch-generic.js',
   pp94: 'test-pp94-repro.js',
+  prodsaveupg: 'test-prod-save-upgrade.js',
+  pp122: 'test-pp122.js',
+  pp123: 'test-pp123.js',
   m4q1: 'test-m4qual-lifecycle.js', m4q2: 'test-m4qual-recovery.js', m4q3: 'test-m4qual-records.js',
   pp63: 'test-pp63.js', pp55runtime: 'test-pp55-runtime.js', pp8592: 'test-pp85-92.js',
   striporder: 'test-strip-order.js', spawncheck: 'test-spawncheck.js',
+  campaign: 'proof-campaign.cjs',
 };
 const selected = process.argv.slice(2).map((s) => s.toLowerCase()).filter(Boolean);
 const tests = selected.length ? selected : ALL;

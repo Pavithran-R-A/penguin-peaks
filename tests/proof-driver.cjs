@@ -101,9 +101,21 @@ function makeDriver(h) {
     for (let i = 0; i < n; i++) {
       const hBefore = G.hearts;
       const px = G.pos.x, py = G.pos.y, pz = G.pos.z;
+      /* PP-124 (WS-FIX4): the spawn the penguin respawns at is the one
+         live BEFORE this frame. A fall whose respawn completes the
+         level moves the live spawn in the same frame (world-mode
+         chaining, or a goal-checkpoint respawn completing an L3), so
+         checking the post-frame spawn alone misses the fall — the
+         penguin respawned at the old spawn, which is no longer
+         G.spawn. Check the post-frame position against the pre-frame
+         spawn (the respawn point) as well as the live one; the
+         (py < -5 || dist > 3) guard still excludes a crab hit at the
+         spawn (standing there, py is the spawn top and dist ~ 0). */
+      const sx = G.spawn.x, sy = G.spawn.y, sz = G.spawn.z;
       h.runFrames(1, 1 / FPS); frames++;
-      if (G.hearts < hBefore && nearSpawn() &&
-          (py < -5 || Math.hypot(px - G.spawn.x, pz - G.spawn.z) > 3)) fellCount++;
+      const atPreSpawn = Math.hypot(G.pos.x - sx, G.pos.z - sz) < 0.1 && Math.abs(G.pos.y - sy) < 0.15;
+      if (G.hearts < hBefore && (nearSpawn() || atPreSpawn) &&
+          (py < -5 || Math.hypot(px - sx, pz - sz) > 3)) fellCount++;
       if (G.pos.y > maxY) maxY = G.pos.y;
       const s = Math.hypot(G.vel.x, G.vel.z);
       if (s > maxSpeed) maxSpeed = s;
@@ -217,6 +229,11 @@ function makeDriver(h) {
     const noAutoJump = opts && opts.noAutoJump;
     const arriveR = (opts && opts.arrive) || 0.45;
     const prevDB = steerDB; steerDB = (opts && opts.deadband) || 0.25;
+    /* WS-FIX4 (2026-12-07): the deadband is NOT clamped globally here —
+       a global clamp broke the W6-L3 deaths continuation (the re-light
+       detour's timing shifted into a wisp hit on '#6->#7'). Legs that
+       need a tight arrive pass an explicit deadband (see the W6-L3
+       fish #5 leg: {arrive: 0.15, deadband: 0.07}). */
     for (let i = 0; i < limit; i++) {
       const cur = platAt(G.pos.x, G.pos.z, G.pos.y);
       const targetPlat = platAt(tx, tz, G.pos.y + 3);
@@ -521,4 +538,63 @@ function makeDriver(h) {
   };
 }
 
-module.exports = { FPS, fmt, EVIDENCE, makeDriver, unlockedSaveFor, setupOn, runeOf };
+/* Shared leg runner (WS-PROVER): run a level's leg array with the
+ * campaign prover's controls.
+ *   legs — array of () => ({ok, leg, note, ...}) closures (the per-world
+ *     provers' l1Legs/l2Legs/l3Legs, proof-w123's LEGS, system1's w*l1Legs)
+ *   levelId — the level being played (chain-break + fish accounting)
+ *   totalFish — the level's fish total (completionist needFish)
+ *   opts — { skip: Set<leg index> (secret-detour legs, mandatory run),
+ *            needFish: number (fishRequired for the mandatory run),
+ *            onLegEnd: (li, result, d) => void (death-section hook) }
+ *   breakMode — 'chain': stop when the level chains to the next
+ *     (levelId changes, still playing); 'win': stop on state 'won'
+ *     (world-mode L3). In adventure mode an L3 chains instead of
+ *     winning, so the goal leg is last and the loop ends there either way.
+ * Pushes a 'campaign-leg[i]' boundary marker before each leg so a
+ * completionist run can identify secret-detour legs by position
+ * (start/end near a secret fish) for the mandatory run's skip set.
+ * Returns { ok, fish, done, levelId, legs: d.log, final, fail? } —
+ * ok is done && fish >= needFish (never a bare fish === total). */
+function runLegs(d, legs, levelId, totalFish, opts, breakMode, label) {
+  const G = d.G;
+  for (let li = 0; li < legs.length; li++) {
+    const leg = legs[li];
+    d.log.push({ leg: 'campaign-leg[' + li + ']', ok: true, note: 'leg start', pos: [fmt(G.pos.x), fmt(G.pos.y), fmt(G.pos.z)], fish: G.fish, hearts: G.hearts, state: G.state, levelFish: G.levelFish[G.levelId] || 0 });
+    if (opts && opts.skip && opts.skip.has(li)) {
+      d.log.push({ leg: 'campaign-skip[' + li + ']', ok: true, note: 'skipped (secret detour)', pos: [fmt(G.pos.x), fmt(G.pos.y), fmt(G.pos.z)], fish: G.fish, hearts: G.hearts, state: G.state });
+      continue;
+    }
+    const r = leg();
+    if (!r.ok) {
+      /* A leg that "fails" only because the level completed by winning
+         its world is a PASS, not a failure: in world mode the goal leg
+         (e.g. an L3 goal walkTo) returns 'state=won' when the win flips
+         G.state mid-leg, but the level IS done and the fish are in.
+         Treat it as completed (deaths section, L3 levels, 2026-12-07).
+         Any other failure, or a won-state without the level done/fish,
+         is still a real failure. */
+      const need0 = (opts && opts.needFish !== undefined) ? opts.needFish : totalFish;
+      if (/state=won/.test(r.note || '') && G.levelsDone[levelId] && (G.levelFish[levelId] || 0) >= need0) break;
+      return { ok: false, fail: label + ' leg failed: ' + (r.leg || '?') + ' — ' + (r.note || ''), legs: d.log, final: d.state() };
+    }
+    if (opts && opts.onLegEnd) opts.onLegEnd(li, r, d);
+    /* 'campaign' (WS-PROVER): break ONLY when the level actually
+       completed (levelsDone). The PP-97 position-follow flips
+       G.levelId to the next level's band as soon as the penguin
+       stands south of the current level's goal island — W1-L1's CP
+       island retreat ends at z=-33.58 with levelId already
+       world1-level2 while W1-L1 is still incomplete (its last fish
+       sits at (2.5,-34)). Breaking on the flip ('chain') abandons
+       the level's remaining legs and reports 7/8 fish. 'chain'/'win'
+       keep their existing meaning for the per-world provers. */
+    if (breakMode === 'campaign') { if (G.levelsDone[levelId]) break; }
+    else if (breakMode === 'win' ? G.state === 'won' : (G.levelId !== levelId && G.state === 'playing')) break;
+  }
+  const fish = G.levelFish[levelId] || 0;
+  const done = !!G.levelsDone[levelId];
+  const need = (opts && opts.needFish !== undefined) ? opts.needFish : totalFish;
+  return { ok: done && fish >= need, fish, done, levelId: G.levelId, legs: d.log, final: d.state() };
+}
+
+module.exports = { FPS, fmt, EVIDENCE, makeDriver, runLegs, unlockedSaveFor, setupOn, runeOf };

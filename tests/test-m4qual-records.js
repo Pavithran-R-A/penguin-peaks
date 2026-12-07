@@ -74,17 +74,24 @@ check('PP-67: a World 1 world-mode win stores a per-level record (medal/time/com
   const h = loadGame({ save: unlockedSave() });
   const g = h.game, G = g.G;
   g.startGameAtWorld(1);
-  // Real-play state: all 8 fish collected this run (both counters agree).
-  G.levelFish['world1-level1'] = 8;
-  G.zoneFish = [8, 0, 0];
-  // The W1 end is checkpoint 1; its trigger centre is the platform
-  // centre (0,1.2,-32), not the flag position (3.8,-29).
-  G.pos.set(0, 1.2, -32);
-  G.vel.set(0, 0, 0);
-  h.runFrames(10, 1 / FPS);
+  /* WS-CAMP123: World 1 is 3 levels now — win by playing all three
+     through their goals (multi-level worlds use the goal trigger).
+     Real-play state: all 26 fish collected this run (both counters
+     agree). */
+  /* WS-REZ: goal points + fish counts come from the level data —
+     the re-z moved every absolute z. */
+  const w1Goals = ['world1-level1', 'world1-level2', 'world1-level3'];
+  for (const id of w1Goals) {
+    const lv = g.levelById(id);
+    G.levelFish[id] = lv.fish.length;
+    G.pos.set(lv.goal.x, lv.goal.top, lv.goal.z);
+    G.vel.set(0, 0, 0);
+    h.runFrames(10, 1 / FPS);
+  }
+  G.zoneFish = [26, 0, 0];
   assert.equal(G.state, 'won', 'W1 world win did not happen, state=' + G.state);
   assert.ok(g.save.worldBest[1], 'worldBest[1] missing');
-  assert.strictEqual(g.save.worldBest[1].fish, 8, 'worldBest[1].fish');
+  assert.strictEqual(g.save.worldBest[1].fish, 26, 'worldBest[1].fish');
   const rec = g.save.levels['world1-level1'];
   assert.ok(rec && rec.completed, 'no per-level record for world1-level1: ' + JSON.stringify(rec));
   assert.strictEqual(rec.bestFish, 8, 'record bestFish ' + (rec && rec.bestFish));
@@ -102,12 +109,17 @@ check('PP-67: a World 3 world-mode win (flag end, not checkpoint end) also store
   const h = loadGame({ save: unlockedSave() });
   const g = h.game, G = g.G;
   g.startGameAtWorld(3);
-  G.levelFish['world3-level1'] = 8;
-  G.zoneFish = [0, 0, 8];
-  // The W3 end is the goal flag at (0,5.2,-117).
-  G.pos.set(0, 5.2, -117);
-  G.vel.set(0, 0, 0);
-  h.runFrames(10, 1 / FPS);
+  /* WS-CAMP123: World 3 is 3 levels now — the flag end is the final
+     level's goal, reached by playing all three. */
+  const w3Goals = ['world3-level1', 'world3-level2', 'world3-level3'];
+  for (const id of w3Goals) {
+    const lv = g.levelById(id);
+    G.levelFish[id] = lv.fish.length;
+    G.pos.set(lv.goal.x, lv.goal.top, lv.goal.z);
+    G.vel.set(0, 0, 0);
+    h.runFrames(10, 1 / FPS);
+  }
+  G.zoneFish = [0, 0, 26];
   assert.equal(G.state, 'won', 'W3 world win did not happen, state=' + G.state);
   const rec = g.save.levels['world3-level1'];
   assert.ok(rec && rec.completed, 'no per-level record for world3-level1: ' + JSON.stringify(rec));

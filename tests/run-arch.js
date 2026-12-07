@@ -10,7 +10,7 @@ const path = require('path');
 
 const FILES = ['test-arch-level-format.js', 'test-arch-input.js', 'test-arch-save.js',
   'test-arch-levels-w123.js', 'test-arch-inline-sync.js', 'test-arch-input-live.js',
-  'test-arch-save-live.js', 'test-arch-level-loader.js'];
+  'test-arch-save-live.js', 'test-arch-level-loader.js', 'test-arch-generic.js'];
 let failed = [];
 for (const f of FILES) {
   console.log('\n===== ' + f + ' =====');

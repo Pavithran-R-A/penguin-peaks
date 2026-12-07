@@ -122,10 +122,12 @@ check('hand-edited impossible values are clamped on load', () => {
   const storage = memStorage({ [SAVE_KEY]: JSON.stringify(bad) });
   const r = new SaveStore(storage).load();
   assert.strictEqual(r.status, 'ok');
-  assert.deepStrictEqual(r.data.bestZone, [8, 0, 3]);
+  assert.deepStrictEqual(r.data.bestZone, [26, 0, 3]); // WS-CAMP123 (PP-104): cap is the world's fish total (26), not 8
   assert.strictEqual(r.data.lifetimeFish, 0);
   assert.strictEqual(r.data.unlockedWorld, 8);
-  assert.strictEqual(r.data.levels['world1-level1'].bestFish, 99);
+  // PP-73: the cap is the level's real fish total (8 for world1-level1),
+  // not the old generic 99 — a 999-fish claim clamps to 8, not 99.
+  assert.strictEqual(r.data.levels['world1-level1'].bestFish, 8);
   assert.strictEqual(r.data.levels['world1-level1'].medal, 'none');
   assert.strictEqual(r.data.levels['world1-level1'].completed, false);
 });

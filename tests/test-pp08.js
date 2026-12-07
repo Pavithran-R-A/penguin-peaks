@@ -45,14 +45,19 @@ check('malformed save JSON loads defaults without throwing', () => {
 check('out-of-range / wrong-type save fields are validated and clamped', () => {
   const raw = JSON.stringify({ bestZone: [99, -5, 3], lifetimeFish: -3, wins: 2, bestTime: '50', ach: {} });
   const h = loadGame({ save: raw });
-  assert.deepEqual(plain(h.game.save.bestZone), [8, 0, 3], 'bestZone not clamped: ' + JSON.stringify(h.game.save.bestZone));
+  assert.deepEqual(plain(h.game.save.bestZone), [26, 0, 3], 'bestZone not clamped: ' + JSON.stringify(h.game.save.bestZone)); // WS-CAMP123 (PP-104): cap is the world's fish total (26), not 8
   assert.equal(h.game.save.lifetimeFish, 0, 'negative lifetimeFish kept: ' + h.game.save.lifetimeFish);
   assert.equal(h.game.save.wins, 2, 'valid wins field was dropped');
   assert.equal(h.game.save.bestTime, 0, 'string bestTime was trusted: ' + h.game.save.bestTime);
-  assert.equal(h.game.totalBest(), 11, 'totalBest should be 8+0+3=11, got ' + h.game.totalBest());
+  assert.equal(h.game.totalBest(), 29, 'totalBest should be 26+0+3=29, got ' + h.game.totalBest());
 });
 check('valid existing progress is preserved across a reload', () => {
-  const raw = JSON.stringify({ bestZone: [8, 6, 6], lifetimeFish: 22, wins: 1, bestTime: 50.4, ach: { ACH_FIRST_CATCH: true } });
+  /* PP-72: the fixture is a CURRENT save (schemaVersion 3 — the
+     game's own saves carry it), so its bestTime is a current-campaign
+     record and is preserved. A schemaVersion-less save is a v1 save
+     by saveStore.js's own rule (missing -> v1) and its 3-world-era
+     bestTime is retired to legacyBestTimes instead. */
+  const raw = JSON.stringify({ schemaVersion: 3, bestZone: [8, 6, 6], lifetimeFish: 22, wins: 1, bestTime: 50.4, ach: { ACH_FIRST_CATCH: true } });
   const h = loadGame({ save: raw });
   assert.deepEqual(plain(h.game.save.bestZone), [8, 6, 6]);
   assert.equal(h.game.save.lifetimeFish, 22);

@@ -27,9 +27,10 @@
  * 5 = L3 rune-2 (4,-613), 6 = L3 rune-3 (-4,-629).
  * Enemy (wisp) indices: 0-14 Worlds 1-5, 15 = L1 wisp (-4,-477),
  * 16/17 = L2 wisps, 18/19/20 = L3 wisps.
- * Platform indices: W1-3 = 0-17, W4 = 18-46, W5 = 47-77,
- * W6 L1 = 78-86 (#3 seg-a = 81), L2 = 87-96 (#3 seg-a = 90,
- * #4 MP = 91, #5 = 92), L3 = 97-108. Checkpoints: W6 L1 CP1 = 14,
+ * Platform/checkpoint/enemy lookups are by (levelId, local index) —
+ * see platById/cpById/enemyById (WS-REZ). (The old global indices were
+ * W1-3 = 0-17, W4 = 18-46, W5 = 47-77, W6 L1 = 78-86, L2 = 87-96,
+ * L3 = 97-108; W6 L1 CP1 was 14.)
  * CP2 = 15; L2 CP1 = 16, CP2 = 17; L3 CP1 = 18, CP2 = 19.
  *
  * Coverage:
@@ -58,6 +59,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadGame } = require('./harness');
+const { runLegs } = require('./proof-driver.cjs');
 
 const EVIDENCE = path.join(__dirname, 'evidence');
 fs.mkdirSync(EVIDENCE, { recursive: true });
@@ -69,6 +71,16 @@ const out = {
 };
 
 function fmt(n) { return +n.toFixed(2); }
+/* WS-REZ: entity lookups by (levelId, local index). The old global
+ * game.platforms[N] / checkpoints[N] / enemies[N] indices were computed
+ * for the 12-level layout and went stale when the expansion levels
+ * landed (+54 platforms, +8 checkpoints, +8 enemies) and again when
+ * WS-REZ added the two entry pads. Local indices are the 0-based
+ * position within the level's own list, so they survive any re-z. */
+function platById(game, id, i) { return game.platforms.filter((p) => p.levelId === id)[i]; }
+function cpById(game, id, i) { return game.checkpoints.filter((c) => c.levelId === id)[i]; }
+function enemyById(game, id, i) { return game.enemies.filter((e) => e.levelId === id)[i]; }
+
 
 /* The save of a player who has cleared Worlds 1-5 (World 6 unlocked). */
 function unlockedSave() {
@@ -219,6 +231,11 @@ function makeDriver(h) {
     const noAutoJump = opts && opts.noAutoJump;
     const arriveR = (opts && opts.arrive) || 0.45;
     const prevDB = steerDB; steerDB = (opts && opts.deadband) || 0.25;
+    /* WS-FIX4 (2026-12-07): the deadband is NOT clamped globally here —
+       a global clamp broke the W6-L3 deaths continuation (the re-light
+       detour's timing shifted into a wisp hit on '#6->#7'). Legs that
+       need a tight arrive pass an explicit deadband (see the W6-L3
+       fish #5 leg: {arrive: 0.15, deadband: 0.07}). */
     for (let i = 0; i < limit; i++) {
       const cur = platAt(G.pos.x, G.pos.z, G.pos.y);
       const targetPlat = platAt(tx, tz, G.pos.y + 3);
@@ -553,10 +570,10 @@ function runRune() {
    * unlit and its segment (the L2 moving platform, platforms[91])
    * must stay hidden/not solid. */
   {
-    const { h, d, G } = setupOn('world6-level2-rune-garden', -4, 19.6, -533);
+    const { h, d, G } = setupOn('world6-level2-rune-garden', -4, 19.6, -840);
     const rune2 = runeOf(h, 'world6-level2-rune-garden', 2);
     const rune1 = runeOf(h, 'world6-level2-rune-garden', 1);
-    const segB = h.game.platforms[91]; // L2 #4 moving platform, litBy rune-2
+    const segB = platById(h.game, 'world6-level2-rune-garden', 4); // L2 #4 moving platform, litBy rune-2
     // (no extra stand: the gate is evaluated every step() frame, so
     // the 30 settle frames in setupOn already test it; the penguin
     // stands on the wisp patrol line here, so a long stand would
@@ -576,21 +593,21 @@ function runRune() {
    * fish #1, then jump #2->#3 (seg-a, lit by rune-1) and verify
    * the penguin is grounded ON platforms[90]. */
   {
-    const { h, d, G } = setupOn('world6-level2-rune-garden', 0, 19.2, -522);
+    const { h, d, G } = setupOn('world6-level2-rune-garden', 0, 19.2, -829);
     const rune1 = runeOf(h, 'world6-level2-rune-garden', 1);
     const rune2 = runeOf(h, 'world6-level2-rune-garden', 2);
-    const segA = h.game.platforms[90]; // L2 #3, litBy rune-1
-    const segB = h.game.platforms[91]; // L2 #4, litBy rune-2
+    const segA = platById(h.game, 'world6-level2-rune-garden', 3); // L2 #3, litBy rune-1
+    const segB = platById(h.game, 'world6-level2-rune-garden', 4); // L2 #4, litBy rune-2
     const legs = [
-      () => d.walkTo(0, -525, 'R2 walk to fish #0 (lights rune-1)'),
-      () => d.jumpTo({ x: -1, z: -527.5 }, { x: -4, z: -531.5 }, 'single', 'R2 #1->#2'),
+      () => d.walkTo(0, -832, 'R2 walk to fish #0 (lights rune-1)'),
+      () => d.jumpTo({ x: -1, z: -834.5 }, { x: -4, z: -838.5 }, 'single', 'R2 #1->#2'),
       () => {
         // Wisp-1 patrols through fish #1 (-4,-533): wait for it at
         // the west extreme, moving away, before walking in.
-        d.waitEnemyCond(16, (p, vx) => p.x < -5.2 && vx < 0, 20, -2, -531.5);
-        return d.walkTo(-4, -533, 'R2 walk to fish #1 (lights rune-2)');
+        d.waitEnemyCond(24, (p, vx) => p.x < -5.2 && vx < 0, 20, -2, -838.5);
+        return d.walkTo(-4, -840, 'R2 walk to fish #1 (lights rune-2)');
       },
-      () => d.jumpTo({ x: -4, z: -535 }, { x: 0, z: -539.5 }, 'single', 'R2 #2->#3 over lit seg-a'),
+      () => d.jumpTo({ x: -4, z: -842 }, { x: 0, z: -846.5 }, 'single', 'R2 #2->#3 over lit seg-a'),
     ];
     let ok = true, failNote = '';
     for (const leg of legs) { const lr = leg(); if (!lr.ok) { ok = false; failNote = lr.leg + ' — ' + lr.note; break; } }
@@ -610,8 +627,8 @@ function runRune() {
    * (seg-a) with rune-1 never lit. It must fall straight through
    * into the void, lose a heart, and respawn at the L1 spawn. */
   {
-    const { h, d, G } = setupOn('world6-level2-rune-garden', 0, 21.5, -541);
-    const segA = h.game.platforms[90];
+    const { h, d, G } = setupOn('world6-level2-rune-garden', 0, 21.5, -848);
+    const segA = platById(h.game, 'world6-level2-rune-garden', 3);
     const heartsBefore = G.hearts;
     const f0 = d.fellCount;
     let fell = false;
@@ -624,9 +641,9 @@ function runRune() {
       segALit: segA.lit, fellThrough: fell,
       heartsBefore, heartsAfter: G.hearts,
       respawnPos: [fmt(G.pos.x), fmt(G.pos.y), fmt(G.pos.z)],
-      respawnIsL1Spawn: Math.hypot(G.pos.x - 0, G.pos.z - (-457)) < 0.1,
+      respawnIsL1Spawn: Math.hypot(G.pos.x - 0, G.pos.z - (-764)) < 0.1,
       pass: segA.lit === false && fell && G.hearts === heartsBefore - 1 &&
-        Math.hypot(G.pos.x - 0, G.pos.z - (-457)) < 0.1,
+        Math.hypot(G.pos.x - 0, G.pos.z - (-764)) < 0.1,
     };
     console.log('  R3 unlit-not-solid: ' + JSON.stringify(r.unlitNotSolid));
   }
@@ -641,10 +658,10 @@ function runRune() {
     h.game.startGameAtWorld(6);
     d.frame(30);
     const rune1 = runeOf(h, 'world6-level1-first-light', 1);
-    const segA = h.game.platforms[81]; // L1 #3, litBy rune-1
+    const segA = platById(h.game, 'world6-level1-first-light', 3); // L1 #3, litBy rune-1
     const legs = [
-      () => d.jumpTo({ x: 0, z: -461.5 }, { x: 0, z: -466.5 }, 'single', 'R4 #0->#1'),
-      () => d.walkTo(0, -469, 'R4 walk to fish #0 (lights rune-1)'),
+      () => d.jumpTo({ x: 0, z: -768.5 }, { x: 0, z: -773.5 }, 'single', 'R4 #0->#1'),
+      () => d.walkTo(0, -776, 'R4 walk to fish #0 (lights rune-1)'),
     ];
     let ok = true, failNote = '';
     for (const leg of legs) { const lr = leg(); if (!lr.ok) { ok = false; failNote = lr.leg + ' — ' + lr.note; break; } }
@@ -665,8 +682,8 @@ function runRune() {
     let relit = false;
     if (ok && fell) {
       const back = [
-        () => d.jumpTo({ x: 0, z: -461.5 }, { x: 0, z: -466.5 }, 'single', 'R4 #0->#1 again'),
-        () => d.walkTo(0, -469, 'R4 relight rune-1'),
+        () => d.jumpTo({ x: 0, z: -768.5 }, { x: 0, z: -773.5 }, 'single', 'R4 #0->#1 again'),
+        () => d.walkTo(0, -776, 'R4 relight rune-1'),
       ];
       let ok2 = true;
       for (const leg of back) { const lr = leg(); if (!lr.ok) { ok2 = false; break; } }
@@ -693,7 +710,10 @@ function runRune() {
     const G = d.G;
     h.game.startGameAtWorld(6);
     d.frame(30);
-    const cps = [14, 15, 16, 17, 18, 19].map((i) => h.game.checkpoints[i]);
+    /* WS-REZ: World 6's checkpoints by level, not global indices
+       (the old globals 14-19 were the 12-level layout's). */
+    const cps = ['world6-level1-first-light', 'world6-level2-rune-garden', 'world6-level3-the-long-night']
+      .flatMap((id) => h.game.checkpoints.filter((c) => c.levelId === id));
     const cpRects = cps.map((cp) => {
       // the checkpoint sits on a platform: find it by level + proximity
       const p = h.game.platforms.filter((pl) => Math.abs(pl.top - cp.top) < 0.01 &&
@@ -702,9 +722,13 @@ function runRune() {
     });
     const bounds = {};
     let violations = 0, samples = 0;
+    /* WS-REZ: the six World 6 wisps by level, not global indices
+       (the old globals 15-20 were the 12-level layout's). */
+    const w6wisps = ['world6-level1-first-light', 'world6-level2-rune-garden', 'world6-level3-the-long-night']
+      .flatMap((id) => h.game.enemies.filter((e) => e.levelId === id));
     for (let i = 0; i < 1800; i += 6) {
-      for (let w = 15; w <= 20; w++) {
-        const e = h.game.enemies[w];
+      for (let w = 0; w < w6wisps.length; w++) {
+        const e = w6wisps[w];
         const px = e.mesh.position.x, pz = e.mesh.position.z;
         if (!bounds[w]) bounds[w] = { minX: px, maxX: px, minZ: pz, maxZ: pz };
         bounds[w].minX = Math.min(bounds[w].minX, px); bounds[w].maxX = Math.max(bounds[w].maxX, px);
@@ -745,21 +769,21 @@ function runRune() {
 function runMP() {
   console.log('\n== mp: L2 moving-platform fish at 4 phases ==');
   const phases = [
-    { name: 'south extreme (z=-547)', test: (z, vz) => z > -547.5 && vz > 0 },
-    { name: 'mid northbound (z=-549)', test: (z, vz) => z > -549.5 && z < -548.5 && vz < 0 },
-    { name: 'north extreme (z=-551)', test: (z, vz) => z < -550.5 && vz < 0 },
-    { name: 'mid southbound (z=-549)', test: (z, vz) => z > -549.5 && z < -548.5 && vz > 0 },
+    { name: 'south extreme (z=-547)', test: (z, vz) => z > -854.5 && vz > 0 },
+    { name: 'mid northbound (z=-549)', test: (z, vz) => z > -856.5 && z < -855.5 && vz < 0 },
+    { name: 'north extreme (z=-551)', test: (z, vz) => z < -857.5 && vz < 0 },
+    { name: 'mid southbound (z=-549)', test: (z, vz) => z > -856.5 && z < -855.5 && vz > 0 },
   ];
   out.mp = { phases: [] };
   for (const ph of phases) {
-    const { h, d, G } = setupOn('world6-level2-rune-garden', 0, 19.2, -522);
-    const mp = () => h.game.platforms[91]; // L2 #4 moving platform
+    const { h, d, G } = setupOn('world6-level2-rune-garden', 0, 19.2, -829);
+    const mp = () => platById(h.game, 'world6-level2-rune-garden', 4); // L2 #4 moving platform
     // Light rune-1 (#1), cross to #2, light rune-2 (MP lights), cross to #3.
-    d.walkTo(0, -525, 'mp: light rune-1');
-    d.jumpTo({ x: -1, z: -527.5 }, { x: -4, z: -531.5 }, 'single', 'mp: #1->#2');
-    d.waitEnemyCond(16, (p, vx) => p.x < -5.2 && vx < 0, 20, -2, -531.5);
-    d.walkTo(-4, -533, 'mp: light rune-2');
-    d.jumpTo({ x: -4, z: -535 }, { x: 0, z: -539.5 }, 'single', 'mp: #2->#3');
+    d.walkTo(0, -832, 'mp: light rune-1');
+    d.jumpTo({ x: -1, z: -834.5 }, { x: -4, z: -838.5 }, 'single', 'mp: #1->#2');
+    d.waitEnemyCond(24, (p, vx) => p.x < -5.2 && vx < 0, 20, -2, -838.5);
+    d.walkTo(-4, -840, 'mp: light rune-2');
+    d.jumpTo({ x: -4, z: -842 }, { x: 0, z: -846.5 }, 'single', 'mp: #2->#3');
     // Wait for the wanted phase (position + direction, two samples),
     // steering to the boarding stage on #3 while waiting.
     let prevZ = mp().z, prevF = d.frames;
@@ -768,13 +792,13 @@ function runMP() {
       const vz = (z - prevZ) / Math.max(1, d.frames - prevF);
       prevZ = z; prevF = d.frames;
       return ph.test(z, vz);
-    }, 20 * FPS, 2, -542.5);
+    }, 20 * FPS, 2, -849.5);
     const zAtBoard = fmt(mp().z);
-    const j2 = d.jumpToMP({ x: 2, z: -542.5 }, mp, (m) => ({ x: 4, z: m.z }), 'double', 'mp: #3->MP');
+    const j2 = d.jumpToMP({ x: 2, z: -849.5 }, mp, (m) => ({ x: 4, z: m.z }), 'double', 'mp: #3->MP');
     let res = { phase: ph.name, waitOk: okWait, zAtBoard, jumpToMPOk: j2.ok };
     if (j2.ok) {
       res.onMP = G.groundPlat === mp();
-      const rr = d.rideFishZ('mp: fish #3 ride', 4, -549);
+      const rr = d.rideFishZ('mp: fish #3 ride', 4, -856);
       res.fishCollected = rr.ok;
       res.fishCount = G.fish;
     }
@@ -791,7 +815,7 @@ function runMP() {
 /* Wisp indices: 15 = L1 (-4,-477), 16 = L2 wisp 1 (-4,-533),
  * 17 = L2 wisp 2 (-4,-565), 18 = L3 wisp 1 (-4,-598),
  * 19 = L3 wisp 2 (-4,-629, z-axis), 20 = L3 wisp 3 (4,-644).
- * Platform indices: L1 = 78-86, L2 = 87-96, L3 = 97-108.
+ * (Platform lookups are by levelId + local index — see platAt.)
  * Every wisp patrols THROUGH its platform's fish/rune point, so each
  * crossing waits for the wisp at the far extreme, moving away, before
  * the penguin walks in — the penguin is 12x faster than the slowest
@@ -803,26 +827,26 @@ function runMP() {
  * from the goal; L2: the secret stage is 5.83 u out; L3: the land
  * point is 5.0 u out and both secret stages stay >= 5.8 u out). */
 
-function runL1(d) {
+function l1Legs(d) {
   const G = d.G;
-  const legs = [
-    () => d.jumpTo({ x: 0, z: -461.5 }, { x: 0, z: -466.5 }, 'single', 'L1 #0->#1'),
-    () => d.walkTo(0, -469, 'L1 fish #0 (lights rune-1)'),
-    () => d.jumpTo({ x: -1, z: -471.5 }, { x: -4, z: -475.5 }, 'single', 'L1 #1->#2'),
+    return [
+    () => d.jumpTo({ x: 0, z: -768.5 }, { x: 0, z: -773.5 }, 'single', 'L1 #0->#1'),
+    () => d.walkTo(0, -776, 'L1 fish #0 (lights rune-1)'),
+    () => d.jumpTo({ x: -1, z: -778.5 }, { x: -4, z: -782.5 }, 'single', 'L1 #1->#2'),
     () => {
-      d.waitEnemyCond(15, (p, vx) => p.x < -5.6 && vx < 0, 20, -2, -475.5);
-      return d.walkTo(-4, -477, 'L1 fish #1 (wisp timed)');
+      d.waitEnemyCond(23, (p, vx) => p.x < -5.6 && vx < 0, 20, -2, -782.5);
+      return d.walkTo(-4, -784, 'L1 fish #1 (wisp timed)');
     },
-    () => d.jumpTo({ x: -4, z: -478.5 }, { x: 0, z: -483.5 }, 'single', 'L1 #2->#3 (lit seg-a)'),
-    () => d.walkTo(0, -485, 'L1 fish #2'),
-    () => d.jumpTo({ x: 0, z: -487.5 }, { x: 4, z: -490.5 }, 'single', 'L1 #3->#4'),
-    () => d.walkTo(4, -492, 'L1 fish #3'),
-    () => d.jumpTo({ x: 4, z: -494 }, { x: 0, z: -498.5 }, 'single', 'L1 #4->#5'),
-    () => d.walkTo(0, -500, 'L1 fish #4'),
-    () => d.walkTo(-2, -500, 'L1 CP1 activates'),
-    () => d.jumpTo({ x: -2, z: -502.5 }, { x: -4, z: -506.5 }, 'single', 'L1 #5->#6'),
-    () => d.jumpTo({ x: -4, z: -509.5 }, { x: 0, z: -513.5 }, 'single', 'L1 #6->#7'),
-    () => d.walkTo(2, -517, 'L1 fish #5'),
+    () => d.jumpTo({ x: -4, z: -785.5 }, { x: 0, z: -790.5 }, 'single', 'L1 #2->#3 (lit seg-a)'),
+    () => d.walkTo(0, -792, 'L1 fish #2'),
+    () => d.jumpTo({ x: 0, z: -794.5 }, { x: 4, z: -797.5 }, 'single', 'L1 #3->#4'),
+    () => d.walkTo(4, -799, 'L1 fish #3'),
+    () => d.jumpTo({ x: 4, z: -801 }, { x: 0, z: -805.5 }, 'single', 'L1 #4->#5'),
+    () => d.walkTo(0, -807, 'L1 fish #4'),
+    () => d.walkTo(-2, -807, 'L1 CP1 activates'),
+    () => d.jumpTo({ x: -2, z: -809.5 }, { x: -4, z: -813.5 }, 'single', 'L1 #5->#6'),
+    () => d.jumpTo({ x: -4, z: -816.5 }, { x: 0, z: -820.5 }, 'single', 'L1 #6->#7'),
+    () => d.walkTo(2, -824, 'L1 fish #5'),
     // SECRET detour: the direct line from the fish to the secret
     // stage (-5,-517) passes (-1,-517), 2.0 u from the goal (-1,-519)
     // — inside the 3.4 goal radius with 6 fish (fishRequired), so L1
@@ -830,107 +854,101 @@ function runL1(d) {
     // the NORTH edge of the island instead: every point stays
     // >= 3.6 u from the goal, so the level only completes at the
     // real goal walk after the secret is collected.
-    () => d.walkTo(2, -517, 'L1 secret detour north (avoid goal radius)'),
-    () => d.walkTo(4, -514, 'L1 secret detour east'),
-    () => d.walkTo(-4, -514, 'L1 secret detour west'),
-    () => d.walkTo(-5, -517, 'L1 secret stage (4.47 from goal)'),
-    () => d.jumpTo({ x: -5, z: -517 }, { x: -9, z: -518 }, 'double', 'L1 #7->#8 secret ledge'),
-    () => d.walkTo(-9, -518, 'L1 fish #6 (secret behind the arch)'),
-    () => d.jumpTo({ x: -8, z: -518 }, { x: -4, z: -517 }, 'single', 'L1 #8->#7 return'),
-    () => d.walkTo(-1, -519, 'L1 goal (7/7)'),
+    () => d.walkTo(2, -824, 'L1 secret detour north (avoid goal radius)'),
+    () => d.walkTo(4, -821, 'L1 secret detour east'),
+    () => d.walkTo(-4, -821, 'L1 secret detour west'),
+    () => d.walkTo(-5, -824, 'L1 secret stage (4.47 from goal)'),
+    () => d.jumpTo({ x: -5, z: -824 }, { x: -9, z: -825 }, 'double', 'L1 #7->#8 secret ledge'),
+    () => d.walkTo(-9, -825, 'L1 fish #6 (secret behind the arch)'),
+    () => d.jumpTo({ x: -8, z: -825 }, { x: -4, z: -824 }, 'single', 'L1 #8->#7 return'),
+    () => d.walkTo(-1, -826, 'L1 goal (7/7)'),
   ];
-  for (const leg of legs) {
-    const r = leg();
-    if (!r.ok) return { ok: false, fail: 'L1 leg failed: ' + (r.leg || '?') + ' — ' + (r.note || ''), legs: d.log, final: d.state() };
-    if (G.levelId !== 'world6-level1-first-light' && G.state === 'playing') break; // chained to L2
-  }
-  const fish = G.levelFish['world6-level1-first-light'] || 0;
-  const done = !!G.levelsDone['world6-level1-first-light'];
-  return { ok: done && fish === 7, fish, done, levelId: G.levelId, legs: d.log, final: d.state() };
 }
 
-function runL2(d) {
+function runL1(d, opts) {
+  const r = runLegs(d, l1Legs(d), 'world6-level1-first-light', 7, opts, ((opts && opts.breakMode) || 'chain'), 'L1');
+  return r;
+}
+
+function l2Legs(d) {
   const G = d.G;
-  const mp = () => d.game.platforms[91]; // L2 #4 moving platform
-  const legs = [
-    () => d.jumpTo({ x: 0, z: -518.5 }, { x: 0, z: -522.5 }, 'single', 'L2 #0->#1'),
-    () => d.walkTo(0, -525, 'L2 fish #0 (lights rune-1)'),
-    () => d.jumpTo({ x: -1, z: -527.5 }, { x: -4, z: -531.5 }, 'single', 'L2 #1->#2'),
+  const mp = () => platById(d.game, 'world6-level2-rune-garden', 4); // L2 #4 moving platform
+    return [
+    () => d.jumpTo({ x: 0, z: -825.5 }, { x: 0, z: -829.5 }, 'single', 'L2 #0->#1'),
+    () => d.walkTo(0, -832, 'L2 fish #0 (lights rune-1)'),
+    () => d.jumpTo({ x: -1, z: -834.5 }, { x: -4, z: -838.5 }, 'single', 'L2 #1->#2'),
     () => {
-      d.waitEnemyCond(16, (p, vx) => p.x < -5.2 && vx < 0, 20, -2, -531.5);
-      return d.walkTo(-4, -533, 'L2 fish #1 (lights rune-2, wisp timed)');
+      d.waitEnemyCond(24, (p, vx) => p.x < -5.2 && vx < 0, 20, -2, -838.5);
+      return d.walkTo(-4, -840, 'L2 fish #1 (lights rune-2, wisp timed)');
     },
-    () => d.jumpTo({ x: -4, z: -535 }, { x: 0, z: -539.5 }, 'single', 'L2 #2->#3 (lit seg-a)'),
-    () => d.walkTo(0, -541, 'L2 fish #2'),
+    () => d.jumpTo({ x: -4, z: -842 }, { x: 0, z: -846.5 }, 'single', 'L2 #2->#3 (lit seg-a)'),
+    () => d.walkTo(0, -848, 'L2 fish #2'),
     // Board the moving platform at its SOUTH extreme (shortest jump
     // from #3: 5.4 u diagonal), then ride until fish #3 is collected.
     () => {
-      const okWait = d.waitFor(() => mp().z > -547.5, 10 * FPS, 2, -542.5);
+      const okWait = d.waitFor(() => mp().z > -854.5, 10 * FPS, 2, -849.5);
       if (!okWait) return { ok: false, leg: 'L2 wait MP south extreme', note: 'TIMEOUT' };
       return { ok: true, leg: 'L2 wait MP south extreme', note: 'MP at z=' + fmt(mp().z) };
     },
-    () => d.jumpToMP({ x: 2, z: -542.5 }, mp, (m) => ({ x: 4, z: m.z }), 'double', 'L2 #3->MP (double, south phase)'),
-    () => d.rideFishZ('L2 MP fish #3 ride', 4, -549),
+    () => d.jumpToMP({ x: 2, z: -849.5 }, mp, (m) => ({ x: 4, z: m.z }), 'double', 'L2 #3->MP (double, south phase)'),
+    () => d.rideFishZ('L2 MP fish #3 ride', 4, -856),
     // Exit at the NORTH extreme: the gap to #5 is 3 u from there
     // (7 u from the south extreme — too far). Wait on the ride,
     // steering to the fish point, until the MP is near north.
     () => {
-      const okWait = d.waitFor(() => mp().z < -550.3, 10 * FPS, 4, -549);
+      const okWait = d.waitFor(() => mp().z < -857.3, 10 * FPS, 4, -856);
       if (!okWait) return { ok: false, leg: 'L2 wait MP north extreme', note: 'TIMEOUT' };
       return { ok: true, leg: 'L2 wait MP north extreme', note: 'MP at z=' + fmt(mp().z) };
     },
-    () => d.jumpFromMP({ x: 2, z: -555.5 }, d.game.platforms[92], 'double', 'L2 MP->#5 exit jump'),
-    () => d.walkTo(0, -557, 'L2 fish #4'),
-    () => d.walkTo(-2, -557, 'L2 CP1 activates'),
-    () => d.jumpTo({ x: -2, z: -559.5 }, { x: -4, z: -563.5 }, 'single', 'L2 #5->#6'),
+    () => d.jumpFromMP({ x: 2, z: -862.5 }, platById(d.game, 'world6-level2-rune-garden', 5), 'double', 'L2 MP->#5 exit jump'),
+    () => d.walkTo(0, -864, 'L2 fish #4'),
+    () => d.walkTo(-2, -864, 'L2 CP1 activates'),
+    () => d.jumpTo({ x: -2, z: -866.5 }, { x: -4, z: -870.5 }, 'single', 'L2 #5->#6'),
     () => {
       // Rune-3 sits ON wisp-2's patrol line (-4,-565): wait for the
       // wisp at the west extreme, moving away, then step on the rune
       // and clear east at once (the wisp needs ~2.4 s to return).
-      d.waitEnemyCond(17, (p, vx) => p.x < -5.2 && vx < 0, 20, -2, -563.5);
-      return d.walkTo(-4, -565, 'L2 light rune-3 (wisp timed)');
+      d.waitEnemyCond(25, (p, vx) => p.x < -5.2 && vx < 0, 20, -2, -870.5);
+      return d.walkTo(-4, -872, 'L2 light rune-3 (wisp timed)');
     },
-    () => d.walkTo(-2, -566, 'L2 clear the wisp line'),
-    () => d.jumpTo({ x: -2, z: -566.5 }, { x: 0, z: -571.5 }, 'single', 'L2 #6->#7 (lit seg-c)'),
-    () => d.walkTo(0, -573, 'L2 fish #5'),
-    () => d.jumpTo({ x: 0, z: -575.5 }, { x: 0, z: -578.5 }, 'single', 'L2 #7->#8'),
-    () => d.walkTo(2, -580, 'L2 fish #6'),
+    () => d.walkTo(-2, -873, 'L2 clear the wisp line'),
+    () => d.jumpTo({ x: -2, z: -873.5 }, { x: 0, z: -878.5 }, 'single', 'L2 #6->#7 (lit seg-c)'),
+    () => d.walkTo(0, -880, 'L2 fish #5'),
+    () => d.jumpTo({ x: 0, z: -882.5 }, { x: 0, z: -885.5 }, 'single', 'L2 #7->#8'),
+    () => d.walkTo(2, -887, 'L2 fish #6'),
     // SECRET: stage (5,-581) is 5.83 u from the goal (0,-584) — the
     // goal cannot fire early (7 fish = fishRequired are already held).
-    () => d.walkTo(5, -581, 'L2 secret stage (5.83 from goal)'),
-    () => d.jumpTo({ x: 5, z: -581 }, { x: 9, z: -581 }, 'double', 'L2 #8->#9 secret ledge (lit seg-d)'),
-    () => d.walkTo(9, -581, 'L2 fish #7 (secret third-rune ledge)'),
-    () => d.jumpTo({ x: 8, z: -581 }, { x: 5, z: -581 }, 'single', 'L2 #9->#8 return'),
-    () => d.walkTo(0, -584, 'L2 goal (8/8)'),
+    () => d.walkTo(5, -888, 'L2 secret stage (5.83 from goal)'),
+    () => d.jumpTo({ x: 5, z: -888 }, { x: 9, z: -888 }, 'double', 'L2 #8->#9 secret ledge (lit seg-d)'),
+    () => d.walkTo(9, -888, 'L2 fish #7 (secret third-rune ledge)'),
+    () => d.jumpTo({ x: 8, z: -888 }, { x: 5, z: -888 }, 'single', 'L2 #9->#8 return'),
+    () => d.walkTo(0, -891, 'L2 goal (8/8)'),
   ];
-  for (const leg of legs) {
-    const r = leg();
-    if (!r.ok) return { ok: false, fail: 'L2 leg failed: ' + (r.leg || '?') + ' — ' + (r.note || ''), legs: d.log, final: d.state() };
-    if (G.levelId !== 'world6-level2-rune-garden' && G.state === 'playing') break; // chained to L3
-  }
-  const fish = G.levelFish['world6-level2-rune-garden'] || 0;
-  const done = !!G.levelsDone['world6-level2-rune-garden'];
-  return { ok: done && fish === 8, fish, done, levelId: G.levelId, legs: d.log, final: d.state() };
 }
 
-function runL3(d) {
+function runL2(d, opts) {
+  const r = runLegs(d, l2Legs(d), 'world6-level2-rune-garden', 8, opts, ((opts && opts.breakMode) || 'chain'), 'L2');
+  return r;
+}
+
+function l3Legs(d) {
   const G = d.G;
-  const legs = [
-    () => d.jumpTo({ x: 0, z: -583.5 }, { x: 0, z: -587.5 }, 'single', 'L3 #0->#1'),
-    () => d.walkTo(0, -590, 'L3 fish #0 (lights rune-1)'),
-    () => d.jumpTo({ x: -1, z: -592.5 }, { x: -4, z: -596.5 }, 'single', 'L3 #1->#2'),
+    return [
+    () => d.jumpTo({ x: 0, z: -890.5 }, { x: 0, z: -894.5 }, 'single', 'L3 #0->#1'),
+    () => d.walkTo(0, -897, 'L3 fish #0 (lights rune-1)'),
+    () => d.jumpTo({ x: -1, z: -899.5 }, { x: -4, z: -903.5 }, 'single', 'L3 #1->#2'),
     () => {
-      d.waitEnemyCond(18, (p, vx) => p.x < -5.2 && vx < 0, 20, -2, -596.5);
-      return d.walkTo(-4, -598, 'L3 fish #1 (wisp timed)');
+      d.waitEnemyCond(26, (p, vx) => p.x < -5.2 && vx < 0, 20, -2, -903.5);
+      return d.walkTo(-4, -905, 'L3 fish #1 (wisp timed)');
     },
-    () => d.jumpTo({ x: -4, z: -599.5 }, { x: 0, z: -604.5 }, 'single', 'L3 #2->#3 (lit seg-a)'),
-    () => d.walkTo(0, -606, 'L3 fish #2'),
-    () => d.jumpTo({ x: 0, z: -608.5 }, { x: 4, z: -611.5 }, 'single', 'L3 #3->#4'),
-    () => d.walkTo(4, -613, 'L3 fish #3 (lights rune-2)'),
-    () => d.jumpTo({ x: 4, z: -615 }, { x: 0, z: -619.5 }, 'single', 'L3 #4->#5'),
-    () => d.walkTo(0, -621, 'L3 fish #4'),
-    () => d.walkTo(-2, -621, 'L3 CP1 activates'),
-    () => d.jumpTo({ x: -2, z: -623.5 }, { x: -1.5, z: -627.5 }, 'single', 'L3 #5->#6 (east of the patrol)'),
+    () => d.jumpTo({ x: -4, z: -906.5 }, { x: 0, z: -911.5 }, 'single', 'L3 #2->#3 (lit seg-a)'),
+    () => d.walkTo(0, -913, 'L3 fish #2'),
+    () => d.jumpTo({ x: 0, z: -915.5 }, { x: 4, z: -918.5 }, 'single', 'L3 #3->#4'),
+    () => d.walkTo(4, -920, 'L3 fish #3 (lights rune-2)'),
+    () => d.jumpTo({ x: 4, z: -922 }, { x: 0, z: -926.5 }, 'single', 'L3 #4->#5'),
+    () => d.walkTo(0, -928, 'L3 fish #4'),
+    () => d.walkTo(-2, -928, 'L3 CP1 activates'),
+    () => d.jumpTo({ x: -2, z: -930.5 }, { x: -1.5, z: -934.5 }, 'single', 'L3 #5->#6 (east of the patrol)'),
     () => {
       // Wisp-2 patrols the Z axis through fish #5 / rune-3 (-4,-629)
       // with range 1.2 — it can never be 2 u away. Wait for it at
@@ -943,24 +961,53 @@ function runL3(d) {
       // penguin walked north to the stage, and caught it at
       // (-3.3,-630.3) — 0.76 u away. The north-extreme wait gives
       // the penguin the whole southbound leg as its window.)
-      d.waitEnemyCond(19, (p, vx, vz) => p.z > -627.9 && vz > 0, 20, -1.5, -628.5);
+      d.waitEnemyCond(27, (p, vx, vz) => p.z > -934.9 && vz > 0, 20, -1.5, -935.5);
       // Target (-3.5,-629) with a tight arrive radius: the fish sits
       // 0.5 u west of it (collected on arrival), the rune 0.5 u west
       // (lit on arrival), and the wisp is at its south extreme while
       // the penguin is there. The earlier (-3.1,-629) target stopped
       // 1.34 u from the fish — outside the 0.95 pickup radius — so
       // the fish was never collected even though the walk "arrived".
-      return d.walkTo(-3.5, -629, 'L3 fish #5 + rune-3 (east of the patrol)', 25, { arrive: 0.15 });
+      return d.walkTo(-3.5, -936, 'L3 fish #5 + rune-3 (east of the patrol)', 25,
+        /* WS-FIX4 (2026-12-07): explicit deadband 0.07 < arrive 0.15 — with the
+           default deadband 0.25 the penguin stopped ~0.16 short of the target
+           (inside the deadband, outside arrive) and stood on the wisp patrol
+           line until wisp-2 hit it 3 times (seed 2026, state=over). The
+           deadband is passed per-leg, not clamped globally: a global clamp
+           broke the W6-L3 deaths continuation ('#6->#7' wisp hit). */
+        { arrive: 0.15, deadband: 0.07 });
     },
-    () => d.jumpTo({ x: -3, z: -631 }, { x: 0, z: -635.5 }, 'single', 'L3 #6->#7 (lit seg-b)'),
-    () => d.walkTo(0, -637, 'L3 fish #6'),
-    () => d.jumpTo({ x: 0, z: -639 }, { x: 4, z: -642.5 }, 'single', 'L3 #7->#8'),
+    () => {
+      // WS-FIX3 (PP-121): after a CP1 fall, rune-2 (on #4, BEHIND the
+      // checkpoint) is dark — respawn resets lit, and the route
+      // forward never re-steps it, so seg-b stays dark and #6->#7
+      // falls through. A real player walks back to #4, re-lights
+      // rune-2 (its order predecessors are litOnce, so the gate
+      // allows it), and returns. In a no-fall run rune-2 is already
+      // lit and this is a no-op.
+      const r2 = d.game.runes.filter((r) => r.levelId === 'world6-level3-the-long-night' && r.order === 2)[0];
+      if (r2 && r2.lit) return { ok: true, leg: 'L3 rune-2 already lit', note: 'no re-light detour' };
+      const back5 = d.walkTo(0, -928, 'L3 re-light: back to #5');
+      if (!back5.ok) return back5;
+      const relight = d.walkTo(4, -920, 'L3 re-light: step on rune-2');
+      if (!relight.ok) return relight;
+      const fwd5 = d.walkTo(0, -928, 'L3 re-light: forward to #5');
+      if (!fwd5.ok) return fwd5;
+      const to6 = d.jumpTo({ x: -2, z: -930.5 }, { x: -1.5, z: -934.5 }, 'single', 'L3 re-light: #5->#6 again');
+      if (!to6.ok) return to6;
+      const r2b = d.game.runes.filter((r) => r.levelId === 'world6-level3-the-long-night' && r.order === 2)[0];
+      if (!r2b || !r2b.lit) return { ok: false, leg: 'L3 re-light rune-2', note: 'rune-2 still dark after re-stepping' };
+      return { ok: true, leg: 'L3 re-light rune-2', note: 'seg-b lit again' };
+    },
+    () => d.jumpTo({ x: -3, z: -938 }, { x: 0, z: -942.5 }, 'single', 'L3 #6->#7 (lit seg-b)'),
+    () => d.walkTo(0, -944, 'L3 fish #6'),
+    () => d.jumpTo({ x: 0, z: -946 }, { x: 4, z: -949.5 }, 'single', 'L3 #7->#8'),
     () => {
       // Wisp-3 patrols z=-644 across x 2.5..5.5: wait for it at the
       // EAST extreme, moving away, then cross west to the run-up
       // (the wisp needs ~3 s to come back to the crossing point).
-      d.waitEnemyCond(20, (p, vx) => p.x > 5.2 && vx > 0, 20, 4, -642.5);
-      return d.walkTo(2, -643.5, 'L3 cross to the west run-up (wisp timed)');
+      d.waitEnemyCond(28, (p, vx) => p.x > 5.2 && vx > 0, 20, 4, -949.5);
+      return d.walkTo(2, -950.5, 'L3 cross to the west run-up (wisp timed)');
     },
     // #8->#9 is 4.5 u with a 0.8 rise. A running SINGLE jump from
     // the north edge clears it — seed 12345 landed it once (apex
@@ -978,41 +1025,37 @@ function runL3(d) {
     // platform. Steering straight north keeps it on #8 to the edge.
     // The wisp never comes west of x=2.5, and it is at the east
     // extreme while the penguin crosses its line.
-    () => d.sprintJumpTo({ x: 2, z: -643.5 }, (pos) => pos.z < -646.2, { x: 2, z: -652.5 }, 'double', 'L3 #8->#9 (running double)'),
-    () => d.walkTo(-5, -654, 'L3 high-ledge stage (7.07 from goal)'),
-    () => d.jumpTo({ x: -5, z: -654 }, { x: -9, z: -654 }, 'double', 'L3 #9->#10 high ledge (secret)'),
-    () => d.walkTo(-9, -654, 'L3 fish #7 (secret high route)'),
-    () => d.jumpTo({ x: -8, z: -654 }, { x: -5, z: -654 }, 'single', 'L3 #10->#9 return'),
+    () => d.sprintJumpTo({ x: 2, z: -950.5 }, (pos) => pos.z < -953.2, { x: 2, z: -959.5 }, 'double', 'L3 #8->#9 (running double)'),
+    () => d.walkTo(-5, -961, 'L3 high-ledge stage (7.07 from goal)'),
+    () => d.jumpTo({ x: -5, z: -961 }, { x: -9, z: -961 }, 'double', 'L3 #9->#10 high ledge (secret)'),
+    () => d.walkTo(-9, -961, 'L3 fish #7 (secret high route)'),
+    () => d.jumpTo({ x: -8, z: -961 }, { x: -5, z: -961 }, 'single', 'L3 #10->#9 return'),
     // EASTWARD CROSSING detour: the straight line from (-5,-654) to
     // (5,-656) passes 3.52 u from the goal at its closest — inside
     // steering oscillation of the 3.4 radius with 8 fish held, so the
     // level would win early with the chain secret uncollected.
     // Route around the NORTH edge of the goal island instead: every
     // point stays >= 5.8 u from the goal.
-    () => d.walkTo(-5, -652, 'L3 north-edge detour (avoid goal radius)'),
-    () => d.walkTo(5, -652, 'L3 north-edge detour east'),
-    () => d.walkTo(5, -656, 'L3 chain-ledge stage (5.83 from goal)'),
-    () => d.jumpTo({ x: 5, z: -656 }, { x: 9, z: -658 }, 'double', 'L3 #9->#11 chain ledge (lit seg-d, secret)'),
-    () => d.walkTo(9, -658, 'L3 fish #8 (secret behind the chain)'),
-    () => d.jumpTo({ x: 8, z: -658 }, { x: 5, z: -656 }, 'single', 'L3 #11->#9 return'),
+    () => d.walkTo(-5, -959, 'L3 north-edge detour (avoid goal radius)'),
+    () => d.walkTo(5, -959, 'L3 north-edge detour east'),
+    () => d.walkTo(5, -963, 'L3 chain-ledge stage (5.83 from goal)'),
+    () => d.jumpTo({ x: 5, z: -963 }, { x: 9, z: -965 }, 'double', 'L3 #9->#11 chain ledge (lit seg-d, secret)'),
+    () => d.walkTo(9, -965, 'L3 fish #8 (secret behind the chain)'),
+    () => d.jumpTo({ x: 8, z: -965 }, { x: 5, z: -963 }, 'single', 'L3 #11->#9 return'),
     () => {
       // the goal check fires at 3.4 from the goal, before walkTo can
       // "arrive" at (0,-659) — the win IS the arrival.
-      const r = d.walkTo(0, -659, 'L3 goal (9/9) — win World 6');
+      const r = d.walkTo(0, -966, 'L3 goal (9/9) — win World 6');
       if (d.G.state === 'won') return { ok: true, leg: 'L3 goal (9/9) — win World 6', note: 'WON with 9/9 fish' };
       return r;
     },
   ];
-  for (const leg of legs) {
-    const r = leg();
-    if (!r.ok) return { ok: false, fail: 'L3 leg failed: ' + (r.leg || '?') + ' — ' + (r.note || ''), legs: d.log, final: d.state() };
-    if (G.state === 'won') break;
-  }
-  const fish = G.levelFish['world6-level3-the-long-night'] || 0;
-  const done = !!G.levelsDone['world6-level3-the-long-night'];
-  const ok = G.state === 'won' && done && fish === 9;
-  return { ok, fish, done, levelId: G.levelId, legs: d.log, final: d.state(),
-    fail: ok ? undefined : 'L3 won with ' + fish + '/9 fish (done=' + done + ', state=' + G.state + ')' };
+}
+
+function runL3(d, opts) {
+  const r = runLegs(d, l3Legs(d), 'world6-level3-the-long-night', 9, opts, ((opts && opts.breakMode) || 'win'), 'L3');
+  if (!r.ok && !r.fail) r.fail = 'L3 won with ' + r.fish + '/9 fish (done=' + r.done + ', state=' + d.G.state + ')';
+  return r;
 }
 
 /* One chained full-world completionist run (all 24 fish). */
@@ -1103,29 +1146,29 @@ function runDeath() {
     h.game.startGameAtWorld(6);
     d.frame(30);
     const pre = [
-      () => d.jumpTo({ x: 0, z: -461.5 }, { x: 0, z: -466.5 }, 'single', 'death L1: #0->#1'),
-      () => d.walkTo(0, -469, 'death L1: fish #0'),
-      () => d.jumpTo({ x: -1, z: -471.5 }, { x: -4, z: -475.5 }, 'single', 'death L1: #1->#2'),
+      () => d.jumpTo({ x: 0, z: -768.5 }, { x: 0, z: -773.5 }, 'single', 'death L1: #0->#1'),
+      () => d.walkTo(0, -776, 'death L1: fish #0'),
+      () => d.jumpTo({ x: -1, z: -778.5 }, { x: -4, z: -782.5 }, 'single', 'death L1: #1->#2'),
       () => {
-        d.waitEnemyCond(15, (p, vx) => p.x < -5.6 && vx < 0, 20, -2, -475.5);
-        return d.walkTo(-4, -477, 'death L1: fish #1');
+        d.waitEnemyCond(23, (p, vx) => p.x < -5.6 && vx < 0, 20, -2, -782.5);
+        return d.walkTo(-4, -784, 'death L1: fish #1');
       },
-      () => d.jumpTo({ x: -4, z: -478.5 }, { x: 0, z: -483.5 }, 'single', 'death L1: #2->#3'),
-      () => d.walkTo(0, -485, 'death L1: fish #2'),
-      () => d.jumpTo({ x: 0, z: -487.5 }, { x: 4, z: -490.5 }, 'single', 'death L1: #3->#4'),
-      () => d.walkTo(4, -492, 'death L1: fish #3'),
-      () => d.jumpTo({ x: 4, z: -494 }, { x: 0, z: -498.5 }, 'single', 'death L1: #4->#5'),
-      () => d.walkTo(0, -500, 'death L1: fish #4'),
-      () => d.walkTo(-2, -500, 'death L1: CP1 activates'),
+      () => d.jumpTo({ x: -4, z: -785.5 }, { x: 0, z: -790.5 }, 'single', 'death L1: #2->#3'),
+      () => d.walkTo(0, -792, 'death L1: fish #2'),
+      () => d.jumpTo({ x: 0, z: -794.5 }, { x: 4, z: -797.5 }, 'single', 'death L1: #3->#4'),
+      () => d.walkTo(4, -799, 'death L1: fish #3'),
+      () => d.jumpTo({ x: 4, z: -801 }, { x: 0, z: -805.5 }, 'single', 'death L1: #4->#5'),
+      () => d.walkTo(0, -807, 'death L1: fish #4'),
+      () => d.walkTo(-2, -807, 'death L1: CP1 activates'),
     ];
     let ok = true;
     for (const leg of pre) { const r = leg(); if (!r.ok) { ok = false; break; } }
-    const cpActive = h.game.checkpoints[14].active;
+    const cpActive = cpById(h.game, 'world6-level1-first-light', 0).active;
     const spawnAfterCp = { x: G.spawn.x, y: G.spawn.y, z: G.spawn.z };
     const fishBefore = G.levelFish['world6-level1-first-light'] || 0;
     const heartsBefore = G.hearts;
     const rune1LitBeforeFall = runeOf(h, 'world6-level1-first-light', 1).lit;
-    const segALitBeforeFall = h.game.platforms[81].lit;
+    const segALitBeforeFall = platById(h.game, 'world6-level1-first-light', 3).lit;
     const f0 = d.fellCount;
     d.hold('KeyD'); // walk east off #5's edge into the void
     let fell = false;
@@ -1139,14 +1182,14 @@ function runDeath() {
       fishBefore, fishAfter: G.levelFish['world6-level1-first-light'] || 0,
       rune1LitBeforeFall, segALitBeforeFall,
       rune1LitAfterRespawn: runeOf(h, 'world6-level1-first-light', 1).lit,
-      segALitAfterRespawn: h.game.platforms[81].lit,
+      segALitAfterRespawn: platById(h.game, 'world6-level1-first-light', 3).lit,
       respawnPos: [fmt(G.pos.x), fmt(G.pos.y), fmt(G.pos.z)],
       expectedSpawn: [fmt(spawnAfterCp.x), fmt(spawnAfterCp.y), fmt(spawnAfterCp.z)],
       pass: ok && cpActive && fell && G.hearts === heartsBefore - 1 &&
         (G.levelFish['world6-level1-first-light'] || 0) === fishBefore &&
         rune1LitBeforeFall && segALitBeforeFall &&
         runeOf(h, 'world6-level1-first-light', 1).lit === false &&
-        h.game.platforms[81].lit === false &&
+        platById(h.game, 'world6-level1-first-light', 3).lit === false &&
         Math.hypot(G.pos.x - spawnAfterCp.x, G.pos.z - spawnAfterCp.z) < 0.1 &&
         Math.abs(G.pos.y - spawnAfterCp.y) < 0.15,
     };
@@ -1163,34 +1206,34 @@ function runDeath() {
     const l1 = runL1(d);
     if (!l1.ok) { out.death.l2 = { pass: false, note: 'L1 route failed: ' + l1.fail }; }
     else {
-      const mp = () => d.game.platforms[91];
+      const mp = () => platById(d.game, 'world6-level2-rune-garden', 4);
       const pre = [
-        () => d.jumpTo({ x: 0, z: -518.5 }, { x: 0, z: -522.5 }, 'single', 'death L2: #0->#1'),
-        () => d.walkTo(0, -525, 'death L2: fish #0'),
-        () => d.jumpTo({ x: -1, z: -527.5 }, { x: -4, z: -531.5 }, 'single', 'death L2: #1->#2'),
+        () => d.jumpTo({ x: 0, z: -825.5 }, { x: 0, z: -829.5 }, 'single', 'death L2: #0->#1'),
+        () => d.walkTo(0, -832, 'death L2: fish #0'),
+        () => d.jumpTo({ x: -1, z: -834.5 }, { x: -4, z: -838.5 }, 'single', 'death L2: #1->#2'),
         () => {
-          d.waitEnemyCond(16, (p, vx) => p.x < -5.2 && vx < 0, 20, -2, -531.5);
-          return d.walkTo(-4, -533, 'death L2: fish #1');
+          d.waitEnemyCond(24, (p, vx) => p.x < -5.2 && vx < 0, 20, -2, -838.5);
+          return d.walkTo(-4, -840, 'death L2: fish #1');
         },
-        () => d.jumpTo({ x: -4, z: -535 }, { x: 0, z: -539.5 }, 'single', 'death L2: #2->#3'),
-        () => d.walkTo(0, -541, 'death L2: fish #2'),
+        () => d.jumpTo({ x: -4, z: -842 }, { x: 0, z: -846.5 }, 'single', 'death L2: #2->#3'),
+        () => d.walkTo(0, -848, 'death L2: fish #2'),
         () => {
-          const okWait = d.waitFor(() => mp().z > -547.5, 10 * FPS, 2, -542.5);
+          const okWait = d.waitFor(() => mp().z > -854.5, 10 * FPS, 2, -849.5);
           return { ok: okWait, leg: 'death L2: wait MP south extreme', note: okWait ? '' : 'TIMEOUT' };
         },
-        () => d.jumpToMP({ x: 2, z: -542.5 }, mp, (m) => ({ x: 4, z: m.z }), 'double', 'death L2: #3->MP'),
-        () => d.rideFishZ('death L2: MP fish #3 ride', 4, -549),
+        () => d.jumpToMP({ x: 2, z: -849.5 }, mp, (m) => ({ x: 4, z: m.z }), 'double', 'death L2: #3->MP'),
+        () => d.rideFishZ('death L2: MP fish #3 ride', 4, -856),
         () => {
-          const okWait = d.waitFor(() => mp().z < -550.3, 10 * FPS, 4, -549);
+          const okWait = d.waitFor(() => mp().z < -857.3, 10 * FPS, 4, -856);
           return { ok: okWait, leg: 'death L2: wait MP north extreme', note: okWait ? '' : 'TIMEOUT' };
         },
-        () => d.jumpFromMP({ x: 2, z: -555.5 }, d.game.platforms[92], 'double', 'death L2: MP->#5 exit jump'),
-        () => d.walkTo(0, -557, 'death L2: fish #4'),
-        () => d.walkTo(-2, -557, 'death L2: CP1 activates'),
+        () => d.jumpFromMP({ x: 2, z: -862.5 }, platById(d.game, 'world6-level2-rune-garden', 5), 'double', 'death L2: MP->#5 exit jump'),
+        () => d.walkTo(0, -864, 'death L2: fish #4'),
+        () => d.walkTo(-2, -864, 'death L2: CP1 activates'),
       ];
       let ok = true;
       for (const leg of pre) { const r = leg(); if (!r.ok) { ok = false; break; } }
-      const cpActive = h.game.checkpoints[16].active;
+      const cpActive = cpById(h.game, 'world6-level2-rune-garden', 0).active;
       const spawnAfterCp = { x: G.spawn.x, y: G.spawn.y, z: G.spawn.z };
       const fishBefore = G.levelFish['world6-level2-rune-garden'] || 0;
       const heartsBefore = G.hearts;
@@ -1229,24 +1272,24 @@ function runDeath() {
       out.death.l3 = { pass: false, note: 'route to L3 failed: ' + (l1.fail || (l2 && l2.fail)) };
     } else {
       const pre = [
-        () => d.jumpTo({ x: 0, z: -583.5 }, { x: 0, z: -587.5 }, 'single', 'death L3: #0->#1'),
-        () => d.walkTo(0, -590, 'death L3: fish #0'),
-        () => d.jumpTo({ x: -1, z: -592.5 }, { x: -4, z: -596.5 }, 'single', 'death L3: #1->#2'),
+        () => d.jumpTo({ x: 0, z: -890.5 }, { x: 0, z: -894.5 }, 'single', 'death L3: #0->#1'),
+        () => d.walkTo(0, -897, 'death L3: fish #0'),
+        () => d.jumpTo({ x: -1, z: -899.5 }, { x: -4, z: -903.5 }, 'single', 'death L3: #1->#2'),
         () => {
-          d.waitEnemyCond(18, (p, vx) => p.x < -5.2 && vx < 0, 20, -2, -596.5);
-          return d.walkTo(-4, -598, 'death L3: fish #1');
+          d.waitEnemyCond(26, (p, vx) => p.x < -5.2 && vx < 0, 20, -2, -903.5);
+          return d.walkTo(-4, -905, 'death L3: fish #1');
         },
-        () => d.jumpTo({ x: -4, z: -599.5 }, { x: 0, z: -604.5 }, 'single', 'death L3: #2->#3'),
-        () => d.walkTo(0, -606, 'death L3: fish #2'),
-        () => d.jumpTo({ x: 0, z: -608.5 }, { x: 4, z: -611.5 }, 'single', 'death L3: #3->#4'),
-        () => d.walkTo(4, -613, 'death L3: fish #3'),
-        () => d.jumpTo({ x: 4, z: -615 }, { x: 0, z: -619.5 }, 'single', 'death L3: #4->#5'),
-        () => d.walkTo(0, -621, 'death L3: fish #4'),
-        () => d.walkTo(-2, -621, 'death L3: CP1 activates'),
+        () => d.jumpTo({ x: -4, z: -906.5 }, { x: 0, z: -911.5 }, 'single', 'death L3: #2->#3'),
+        () => d.walkTo(0, -913, 'death L3: fish #2'),
+        () => d.jumpTo({ x: 0, z: -915.5 }, { x: 4, z: -918.5 }, 'single', 'death L3: #3->#4'),
+        () => d.walkTo(4, -920, 'death L3: fish #3'),
+        () => d.jumpTo({ x: 4, z: -922 }, { x: 0, z: -926.5 }, 'single', 'death L3: #4->#5'),
+        () => d.walkTo(0, -928, 'death L3: fish #4'),
+        () => d.walkTo(-2, -928, 'death L3: CP1 activates'),
       ];
       let ok = true;
       for (const leg of pre) { const r = leg(); if (!r.ok) { ok = false; break; } }
-      const cpActive = h.game.checkpoints[18].active;
+      const cpActive = cpById(h.game, 'world6-level3-the-long-night', 0).active;
       const spawnAfterCp = { x: G.spawn.x, y: G.spawn.y, z: G.spawn.z };
       const fishBefore = G.levelFish['world6-level3-the-long-night'] || 0;
       const heartsBefore = G.hearts;
@@ -1288,7 +1331,7 @@ function runHazard() {
     const d = makeDriver(h);
     const G = d.G;
     h.game.startGameAtWorld(6);
-    G.pos.set(-4, 16.8, -477); G.vel.set(0, 0, 0);
+    G.pos.set(-4, 16.8, -784); G.vel.set(0, 0, 0);
     d.frame(30);
     // heartsBefore is read AFTER the settle on purpose: the penguin
     // stands on the patrol line, so the wisp may already hit it
@@ -1328,8 +1371,8 @@ function runHazard() {
   // (documented): the penguin is placed above the segment and falls
   // straight through it into the void.
   {
-    const { h, d, G } = setupOn('world6-level2-rune-garden', 0, 21.5, -541);
-    const segA = h.game.platforms[90];
+    const { h, d, G } = setupOn('world6-level2-rune-garden', 0, 21.5, -848);
+    const segA = platById(h.game, 'world6-level2-rune-garden', 3);
     const heartsBefore = G.hearts;
     const f0 = d.fellCount;
     let fell = false;
@@ -1341,9 +1384,9 @@ function runHazard() {
       type: 'unlit path fall-through', segALit: segA.lit, fellThrough: fell,
       heartsBefore, heartsAfter: G.hearts,
       respawnPos: [fmt(G.pos.x), fmt(G.pos.y), fmt(G.pos.z)],
-      respawnIsL1Spawn: Math.hypot(G.pos.x - 0, G.pos.z - (-457)) < 0.1,
+      respawnIsL1Spawn: Math.hypot(G.pos.x - 0, G.pos.z - (-764)) < 0.1,
       pass: segA.lit === false && fell && G.hearts === heartsBefore - 1 &&
-        Math.hypot(G.pos.x - 0, G.pos.z - (-457)) < 0.1,
+        Math.hypot(G.pos.x - 0, G.pos.z - (-764)) < 0.1,
     };
     out.hazard.unlitPath = res;
     console.log('  hazard unlit path: ' + JSON.stringify(res));
@@ -1468,10 +1511,10 @@ function runVisual() {
   // F3: fish glow gold; checkpoints grey until activated, green after.
   {
     const fishGlow = g.fishes.filter((f) => (f.levelId || '').indexOf('world6-') === 0 && f.glow).length;
-    const cp = g.checkpoints[14]; // L1 CP1
+    const cp = cpById(g, 'world6-level1-first-light', 0); // L1 CP1
     const greyBefore = cp.visual.flag.material.color.hex;
     g.startGameAtWorld(6);
-    G.pos.set(-2, 18, -500); G.vel.set(0, 0, 0);
+    G.pos.set(-2, 18, -807); G.vel.set(0, 0, 0);
     h.runFrames(30, 1 / FPS);
     const greenAfter = cp.visual.flag.material.color.hex;
     v.f3 = {
@@ -1511,7 +1554,7 @@ function runVisual() {
 }
 
 /* ---------------- main ---------------- */
-(function main() {
+function main() {
   const args = process.argv.slice(2);
   const want = (s) => args.length === 0 || args.includes('all') || args.includes(s);
   const results = {};
@@ -1528,4 +1571,7 @@ function runVisual() {
   const ok = Object.values(results).every((v) => v === true ||
     (v && typeof v === 'object' && v.pass !== false && v.ok !== false));
   process.exitCode = ok ? 0 : 1;
-})();
+}
+
+if (require.main === module) main();
+module.exports = { runL1, runL2, runL3, runWorld, l1Legs, l2Legs, l3Legs };

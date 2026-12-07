@@ -87,28 +87,50 @@ async function launchElectron(w, h) {
       ELECTRON_DISABLE_SANDBOX: '1',
     },
   });
-  // Wait for the DevTools endpoint, then for the game page target.
-  let page = null;
-  for (let i = 0; i < 60; i++) {
-    try {
-      const targets = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
-      page = targets.find((t) => t.type === 'page' && t.url.includes('index.html'));
-      if (page) break;
-    } catch (e) { /* not up yet */ }
-    await sleep(500);
+  /* WS-CI (2026-12-06): if anything below throws, the caller never
+     receives `child` and the viewport's `finally` never runs — so the
+     Electron process must be stopped here, or it leaks as a zombie
+     holding the debug port (and the profile lock) for later runs. */
+  try {
+    // Wait for the DevTools endpoint, then for the game page target.
+    let page = null;
+    for (let i = 0; i < 60; i++) {
+      try {
+        const targets = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
+        page = targets.find((t) => t.type === 'page' && t.url.includes('index.html'));
+        if (page) break;
+      } catch (e) { /* not up yet */ }
+      await sleep(500);
+    }
+    if (!page) throw new Error(`Electron page target never appeared (${w}x${h})`);
+    const cdp = new CDP(page.webSocketDebuggerUrl);
+    await cdp.ready;
+    await cdp.send('Page.enable');
+    await cdp.send('Runtime.enable');
+    await cdp.send('Log.enable');
+    /* PP-26: window.__game is test-build only — set the flag before the
+       game script runs, then reload so it takes effect. */
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__PP_TEST_BUILD__=true;' });
+    await cdp.send('Page.reload', { ignoreCache: true });
+    /* WS-CI (2026-12-06): poll for window.__game instead of a fixed
+       2 s sleep — on a loaded VM (software rendering + parallel suites,
+       load avg 27) the game script can take 10-30 s to evaluate, and
+       the fixed wait made the later evals throw "__game is undefined"
+       even though the game itself was fine (0 console errors once it
+       loaded). Poll up to 60 s; if __game never appears the game script
+       itself is broken, so fail loudly rather than proceeding. */
+    let gameReady = false;
+    for (let i = 0; i < 30; i++) {
+      await sleep(2000);
+      gameReady = await cdp.eval(`typeof window.__game === 'object'`).catch(() => false);
+      if (gameReady) break;
+    }
+    if (!gameReady) throw new Error(`window.__game never appeared after reload (${w}x${h})`);
+    return { child, cdp };
+  } catch (e) {
+    stopElectron(child);
+    throw e;
   }
-  if (!page) throw new Error(`Electron page target never appeared (${w}x${h})`);
-  const cdp = new CDP(page.webSocketDebuggerUrl);
-  await cdp.ready;
-  await cdp.send('Page.enable');
-  await cdp.send('Runtime.enable');
-  await cdp.send('Log.enable');
-  /* PP-26: window.__game is test-build only — set the flag before the
-     game script runs, then reload so it takes effect. */
-  await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__PP_TEST_BUILD__=true;' });
-  await cdp.send('Page.reload', { ignoreCache: true });
-  await sleep(2000); // first frames + game init
-  return { child, cdp };
 }
 
 function stopElectron(child) {

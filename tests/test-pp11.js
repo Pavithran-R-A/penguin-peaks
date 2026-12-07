@@ -12,6 +12,15 @@
  */
 const assert = require('node:assert/strict');
 const { loadGame } = require('./harness');
+const fs = require('fs');
+const path = require('path');
+/* WS-REZ: every fish/goal spot comes from the level JSONs — the re-z
+   moved every absolute z, so no coordinate is hardcoded here. */
+function levelJson(id) {
+  return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'levels', id + '.json'), 'utf8'));
+}
+function fishSpots(id) { return levelJson(id).fish.map((f) => [f.x, f.y, f.z]); }
+function goalSpot(id) { const g = levelJson(id).goal; return [g.x, g.top, g.z]; }
 
 let failures = 0;
 function check(name, fn) {
@@ -22,11 +31,27 @@ function check(name, fn) {
 console.log('PP-11 individual-world objectives');
 
 const UNLOCKED = JSON.stringify({ unlockedWorld: 3 });
-/* Fish spots per zone, from the level data (x, y, z). */
-const ZONE2 = [[0, 2.7, -42], [0, 3.2, -51], [-4, 3.6, -60], [4, 4.0, -67],
-  [-2.5, 4.1, -74], [3, 4.1, -77], [0, 6.4, -55], [-2, 3.6, -62]];
-const ZONE3 = [[0, 4.6, -85], [0, 5.1, -93], [-3.5, 5.6, -101], [3, 6.1, -108],
-  [-3, 6.2, -115], [3.5, 6.2, -119], [-12, 4.6, -85], [-2, 6.2, -113]];
+/* Fish spots per zone, from the level data (x, y, z). Worlds 1-3 are
+   3-level worlds now — multi-level worlds win via the goal trigger
+   (3.4 of the level goal point), not the single-level world-end
+   block, so the run stands ON each goal. */
+const ZONE2 = fishSpots('world2-level1');
+const ZONE3 = fishSpots('world3-level1');
+const W2L2 = fishSpots('world2-level2');
+const W2L3 = fishSpots('world2-level3');
+const W3L2 = fishSpots('world3-level2');
+const W3L3 = fishSpots('world3-level3');
+const GOAL2 = ['world2-level1', 'world2-level2', 'world2-level3'].map(goalSpot);
+const GOAL3 = ['world3-level1', 'world3-level2', 'world3-level3'].map(goalSpot);
+function standOnGoal(h, g) {
+  h.game.G.pos.set(g[0], g[1], g[2]);
+  h.runFrames(3, 1 / 60);
+}
+function winWorld(h, l1, l2, l3, goals) {
+  collectSpots(h, l1); standOnGoal(h, goals[0]);
+  collectSpots(h, l2); standOnGoal(h, goals[1]);
+  collectSpots(h, l3); standOnGoal(h, goals[2]);
+}
 
 function collectSpots(h, spots) {
   h.game.G.invuln = 999; // keep stray crabs out of this objective test
@@ -36,27 +61,23 @@ function collectSpots(h, spots) {
   }
 }
 
-check('World 2 challenge is winnable: 8 zone-2 fish + Checkpoint 2 wins', () => {
+check('World 2 challenge is winnable: 26 world-2 fish + final goal wins', () => {
   const h = loadGame({ save: UNLOCKED });
   h.game.startGameAtWorld(2);
   assert.equal(h.game.G.mode, 'world');
   assert.equal(h.game.G.world, 2);
-  collectSpots(h, ZONE2);
-  assert.equal(h.game.G.zoneFish[1], 8, 'zone-2 fish collected: ' + h.game.G.zoneFish[1]);
-  h.game.G.pos.set(0, 3.1, -75); // Checkpoint 2 island
-  h.runFrames(3, 1 / 60);
+  winWorld(h, ZONE2, W2L2, W2L3, GOAL2);
+  assert.equal(h.game.G.zoneFish[1], 26, 'zone-2 fish collected: ' + h.game.G.zoneFish[1]);
   assert.equal(h.game.G.state, 'won', 'world 2 challenge did not end in a win');
   assert.ok(h.game.save.worldBest[2], 'no per-world best recorded for World 2');
-  assert.equal(h.game.save.worldBest[2].fish, 8, 'world best fish is not 8');
+  assert.equal(h.game.save.worldBest[2].fish, 26, 'world best fish is not 26');
 });
 
-check('World 3 challenge is winnable: 8 zone-3 fish + flag wins', () => {
+check('World 3 challenge is winnable: 26 world-3 fish + flag wins', () => {
   const h = loadGame({ save: UNLOCKED });
   h.game.startGameAtWorld(3);
-  collectSpots(h, ZONE3);
-  assert.equal(h.game.G.zoneFish[2], 8, 'zone-3 fish collected: ' + h.game.G.zoneFish[2]);
-  h.game.G.pos.set(0, 5.2, -117); // flag island
-  h.runFrames(3, 1 / 60);
+  winWorld(h, ZONE3, W3L2, W3L3, GOAL3);
+  assert.equal(h.game.G.zoneFish[2], 26, 'zone-3 fish collected: ' + h.game.G.zoneFish[2]);
   assert.equal(h.game.G.state, 'won', 'world 3 challenge did not end in a win');
   assert.ok(h.game.save.worldBest[3], 'no per-world best recorded for World 3');
 });
@@ -66,14 +87,17 @@ check('reaching the world end with fewer than 8 fish does NOT win', () => {
   h.game.startGameAtWorld(2);
   collectSpots(h, ZONE2.slice(0, 5));
   assert.equal(h.game.G.zoneFish[1], 5);
-  h.game.G.pos.set(0, 3.1, -75);
-  h.runFrames(3, 1 / 60);
-  assert.equal(h.game.G.state, 'playing', 'world ended early with only 5/8 fish');
-  // Finish the set and come back: the win must still trigger.
+  standOnGoal(h, GOAL2[0]);
+  assert.equal(h.game.G.state, 'playing', 'level ended early with only 5/8 fish');
+  // Finish the set and come back: the level must chain, not win yet.
   collectSpots(h, ZONE2.slice(5));
   assert.equal(h.game.G.zoneFish[1], 8);
-  h.game.G.pos.set(0, 3.1, -75);
-  h.runFrames(3, 1 / 60);
+  standOnGoal(h, GOAL2[0]);
+  assert.equal(h.game.G.levelId, 'world2-level2', 'did not chain to L2 after completing the set');
+  assert.equal(h.game.G.state, 'playing', 'world ended after L1 alone');
+  // Finish L2 + L3: the win must trigger at the final goal.
+  collectSpots(h, W2L2); standOnGoal(h, GOAL2[1]);
+  collectSpots(h, W2L3); standOnGoal(h, GOAL2[2]);
   assert.equal(h.game.G.state, 'won', 'world did not win after completing the set');
 });
 
@@ -81,9 +105,7 @@ check('world-mode wins never contaminate adventure records', () => {
   const h = loadGame({ save: UNLOCKED });
   h.game.startGameAtWorld(2);
   h.game.G.time = 30;
-  collectSpots(h, ZONE2);
-  h.game.G.pos.set(0, 3.1, -75);
-  h.runFrames(3, 1 / 60);
+  winWorld(h, ZONE2, W2L2, W2L3, GOAL2);
   assert.equal(h.game.G.state, 'won');
   assert.equal(h.game.save.bestTime, 0, 'world win wrote the adventure bestTime');
   assert.equal(h.game.save.wins, 0, 'world win counted as an adventure win');
@@ -103,7 +125,9 @@ check('HUD shows the world target (8), not the adventure target (20)', () => {
   h.game.startGameAtWorld(2);
   const target = h.document.getElementById('fishTarget').textContent;
   assert.ok(/\/ 8/.test(target), 'HUD target is not 8 in world mode: ' + JSON.stringify(target));
-  assert.ok(/world/i.test(target), 'HUD does not say this is a world target: ' + JSON.stringify(target));
+  /* WS-CAMP123: multi-level worlds name the per-level target ('in this
+     level'); single-level worlds say 'in this world'. */
+  assert.ok(/level/i.test(target), 'HUD does not say this is a per-level target: ' + JSON.stringify(target));
   const obj = h.document.getElementById('objective').textContent;
   assert.ok(/World 2/.test(obj) && /8 fish/.test(obj), 'objective line wrong in world mode: ' + obj);
 });
