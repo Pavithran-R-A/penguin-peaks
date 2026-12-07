@@ -257,6 +257,8 @@ by waiting. This is the breather world after Blizzard Ridge.
 
 ## World 7 — Frozen Kingdom (levels 7-1 – 7-3)
 
+**BUILT — WS-CAMP78B, 2026-12-07** (`src/levels/world7-level*.json`; 27 fish, 37 platforms, 9 enemies; landed from WS-CAMP78's build shifted −307 into the reserved re-zed bands, W7-L1 entry pad == W6-L3 goal platform verbatim; prover `tests/proof-w7.cjs` all 8 sections PASS). Deviations from this design are recorded in the level `notes` and in `COMPLETABILITY_PROOF.md` §8: armoured crabs do not exist in the runtime (normal crabs used); `pillar` decor is schema-valid but unbuildable (PP-106 — replaced with `crystal`).
+
 **Identity (M4):** pale blue-white, gold accents, ancient ice gate
 landmark, largest interconnected environments. Music:
 `frozen-kingdom`. Ambience: `distant-bells` (soft).
@@ -324,6 +326,8 @@ normal crabs).
 ---
 
 ## World 8 — The Last Summit (levels 8-1 – 8-3)
+
+**BUILT — WS-CAMP78B, 2026-12-07** (`src/levels/world8-level*.json`; 27 fish, 34 platforms, 8 enemies; landed from WS-CAMP78's build shifted −307 into the reserved re-zed bands; prover `tests/proof-w8.cjs` all 9 sections PASS, incl. the campaign ending). Deviations from this design are recorded in the level `notes` and in `COMPLETABILITY_PROOF.md` §8: the enemy parade uses crabs only (runtime has crab/wisp only); the final flag does not gate on the campaign fish target (goal requires the per-level fishRequired); no camera pan (no new code); W8 L1 wind is gust-tolerant, not lull-only.
 
 **Identity (M4):** dawn — rose-gold first light, the Summit flag, the
 whole world visible below. Music: `the-last-summit`. Ambience:

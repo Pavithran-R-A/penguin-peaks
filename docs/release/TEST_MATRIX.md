@@ -142,6 +142,45 @@ After merging `ws-ppfix2` (`30db5e9`, merged `41b6da8`) into the audit-integrati
   PP-63 now fully RESOLVED (all five live-entity loops gated). No new
   defects found by the worker (no candidate PP-71+).
 
+## 1J. Results observed by WS-ARCH2 (branch `ws-arch2`, base `0218809` + this workstream's changes)
+
+Generic-architecture completion (brief §8) + PP-94 fix:
+
+- `node tests/run-all.js` — **exit 0, 86/86 test files passed, ALL GREEN.**
+  Combined log: `tests/logs/run-all-2026-12-06T18-18-12-267Z.log`
+  (timestamp is UTC; 2026-12-06 23:48 IST). 86 files = the base 84 +
+  the 2 new ones (`pp94`, `arch9`). Wall time ~10.6 min (VM loaded
+  by parallel workstreams).
+- `node tests/run-arch.js` — **9/9 files green** (arch1–arch9).
+- `node tests/test-pp94-repro.js` (standalone) — **5/5 PASS** (was 1
+  FAIL + 1 control PASS on the base: the `_LEVEL_VARS` literal is
+  gone, the registry is the generated block, `--check` reproduces
+  `app/index.html` byte-for-byte, the live-game registry IS the
+  manifest in order, the boot-time guard throws on short/mis-ordered
+  registries).
+- `node tests/test-arch-generic.js` (standalone) — **8/8 PASS** (no
+  `level.world === N` branch; crystal flag on/off/flip drives the
+  spike/crab opts; no z-threshold fish zone; registry-driven helpers,
+  achievements, controller nav).
+- `node scripts/validate-levels.js` — **all 12 level files +
+  manifest OK** (World 4 `theme.crystal` flag validates as a boolean).
+- `node scripts/validate-release.js` — **FAIL by design** (PP-84
+  gate: 12/24 levels, 6/8 worlds — campaign incomplete, not a
+  regression).
+- Drift proof (ad hoc, file restored): swapping two registry entries
+  makes `inline-levels.cjs --check` exit 1 with the divergence
+  offset; re-running the generator restores the exact bytes (sha256
+  unchanged). `app/index.html` == `index.html` byte-identical
+  (`cmp` clean after `sync-web-demo.js`).
+- Real-Electron boot probe (`tests/proof-live-smoke.cjs` + CDP boot
+  probe) did NOT complete in this session — `window.__game`
+  undefined after 30 s, no captured page exception — but pristine
+  base `0218809` fails identically (same probe, same smoke script),
+  so this is an environment failure, not a regression from this
+  wave; re-probe in a clean session.
+- Register: PP-94 RESOLVED (see `DEFECT_REGISTER.md`). No new
+  defects filed (no candidate PP-101+).
+
 ## 1H. Results on the PP-47..61 fix-wave integrated tip (coordinator, branch `release/penguin-peaks-commercial-v1`)
 
 After merging `ws-ppfix-engine` (`c4cf496`, merged `555d609`) + the
@@ -259,7 +298,48 @@ wiring, the prover-derived par updates, and the docs:
   `node tests/test-pp09.js` alone passed, and the full 66/66 run
   after it is green.
 
-## 2. Files wired into `tests/run-all.js` (47 files at `07b7662`; 55 at `24dd07a` — the 8 additions are listed in §1A; 57 at `01811af` — the 2 additions are `w4mech` + `w4wire`; **63 at the integrated WS-M4QUAL + WS-M3REVAL tip** — pp37/38/39 wired plus new m4q1/2/3; see §1B/§1C; **66 on branch `ws-w5`** — the 3 additions are `world5` + `w5mech` + `w5wire`; see §1E)
+## 1L. Results observed by WS-CAMP78B on branch `ws-camp78b` (base `1c8ef72` + this workstream's changes)
+
+WS-CAMP78B landed Worlds 7–8 (6 levels, 54 fish, shifted −307 into
+the reserved re-zed bands) and re-based every hardcoded campaign
+total in the suite to the 24-level / 207-fish campaign. Full
+verification on the worktree tip:
+
+- `node tests/run-all.js` — **exit 0, 98/98 test files passed, ALL
+  GREEN.** Combined log:
+  `tests/logs/run-all-2026-12-07T00-44-50-863Z.log` (timestamp is UTC;
+  2026-12-07 06:14 IST). The 2 new files since the `1c8ef72` base
+  (96/96) are the WS-CAMP78B additions: `world7`
+  (`tests/test-world7-levels.js`, 27 checks) + `world8`
+  (`tests/test-world8-levels.js`, 28 checks) — see §2n/§2o. The
+  first full run on this tip was 104/104 — `world7`/`world8` had
+  been listed 4× each in `run-all.js` by a rebase-script duplication
+  (each file ran 4× and passed 4×); caught in independent review,
+  deduped to one listing each, re-run 98/98.
+- `node tests/run-arch.js` — **exit 0, ALL ARCH PROTOTYPE TESTS
+  GREEN (9 files).**
+- `node scripts/validate-levels.js` — **"All 24 level file(s)
+  valid."**
+- `node scripts/validate-release.js` — PASS manifest (8 worlds,
+  24 levels), PASS levels-valid, **PASS campaign-complete: 24/24
+  levels, 8/8 worlds**, PASS no-orphans. RELEASE GATE: PASS —
+  the PP-84 gate now passes (it FAILED 18/24 at the base).
+- Separately run (NOT in `run-all.js`): `tests/proof-w7.cjs` — **all
+  8 sections pass** (rune, mp, par 5/5 seeds, zero-damage, death 3/3,
+  hazard, save, visual F1–F5) — see `tests/evidence/proof-w7.json`;
+  `tests/proof-w8.cjs` — **all 9 sections pass** (wind, rune, par
+  5/5 seeds, zero-damage, death 3/3, hazard, save, ending, visual
+  F1–F5) — see `tests/evidence/proof-w8.json`. Both JSONs are from
+  full no-filter runs after the prover-derived par updates.
+  First proof-w7 run failed rune/zero/death (phase-fragile crab
+  waits + an un-remapped `cpIndex`); hardened and re-run — see
+  `COMPLETABILITY_PROOF.md` §8e. `tests/proof-system1.cjs` — **3/3
+  seeds CHAINED** (the 9-level W1–3 adventure walk, no regression
+  from the landing). One defect filed in this workstream: **PP-106**
+  (`pillar` decor is schema-valid but unbuildable; renumbered from
+  CAMP78's PP-101 — see `DEFECT_REGISTER.md`).
+
+## 2. Files wired into `tests/run-all.js` (47 files at `07b7662`; 55 at `24dd07a` — the 8 additions are listed in §1A; 57 at `01811af` — the 2 additions are `w4mech` + `w4wire`; **63 at the integrated WS-M4QUAL + WS-M3REVAL tip** — pp37/38/39 wired plus new m4q1/2/3; see §1B/§1C; **66 on branch `ws-w5`** — the 3 additions are `world5` + `w5mech` + `w5wire`; see §1E; **86 on branch `ws-arch2`** — the 2 additions are `pp94` + `arch9`; see §1J; **94 on branch `ws-camp123`** — the 1 addition is `world123`; see §2l; **96 on branch `ws-rez`** — the 2 additions are `striporder` + `spawncheck`; see §2m; **98 on branch `ws-camp78b`** — the 2 additions are `world7` + `world8`; see §1L; **106 on branch `ws-fix2`** — the 8 additions are `pp108` … `pp115`; see §2q)
 
 ### 2a. PP-01..PP-10 — M1 audit defects (base suite)
 
@@ -388,9 +468,124 @@ tolerance) — see `WORLD6_MECHANICS.md` §6.
 | File | Covers | Checks | Status |
 |---|---|---|---|
 | `tests/test-pp63.js` | PP-63: World 6 entry pad safe for 10 s where the W5 crab patrols (hearts stay 3); no W5 fish taken during a W6 L1 completion (incl. the secret fish above the pad); generality — no enemy from any other world moves during World 6 play while the sim runs (new, pp63) | 3 | PASS |
-| `tests/test-pp55-runtime.js` | PP-55 generic runtime: registry IS the manifest (12 levels / 6 worlds, manifest order), per-world functions gone from the runtime surface (compat aliases only), totals/names from level data (99 fish, 8/8/8/25/26/24), next/prev/isFinalLevel/worldOfLevel, medalFor gold/silver/bronze (incl. default par), themeFor + levelAtZ (incl. gap null and overlap current-level-wins) (new, pp55runtime) | 6 | PASS |
+| `tests/test-pp55-runtime.js` | PP-55 generic runtime: registry IS the manifest (18 levels / 6 worlds, manifest order), per-world functions gone from the runtime surface (compat aliases only), totals/names from level data (153 fish, 26/26/26/25/26/24), next/prev/isFinalLevel/worldOfLevel, medalFor gold/silver/bronze (incl. default par), themeFor + levelAtZ (incl. gap null and overlap current-level-wins) (new, pp55runtime) | 6 | PASS |
+| `tests/test-pp85-92.js` | PP-85..PP-92 (WS-D85): D-pad nav reaches lvlBtn5/6 + manifest-derived nav list; pad disconnect (poll path) clears jump/dash held + queues while a held keyboard key survives; jump-cut only on last-source release (pad + touch, PP-21 guard); PP-88 world isolation — shared pad grounds on the current world's copy, foreign platforms unboardable, only the current world's moving platforms move, foreign runes cannot light (current world's still lights); PP-89 migration preserves fish counts, never invents completion; PP-90 restart resets wind `_wasActive` (onset re-fires); PP-91 return-to-title from pause + results (incl. controller nav); PP-92 intro/toast derived from campaign data (new, pp8592) | 16 | PASS |
 
-## 3. Arch prototype tests (`tests/run-arch.js` — wired into `run-all.js` since WS-MIG Step 0; WS-M4QUAL extended `run-arch.js` from 3 files to all 8)
+### 2j. WS-ARCH2 — generic architecture completion + PP-94 (2026-12-06)
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-pp94-repro.js` | PP-94: registry GENERATED from the manifest (no `_LEVEL_VARS` literal; generated markers present; `inline-levels.cjs --check` reproduces `app/index.html` byte-for-byte; live-game registry IS the manifest in order; boot-time guard throws on short/mis-ordered registries) (new, pp94) | 5 | PASS |
+| `tests/test-arch-generic.js` | Brief §8 generic architecture: no `level.world === N` branch in `src/*.js` or `app/index.html`; crystal spikes/crabs driven by the `theme.crystal` flag (on/off/flip); no z-threshold fish zone (`zone:world`); registry-driven helpers (`worldLevels`/`totalFish`/`themeFor`), achievements from the manifest, start-screen `navList` lists every manifest world (new, arch9) | 8 | PASS |
+
+## 3. Arch prototype tests (`tests/run-arch.js` — wired into `run-all.js` since WS-MIG Step 0; WS-M4QUAL extended `run-arch.js` from 3 files to all 8; WS-ARCH2 to all 9)
+
+### 2k. PP-93/95–100 fix wave (WS-F93, 2026-12-06)
+
+PP-94 was wired separately by WS-ARCH2. The seven repro
+tests were renamed `test-ppNN-repro.js` → `test-ppNN.js` and wired
+into `run-all.js` on fix. Two TEST CORRECTIONS (PP-35 class) are
+documented in the test files and `DEFECT_REGISTER.md`: pp95's
+`focusedIds()` press budget 14→20, and pp100's SEC-08 check
+(regex → findings-table Status cell).
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-pp93.js` | PP-93: backup recovery refuses malformed objects (nonsense / bare-v3 / junk-fields backups → `'corrupt'`); genuine v3 recovers with progress intact; array / future-schema backups stay refused; game path `G.saveRecovered` stays false for a nonsense backup (new, pp93) | 7 | PASS |
+| `tests/test-pp95.js` | PP-95: controller settings nav reaches all 20 focusable stops (quality buttons, 3 sliders, 3 checkboxes, 9 rebind buttons, restore/fullscreen/close); D-pad left/right adjusts a focused slider (new, pp95) | 4 | PASS |
+| `tests/test-pp96.js` | PP-96: rejected key bindings (reserved key, sole-binding conflict, invalid key) clear the capture prompt and show the kept binding; valid rebind still works (PP-17 control) (new, pp96) | 3 | PASS |
+| `tests/test-pp97.js` | PP-97: position and authoritative progression agree — crossing the W1 goal with 0 fish advances `G.level`/`G.levelId` together without unlocking World 2; standing on the W2 goal with its 8 fish completes W2; backtracking south re-adopts the earlier level (new, pp97) | 3 | PASS |
+| `tests/test-pp98.js` | PP-98: a same-music level with its own palette applies the palette (theme identity, not soundtrack identity); the melody does not restart when only the palette changes (new, pp98) | 2 | PASS |
+| `tests/test-pp99.js` | PP-99: a 10-tick slider drag performs 0 primary persistence writes (250 ms trailing debounce; flush on `change` / panel close); the value still applies live on every tick (new, pp99) | 3 | PASS |
+| `tests/test-pp100.js` | PP-100: `pack:win32` enables `--asar` + `--ignore` (tests/docs/scripts/src/assets/.github/dist, root demo files); `@electron/fuses` step exists; the minimal-file policy doc exists and SEC-08 is CLOSED in `SECURITY_REPORT.md`; control: packager + ProductName stamping (new, pp100) | 5 | PASS |
+
+### 2l. Worlds 1–3 expansion (WS-CAMP123, 2026-12-07)
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-world123-levels.js` | Worlds 1–3 levels 2–3 validate under schema v1 (zero errors/warnings); mode-restricted reachability BFS with 0.92 safety factor; entry-pad chain (annex); gold-route rule (F7 + secret same side, pickup circle clear of the 3.4 goal radius); L3s have no goal checkpoint; 2 sabotage tests for the gold-route rule; 54 fish / 9 checkpoints / 6 goals | 1 | PASS |
+| `tests/proof-w123.cjs` | Deterministic completionist proof, 3 seeds × 6 levels (live crabs/spikes/moving platforms): all 18 runs PASS with gold medals (all 9 fish); measured pars; save section (records accumulate + survive reload) | 3 | PASS |
+
+### 2m. Re-z — campaign strip in manifest order (WS-REZ, 2026-12-07)
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-strip-order.js` | Strip order proof: goal centres strictly north in manifest order; platform footprints disjoint in 2-D except the consecutive boundary pair (prev goal platform × next p0); PP-88 entry-pad rule (with the documented W4-L1 exception); reserved W7/W8 corridor empty (z < −968 holds no geometry); every level spawn sits on its own entry pad | 5 | PASS |
+| `tests/test-spawncheck.js` | World-mode spawncheck for all 6 worlds: `startGameAtWorld(n)`, 5 s with no input — still playing, 3♥, grounded on a live platform at spawn | 6 | PASS |
+| `tests/proof-system1.cjs` | Deterministic adventure walk over all 9 Worlds 1–3 levels (73–74 fish, `levelsDone` all 9, chained to `world4-level1`): 3/3 seeds CHAINED 2026-12-07; death, world-2 challenge (24 fish, won), world-3 challenge (25 fish, won), slide all pass. Supersedes the stale 24-fish route (PP-53) — the successor prover is now this file's route. | 3 seeds | PASS |
+| `tests/proof-w4.cjs` | W4 on the new layout: micro, gates, hazard, save, visual PASS; mp 3/4 phases, par 4/5, zero FAIL (won 1♥), death L3 FAIL — prover-timing fragilities (L3 MP ride / crab near the checkpoint jump), not game defects; see COMPLETABILITY_PROOF.md §7e | 5 seeds | PARTIAL |
+| `tests/proof-w5.cjs` | W5 on the new layout: gust, par, zero, death, hazard, save, visual — all PASS | 1 | PASS |
+| `tests/proof-w6.cjs` | W6 on the new layout: rune, mp, zero, death, hazard, save, visual PASS; par 4/5 (seed 2026 wisp leg) — prover-timing fragility; see COMPLETABILITY_PROOF.md §7e | 5 seeds | PARTIAL |
+
+### 2n. World 7 level data (WS-CAMP78B, 2026-12-07)
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-world7-levels.js` | World 7 levels 1–3 validate under schema v1.1; geometric/reachability BFS over (platform, litMask) states with 0.92 safety factor; rune rules (order gate scoped per level, `lights`/`litBy` completeness, wisp patrol never overlaps a checkpoint rect, fish ≥ 1.5u from edge, moving-platform fish stays over platform at every phase); cross-file chain incl. L1 entry == W6 L3 goal; collapsing-ice timing (crossing < CRACK_TIME); secret ledges double-jump-only (rise 3.0); 27 fish / 6 checkpoints / 3 goals / 8 crabs / 1 wisp / 2 runes | 27 | PASS |
+
+Separately run (NOT in `run-all.js`): `tests/proof-w7.cjs` — the
+input-driven World 7 prover (8 sections: rune, mp, par, zero, death,
+hazard, save, visual F1–F5) — see `tests/evidence/proof-w7.json`.
+First run on the shifted levels failed rune/zero/death (phase-fragile
+crab waits + an un-remapped `cpIndex`); hardened by WS-CAMP78B
+(see `COMPLETABILITY_PROOF.md` §8e) — re-run 8/8 PASS.
+
+### 2o. World 8 level data + campaign ending (WS-CAMP78B, 2026-12-07)
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-world8-levels.js` | World 8 levels 1–3 validate under schema v1.1; same BFS + rune rules as §2n; wind-zone rules (zones exist, shelter platforms wind-free, crab platforms sheltered); cross-file chain incl. L1 entry == W7 L3 goal; secret ledges double-jump-only (rise 3.0); campaign ending (W8 L3 is the final level; `winGame` names The Summit / The Last Summit / 8 worlds); 27 fish / 6 checkpoints / 3 goals / 8 crabs / 0 wisps / 2 wind zones / 2 runes | 28 | PASS |
+
+Separately run (NOT in `run-all.js`): `tests/proof-w8.cjs` — the
+input-driven World 8 prover (9 sections: wind, rune, par, zero, death,
+hazard, save, ending, visual F1–F5) — see `tests/evidence/proof-w8.json`.
+9/9 PASS (the death `cpIndex` remap from §2n applied here too).
+
+### 2p. PP-108..PP-115 reproduction pass (WS-AUDIT2, 2026-12-07)
+
+Reproduction ONLY — no game code or level data changed. All eight
+repro files FAIL on base `299de26` (24 levels / 207 fish, suite 98/98
+green) and are NOT wired into `run-all.js` — the fix wave wires each
+one in when fixing. Counts below are failing checks of the total
+checks in the file; the passing checks are controls proving what is
+NOT broken (see `DEFECT_REGISTER.md` per-defect evidence).
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-pp108-repro.js` | PP-108 (High): unknown binding action survives load and throws in `_buildCodeMap` (game fails to boot); unknown-action / duplicate codes shadow a real action (Space stops jumping, live); reserved KeyR accepted on load, leaving no working jump key; non-string keys already dropped, >4 codes already capped (controls) | 6 fail / 7 | FAIL (repro) |
+| `tests/test-pp109-repro.js` | PP-109 (High): parseable-but-malformed primaries (`{"nonsense":true}` → `'migrated'`; `{"schemaVersion":3,"nonsense":true}` → `'ok'`; v2 garbage core → `'migrated'`) become empty profiles with a valid backup (120 fish) unused; genuine v1 still migrates, unparseable primary still recovers (controls) | 3 fail / 5 | FAIL (repro) |
+| `tests/test-pp110-repro.js` | PP-110 (High): transient read failure at load reports `'fresh'`; the next persist overwrites the real save (120 → 0) and the one after overwrites the good backup; denied write still fails safe (control) | 3 fail / 4 | FAIL (repro) |
+| `tests/test-pp111-repro.js` | PP-111 (Medium): shipped `rune-1` reused across 5 levels; stepping on W6-L1 rune-1 lights `seg-a` in W6-L2/L3 + W7-L3 (live); `validateManifest()` has no cross-level rune-id check | 2 fail / 3 | FAIL (repro) |
+| `tests/test-pp112-repro.js` | PP-112 (Medium): (a) `gamepaddisconnected` clears held keyboard W; (b) still-held pad A re-queues and fires a jump across disconnect/reconnect (vy=10.07); (c) combined blur + disconnect + reconnect-while-paused: pad level holds survive resume and drive movement with no fresh input | 3 fail / 3 | FAIL (repro) |
+| `tests/test-pp113-repro.js` | PP-113 (Low, narrowed): wind loop ignores pause (gain 0.04, music frozen) and focus loss (no `suspend()`); mute/live volume, single AC + single wind source across 5 restarts, all tone oscillators stopped (controls) | 2 fail / 5 | FAIL (repro) |
+| `tests/test-pp114-repro.js` | PP-114 (Low, narrowed): W4 run fish shown as "Total: Fish 3/207" during the run, "Fish 0/207" after abandoning; lifetimeFish persists (3), W1–3 held by bestZone cover (controls) | 2 fail / 4 | FAIL (repro) |
+| `tests/test-pp115-repro.js` | PP-115 (Medium): `validateLevel()` throws raw TypeError on null `par` / null `move` / null entry in every entity array (10 spots); `parseLevel()` propagates the throw; `validateManifest()` throws on a null world entry; null/non-object level already returns structured errors, valid level still validates (controls) | 12 fail / 14 | FAIL (repro) |
+
+### 2q. PP-108..PP-115 fix wave (WS-FIX2, 2026-12-07)
+
+Fix wave on branch `ws-fix2` (base `1df0f98`, 24 levels / 207 fish).
+Repro files renamed `tests/test-pp108.js` … `tests/test-pp115.js`
+and wired into `run-all.js` (suite 98 → 106). All eight defects
+RESOLVED — see `DEFECT_REGISTER.md` per-defect resolution evidence
+(incl. the test corrections: PP-108 check 1, PP-111 checks 1+3,
+PP-112 check (c), and the `test-pp07.js` disconnect check). Full
+verification on the fix tip: `node tests/run-all.js` — exit 0,
+106/106; `node tests/run-arch.js` — exit 0, all 9 arch files green;
+`node scripts/validate-levels.js` — all 24 levels valid;
+`node scripts/validate-release.js` — RELEASE GATE: PASS.
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-pp108.js` | PP-108 (High): malformed binding tables rebuilt from supported actions only (`sanitizeBindingTable`); `_buildCodeMap()` never throws; reserved keys rejected, duplicates first-writer-wins | 7 | PASS |
+| `tests/test-pp109.js` | PP-109 (High): implausible primaries route to `_recover()` (`isPlausibleSave` gate); valid backup restored; genuine v1/v2 still migrate; future schemas still report `'future'` | 5 | PASS |
+| `tests/test-pp110.js` | PP-110 (High): failed read reports `'read-error'`, never `'fresh'`; `save()` refused while `readError` is set; backup survives; denied write still fails safe (control) | 4 | PASS |
+| `tests/test-pp111.js` | PP-111 (Medium): shipped rune/segment ids namespaced per level (`w6l1-` etc.); `lightRune()` scoped by `levelId`; `validateManifest()` rejects cross-level reuse | 3 | PASS |
+| `tests/test-pp112.js` | PP-112 (Medium): (a) pad disconnect clears only pad input (keyboard W survives); (b) still-held pad A re-queues no jump across disconnect/reconnect; (c) pad holds asserted behind a pause do not survive resume | 3 | PASS |
+| `tests/test-pp113.js` | PP-113 (Low, narrowed): wind loop obeys pause (gain 0) and focus loss (context suspended, resumed on resume); mute/live volume, single AC + single wind source, all tone oscillators stopped (controls) | 5 | PASS |
+| `tests/test-pp114.js` | PP-114 (Low, narrowed): caught fish are permanent discoveries (`foundFish`); panel total no longer drops after an abandoned run; lifetimeFish persists (3), W1–3 held by bestZone cover (controls) | 4 | PASS |
+| `tests/test-pp115.js` | PP-115 (Medium): `validateLevel()` / `parseLevel()` / `validateManifest()` never throw on malformed input — every defect is a structured error naming the field; `buildLevel()` keeps its explicit-throw contract | 14 | PASS |
+
+## 3. Arch prototype tests (`tests/run-arch.js` — wired into `run-all.js` since WS-MIG Step 0; WS-M4QUAL extended `run-arch.js` from 3 files to all 8; WS-ARCH2 to all 9)
 
 | File | Covers | Checks | Status |
 |---|---|---|---|
@@ -402,10 +597,12 @@ tolerance) — see `WORLD6_MECHANICS.md` §6.
 | `tests/test-arch-input-live.js` | InputState adopted in the live game (Step 2) | — | PASS |
 | `tests/test-arch-save-live.js` | SaveStore adopted in the live game: v1/v2→v3, corrupt, future-schema (Step 3) | 7 | PASS |
 | `tests/test-arch-level-loader.js` | `buildLevel` contract + live-game diff per world, W1–W4 (Step 4) | 11 | PASS |
+| `tests/test-arch-generic.js` | Brief §8 generic architecture (WS-ARCH2): no per-world branch; crystal flag; no coordinate zone; registry-driven helpers/achievements/nav (arch9) | 8 | PASS |
 
-**Wiring (corrected 2026-12-05, WS-M4QUAL):** all 8 arch files ARE
-wired into `run-all.js` (arch1–arch8) since WS-MIG Step 0–4, and
-`tests/run-arch.js` now runs all 8 as the focused subset (it
+**Wiring (corrected 2026-12-05, WS-M4QUAL; extended 2026-12-06,
+WS-ARCH2):** all 9 arch files ARE
+wired into `run-all.js` (arch1–arch9) since WS-MIG Step 0–4, and
+`tests/run-arch.js` now runs all 9 as the focused subset (it
 previously ran only the 3 prototype files — a stale list fixed by
 WS-M4QUAL). The "wiring gap" paragraph that used to sit here referred
 to tip `07b7662` and is obsolete.
@@ -457,7 +654,7 @@ and repro scripts; do not merge their results into the suite counts.
 |---|---|---|
 | `tests/test-pp11-evidence.js` … `test-pp26-evidence.js` (16 files) | WS-A failing repro scripts proving PP-11..PP-26 were present on base `98ddc0e` (each failed as designed pre-fix) | `DEFECT_REGISTER.md` per-defect rows |
 | `tests/test-pp27.js` … (repro role) | WS-A repro scripts for PP-27..PP-42; wired into `run-all.js` on fix (see §2c) | `DEFECT_REGISTER.md` |
-| `tests/proof-system1.cjs` | Deterministic sim: 24/24 route on 3 seeds, death/checkpoint, slide, micro-measurements — **STALE BY DESIGN (PP-53)**: exits 1 on the current tip (`primary24=false`, 0/3 seeds); a full-campaign-route successor prover is owed | `tests/evidence/proof-system1.json`; `COMPLETABILITY_PROOF.md` §1 (historical WS-D run only) |
+| `tests/proof-system1.cjs` | Deterministic sim: 9-level W1–3 adventure walk (73–74 fish, `levelsDone` all 9, chained to `world4-level1`), 3/3 seeds CHAINED 2026-12-07; death, world-2/3 challenges, slide pass — the full-campaign-route successor prover owed by PP-53 (the old 24-fish route is historical, COMPLETABILITY_PROOF.md §1) | `tests/evidence/proof-system1.json`; `COMPLETABILITY_PROOF.md` §7c |
 | `tests/proof-live.cjs` | Live CDP driver, modes (a/b/c/h/i) — best 5/20 fish live | `tests/evidence/proof-live-*.json` + PNGs; `COMPLETABILITY_PROOF.md` §3 |
 | `tests/proof-live-smoke.cjs` | Live smoke: title, Start click, walk, 0 console errors, 2.4 fps SwiftShader | `tests/evidence/proof-live-smoke.json` |
 | `tests/proof-live-stopped.cjs` | Stopped-calibrated live driver: jump17 4/5, chain to CP1 | `tests/evidence/proof-live-stopped-*.json` + PNGs; `LIVE_DRIVER_D2.md` |

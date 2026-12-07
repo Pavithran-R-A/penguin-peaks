@@ -285,3 +285,375 @@ Console errors across all live runs: **0**. Exceptions: **0**.
 - **PP-11 fix**: individual-world completion stays blocked until the game
   is changed (per-world objectives or a per-world fish target); that is a
   game change, not a proof change.
+
+## 6. Worlds 1–3 expansion — six new levels (WS-CAMP123, 2026-12-07)
+
+No originally-planned W1–3 levels 2–3 exist in `WORLD_DESIGNS.md` or
+the mission doc (they cover Worlds 4–8 only), so the six levels were
+designed fresh: W1-L2 "Sunset Stroll", W1-L3 "Shallows Crossing",
+W2-L2 "Moving Tides", W2-L3 "Crab Gauntlet", W3-L2 "Dash Ridge",
+W3-L3 "Summit Ascent". 9 fish each (fishRequired 8, 1 secret each),
+54 fish total; campaign is now 18 levels / 153 fish.
+
+Placement (WS-REZ 2026-12-07, PP-105/PP-102): the six levels were
+moved OUT of the annex north of World 6 into the strip in manifest
+order — W1-L1, W1-L2, W1-L3, W2-L1, … W6-L3 — by uniform per-level
+z-translations (see §7 for the strip table). The annex no longer
+exists. Adventure mode now walks the whole strip in manifest order
+(PP-102 resolved; the 9-level W1–3 adventure walk is proven in
+§7). Each level's platform #0 is the previous level's goal island
+verbatim (PP-88), with the one documented exception of W4-L1 (see
+§7). Final levels (L3) carry NO goal checkpoint, so
+`startGameAtWorld()` for the next world falls back to `first.spawn`
+(PP-78) — and W2-L1/W3-L1 now carry their predecessor's goal island
+as a live entry pad, so those spawns stand on their own level's
+platform in world mode (PP-101 resolved).
+
+### 6a. Deterministic proof — `tests/proof-w123.cjs` (3 seeds: 12345 / 7 / 999)
+
+World-mode completionist runs (live crabs, spikes, moving platforms,
+60 Hz fixed clock, seeded RNG). All 18 runs PASS with gold medals
+(all 9 fish). Save section: records accumulate across sessions and
+survive a reload. Evidence: `tests/evidence/proof-w123.json`.
+
+| Level | Seed 12345 | Seed 7 | Seed 999 | Hearts (worst) | Pars (gold/silver) |
+|---|---|---|---|---|---|
+| W1-L2 Sunset Stroll | 13.87 s gold | 13.32 s gold | 13.43 s gold | 2 | 14 / 15* |
+| W1-L3 Shallows Crossing | 16.92 s gold | 18.10 s gold | 16.97 s gold | 1 | 17 / 19 |
+| W2-L2 Moving Tides | 17.95 s gold | 16.93 s gold | 18.28 s gold | 2 | 17 / 19 |
+| W2-L3 Crab Gauntlet | 16.57 s gold | 19.40 s gold | 15.80 s gold | 1 | 16 / 20 |
+| W3-L2 Dash Ridge | 14.62 s gold | 14.60 s gold | 13.95 s gold | 2 | 14 / 15 |
+| W3-L3 Summit Ascent | 15.40 s gold | 15.63 s gold | 15.73 s gold | 3 | 16 / 17* |
+
+\* Silver rounded up 1 s: the 3-seed best and slowest tied after
+ceiling (W1-L2 13.32/13.87 s, W3-L3 15.40/15.73 s) and the schema
+requires silverTime > goldTime; the rounded-up silver is still
+attainable (slowest 9-fish run was under it).
+
+Gold-route finding (PP-103, found live by this prover): the goal
+completes whenever the penguin is within 3.4 (horizontal) and 1.5
+(vertical) of the goal with 8 fish, so a second goal-island fish or
+secret on the opposite side of the goal forces the completionist
+route to cross the goal circle with 8 fish and gold (all 9) becomes
+unattainable. Fixed in the level data (F7 and the secret moved to the
+same side, F7 outside the 3.4 circle with its 0.95 pickup circle
+clear — d7 > 4.35) and locked by a validator rule in
+`tests/test-world123-levels.js` (2 sabotage tests).
+
+### 6b. Level-data validation — `tests/test-world123-levels.js`
+
+Schema v1 + mode-restricted reachability (physics core copied from
+`test-world4-levels.js`: SPEED 7.2, GRAV 26, JUMP 10.5, SAFETY 0.92):
+all fish reachable, goal reachable, entry-pad chain, gold-route
+rule, 1 secret per level, no fish on shared entry islands, L3s have
+no goal checkpoint. ALL CHECKS PASSED (6 levels, 54 fish,
+9 checkpoints, 6 goals). Wired into `tests/run-all.js` as `world123`.
+
+## 7. Re-z — the campaign strip in manifest order (WS-REZ, 2026-12-07)
+
+PP-105 / PP-102 / PP-101 resolved. The six annex levels were moved
+into the strip by uniform per-level z-translations; every level's
+internal geometry (platforms, fish, pars, mechanics, decor, hazards,
+checkpoints, enemies — relative positions) is preserved exactly.
+Only z values, entry pads, and the PP-101 / PP-102 / PP-107 fixes
+changed. Base `902e851` (mission branch
+`release/penguin-peaks-commercial-v1`, 18 levels / 153 fish, suite
+94/94 green).
+
+### 7a. New strip layout (goal centre and platform z-range per level)
+
+| Level | Shift | Goal centre (z) | Platform z-range |
+|---|---|---|---|
+| W1-L1 | 0 | −29 | [−36.5, 9.5] |
+| W1-L2 | +635 | −76 | [−80.5, −27.5] |
+| W1-L3 | +635 | −127 | [−131.5, −71.5] |
+| W2-L1 | −95 | −167 | [−174.5, −122.5] |
+| W2-L2 | +592 | −218 | [−222.5, −165.5] |
+| W2-L3 | +592 | −272 | [−276.5, −213.5] |
+| W3-L1 | −197 | −314 | [−319.5, −267.5] |
+| W3-L2 | +550 | −364 | [−370, −309.5] |
+| W3-L3 | +550 | −424 | [−428.5, −359.5] |
+| W4-L1 | −307 | −470 | [−472.5, −425.5] |
+| W4-L2 | −307 | −520 | [−522.5, −463.5] |
+| W4-L3 | −307 | −582 | [−584, −513.5] |
+| W5-L1 | −307 | −630 | [−631.5, −574] |
+| W5-L2 | −307 | −698 | [−699.5, −622.5] |
+| W5-L3 | −307 | −769 | [−771, −690.5] |
+| W6-L1 | −307 | −826 | [−827.5, −761] |
+| W6-L2 | −307 | −891 | [−892.5, −818.5] |
+| W6-L3 | −307 | −966 | [−968, −883.5] |
+
+(W2-L1 and W3-L1 ranges include their new entry pads, which extend
+the band 12 u south of the level's own geometry; the entry pad IS
+the predecessor's goal platform, so the overlap is the boundary
+pair, not a collision.) Platform counts 161 → 163 (two inserted
+entry pads). `tests/test-strip-order.js` proves: goal centres
+strictly north in manifest order; platform footprints disjoint in
+2-D except the consecutive boundary pair (prev goal platform ×
+next p0); the PP-88 entry-pad rule; the reserved W7/W8 corridor
+empty; every level spawn on its own entry pad. 5 checks passed
+2026-12-07.
+
+Entry-pad notes: W2-L1 p0 = W1-L3's goal platform verbatim
+`{d:9, top:3, w:11, x:0, z:−127}`, spawn (0,3,−127); W3-L1 p0 =
+W2-L3's goal platform verbatim `{d:9, top:5.2, w:11, x:0,
+z:−272}`, spawn (0,5.2,−272). Two minimal corrections under the
+PP-88 verbatim rule: W2-L2 p0 top 3.0→3.1 (its predecessor W2-L1's
+goal is top 3.1); W3-L2 p0 9×11→11×13 (its predecessor W3-L1's
+goal is 11×13). **W4-L1 is the one documented non-verbatim entry
+pad:** replacing it with W3-L3's goal platform would bury W4-L1
+fish 0 (y 6.2) under a 9.7-top platform and rework W4-L1's
+opening; its p0 is preserved 5 north of the predecessor goal
+centre (−429 vs −424). **W1-L2 fish 0 exception:** W1-L1 has
+`fishRequired == fish.length` (8==8), so W1-L2's fish 0 sits on
+the shared entry pad — allowed by the validator's no-fish-on-pad
+rule (a pad fish is allowed iff the previous level requires all
+its fish).
+
+### 7b. Reserved Worlds 7–8 bands (for WS-CAMP78 — no geometry placed)
+
+CAMP78's levels shift uniformly −307 (same as W4–W6) into these
+bands. Reserved corridor threshold: z < −968 (W6-L3's band ends
+at −968).
+
+| Level | Reserved platform z-range | Goal centre (z) |
+|---|---|---|
+| W7-L1 | [−1038.5, −958] | −1036 |
+| W7-L2 | [−1117.5, −1029.5] | −1115 |
+| W7-L3 | [−1198, −1108.5] | −1196 |
+| W8-L1 | [−1263.5, −1188] | −1261 |
+| W8-L2 | [−1343.5, −1254.5] | −1341 |
+| W8-L3 | [−1411, −1334.5] | −1408 |
+
+CAMP78 source (read-only reference): branch `ws-camp78`, tip
+`845f698`, 54 fish (8/9/10/8/9/10). Campaign total becomes 207
+fish when W7/W8 land; ACH_COMPLETIONIST already derives its
+trigger and text from `totalFish()`, so it follows automatically.
+
+**Occupied (WS-CAMP78B, 2026-12-07):** the six levels landed
+shifted −307 into exactly these bands — W7-L1 platform range
+[−1038.5,−958] goal −1036, W7-L2 [−1117.5,−1029.5] goal −1115,
+W7-L3 [−1198,−1108.5] goal −1196, W8-L1 [−1263.5,−1188] goal
+−1261, W8-L2 [−1343.5,−1254.5] goal −1341, W8-L3 [−1411,−1334.5]
+goal −1408 — verified by the strip-order proof extended to 24
+levels (`tests/test-strip-order.js`, 5 checks passed). See §8.
+
+### 7c. Deterministic proof — the adventure walk (PP-102, PP-107)
+
+`tests/proof-system1.cjs` route: a 9-level W1–3 adventure walk
+(73–74 fish, `levelsDone` all 9, chained to `world4-level1`),
+seeds 12345 / 7 / 999. **3/3 CHAINED 2026-12-07** — fish 74,
+hearts 2/1/3, ~193–197 s, state playing. (74 not 73: the W1-L3
+P5→P6 jump flies over fish 5 and collects it incidentally; the
+route accepts ≥ 73.) Death, world-2 challenge (24 fish, won, 3♥),
+world-3 challenge (25 fish, won, 1♥), and slide all pass.
+Evidence: `tests/evidence/proof-system1.json`.
+
+Two things the walk proved about the game (not the harness):
+- **PP-107:** chaining granted no moves — the W2-L1 double-jump
+  leg's apex was +2.03 (single jump) instead of +3.83, so the
+  penguin missed the high ledge. Fixed in `completeLevel()`
+  (`app/index.html` ~2599): it now grants the next level's
+  `mechanics` doubleJump/dash, guarded so the checkpoint grant
+  stays a no-op once set.
+- **Hearts are not restored between levels** (only `resetGame`
+  sets 3♥); the 3 hearts must survive 9 levels. The route's crab
+  handling (far-corner landings, `waitCrabWest` for the P5→P6
+  crossings, dart collections for crab-home fish) is the reason
+  the continuous run survives where the standalone 9/9 runs
+  (proof-w123) do not need it. Five crab-home fish are skipped
+  in the continuous run (W1-L2 f3, W1-L3 f5, W2-L2 f5, W2-L3 f5,
+  W3-L3 f1); three more are collected by dart from the safe corner
+  (W1-L3 f2, W2-L2 f4, W2-L3 f2). All 9/9 are proven standalone
+  by proof-w123 (§6a).
+
+`tests/proof-w123.cjs` save section re-run on the new layout:
+PASS (records accumulate across sessions and survive a reload).
+`tests/test-pp48-repro.js`: PASS (ACH_COMPLETIONIST not awarded
+early; the trigger is now `G.fish >= totalFish()`,
+`app/index.html` ~5103, and the text is derived from the same
+`totalFish()`, ~3454).
+
+### 7d. World-mode spawncheck (PP-101)
+
+`tests/test-spawncheck.js` (new, `spawncheck` in run-all):
+`startGameAtWorld(n)`, 5 s with no input — still playing, 3♥,
+grounded on a live platform at spawn. 6 checks passed 2026-12-07.
+Spawns: W3 (0,5.2,−272), W4 (0,5.2,−427), W5 (0,10.2,−577),
+W6 (0,16,−764).
+
+### 7e. Per-level reachability — W4/W5/W6 provers on the new layout
+
+- `tests/proof-w5.cjs`: **ALL PASS** (gust, par, zero, death,
+  hazard, save, visual).
+- `tests/proof-w6.cjs`: rune, mp, zero, death, hazard, save,
+  visual PASS; **par 4/5** — seed 2026 fails at the L3 fish #5 +
+  rune-3 leg (wisp patrol timing; the penguin takes 3 hits
+  walking to a fish on the wisp's patrol line). Prover-timing
+  fragility, not a game defect: the level is won on 4/5 seeds.
+- `tests/proof-w4.cjs`: micro, gates, hazard, save, visual PASS;
+  **mp 3/4 phases** (mid-southbound boarding fails), **par 4/5**
+  (seed 2026 falls off the L3 moving-platform ride), **zero
+  FAIL** (won with 1♥ — 2 crab hits on the L3 #4→#6 checkpoint
+  jump), **death L3 FAIL** (the L3 death setup dies to a crab hit
+  before the deliberate fall). All four are the same marginal
+  L3 timing (MP ride / crab near the checkpoint jump) exposed by
+  the re-z shifting the route a few frames; at base
+  (`902e851` evidence) all four passed. The W4 levels are
+  reachable and winnable (4/5 par seeds, 25/25 fish); the
+  prover legs need a timing-hardening pass, not a game fix.
+  Recorded here honestly rather than tuned to pass.
+  (One such hardening pass was done for W7 by WS-CAMP78B — see
+  §8e: two crab-timed wait spots moved south of the patrol line.)
+
+### 7f. What §1's old results mean now
+
+§1's 24-fish route and BLOCKED-ON-PP-11 (§1c) describe the old
+12-level tree (W1–3 were 8 fish each, 24 total; PP-11 blocked
+single-world wins). They are superseded by §6a/§7c on the
+18-level tree: W1–3 are 26 fish per world, the world challenges
+are per-world wins (8 fish + world end), and the adventure walk
+is the 9-level route above. §1 is kept as the historical record
+of the 12-level proof.
+
+## 8. Worlds 7–8 landed (WS-CAMP78B, 2026-12-07)
+
+Worlds 7 "Frozen Kingdom" + 8 "The Last Summit" (6 levels, 54 fish)
+were landed from WS-CAMP78's build (branch `ws-camp78`, tip
+`845f698`) shifted uniformly −307 into the reserved bands (§7b),
+with the W7-L1 entry pad == W6-L3's goal platform verbatim
+(PP-88 rule — the shift already achieves it; no entry-pad fix
+was needed). Proven by deterministic simulation
+(`tests/proof-w7.cjs`, `tests/proof-w8.cjs`; shared driver
+`tests/proof-driver.cjs`, factored verbatim from `tests/proof-w6.cjs`).
+Campaign totals after this workstream: **24 levels, 8 worlds,
+207 fish** (W7 27: 8/9/10; W8 27: 8/9/10), 234 platforms,
+40 checkpoints, 46 enemies, 14 wind zones. Evidence JSONs:
+`tests/evidence/proof-w7.json`, `tests/evidence/proof-w8.json`
+(full no-filter runs; par times are the 5-seed measured values below).
+The gold/silver pars written into the level JSONs are CAMP78's
+prover-derived values (from their run); the zero-run medals below
+are from this workstream's runs and still attain them, except
+W8 L1 (bronze on the seed-12345 zero run — gold was attained on
+seeds 7/42/2026 in the same par run, so the par is attainable).
+
+### 8a. World 7 — all 8 sections PASS
+
+- **rune:** gate holds (seg-a unlit until R1, seg-b until R2),
+  segments solid when lit, reset + relight, wisp clear of checkpoints.
+- **mp:** moving-platform fish #4 collected at all 4 phases.
+- **par:** 5/5 seeds won with 27/27 fish. Times (best / slowest):
+  L1 23.22 / 26.42, L2 29.97 / 33.93, L3 31.03 / 40.10 → JSON
+  pars (gold/silver): **L1 22/27, L2 30/33, L3 27/42**.
+- **zero:** 3 hearts, 27/27 fish (seed 12345).
+- **death:** all 3 levels — respawn at checkpoint, fish kept,
+  runes reset on L3.
+- **hazard:** crab + collapsing + unlit path all fail as designed.
+- **save:** per-level records + achievements persist across a reload;
+  adventure untouched. Medals under the new pars: L1 silver (26.42 s),
+  L2 silver (31.72 s), L3 silver (31.37 s).
+- **visual:** F1–F5 code checks PASS (F6 human judgment + F7
+  screenshots not performed).
+
+### 8b. World 8 — all 9 sections PASS
+
+- **wind:** W8 L1's wind is a tailwind (zone 12) + crosswind
+  (zone 13), NOT a headwind. Gust-onset jumps still land, displaced
+  ~0.6u (lull vs gust landings measurably differ); shelter platforms
+  are wind-free. The jumps are gust-TOLERANT, not lull-only.
+- **rune:** gate holds, segments solid when lit, reset + relight.
+- **par:** 5/5 seeds won with 27/27 fish, all 3 hearts every seed.
+  Times (best / slowest): L1 20.28 / 27.05, L2 26.02 / 28.99,
+  L3 28.37 / 35.53 → JSON pars: **L1 21/24, L2 27/31, L3 27/31**.
+- **zero:** 3 hearts, 27/27 fish.
+- **death:** all 3 levels — respawn at checkpoint, fish kept,
+  runes reset on L2. (Found and fixed during CAMP78's proof: W8 L2 CP1
+  sat on the rune-gated seg-b; `respawn()` calls `resetRunes()`,
+  so a death after CP1 would respawn the player on a non-solid
+  platform — a death loop. CP1 moved to #6, the first normal
+  platform past seg-b; see the level `notes`.)
+- **hazard:** crab + wind push + unlit path all fail as designed.
+  (Ground-level wind displaces a standing penguin ~0.9u but does not
+  shove it off these wide platforms — the wind's real bite is on
+  airborne jumps; the hazard asserts displacement, not a fall.)
+- **save:** per-level records + achievements persist; adventure
+  untouched. Medals under the new pars: L1 bronze (27.05 s),
+  L2 silver (27.20 s), L3 silver (28.37 s). Gold for L1 (21 s)
+  was attained on seeds 7/42/2026 (20.35 / 20.35 / 20.28 s).
+- **ending:** adventure-mode run through W8 wins the campaign —
+  state 'won', winText names 'The Summit' / 'The Last Summit' /
+  '8 worlds', ACH_FIRST_WIN + ACH_LAST_SUMMIT unlock, wins 1→2.
+- **visual:** F1–F5 code checks PASS (F6 human judgment + F7
+  screenshots not performed).
+
+### 8c. Design deviations from WORLD_DESIGNS.md (recorded, not hidden)
+
+- Armoured crabs do not exist in the shipped runtime (enemy types
+  are crab/wisp only) — W7/W8 use normal crabs. W7 L3 ships 3 crabs
+  + 1 wisp (design said 4 crabs); W8 uses crabs only (0 wisps).
+- W8 L3 "flag requires the campaign fish target": not in the runtime
+  (goal requires the per-level fishRequired); the flag island is
+  reachable with 0 fish. W8 L3 fishRequired = 8 non-secret fish.
+- W8 L3 camera pan from the photo spot: not implemented (no new code);
+  the platform + flag + win-screen Collection summary carry the moment.
+- `pillar` decor is documented and schema-valid but unbuildable —
+  filed as **PP-106**; the 12 pillar decors in W7/W8 were replaced
+  with `crystal`. No game-code change was made.
+- W8 L2 CP1 sits on #6, not on seg-b (respawn/`resetRunes`
+  invariant — see §8b death).
+- W8 L1 wind is gust-tolerant, not lull-only (see §8b wind).
+
+### 8d. What remains unproven for Worlds 7–8
+
+- Human playtest (feel, difficulty, fun), visual judgment by eye
+  (F6), screenshots (F7), sound by ear, real gamepad, real phone
+  touch, 60 fps feel, real Windows execution — all owner-gated or
+  unverified, as for Worlds 1–6. The simulation proves reachability,
+  fairness of the designed routes, and medal attainability; it does
+  not prove the levels are fun.
+
+### 8e. Prover hardening done by WS-CAMP78B (timing, not a game fix)
+
+The first proof-w7 run on the shifted levels failed 3 sections
+(rune R4, zero, death) — all from the same cause, plus one
+rebase miss of this workstream's own:
+
+- **Missed remap (this workstream's bug):** the death sections'
+  `cpIndex` literals (20/22/24 in proof-w7, 26/28/30 in proof-w8)
+  were never shifted +8 by the rebase script, so the checks read
+  W6/W7 checkpoints whose `.active` is false even though the
+  penguin respawned at the right checkpoint. Fixed to 28/30/32
+  (W7) and 34/36/38 (W8); a full index audit followed (every
+  `waitEnemyCond` / `enemies[]` / `checkpoints[]` / `bounds[]`
+  literal verified against the live 46-enemy / 40-checkpoint
+  campaign).
+- **Phase-fragile waits (pre-existing prover pattern):** enemy
+  patrol phase `t` is initialised with unseeded `Math.random()*6`
+  at build time (`app/index.html:2202`), so the crab phases on
+  this 24-level base differ from CAMP78's 18-level base (the six
+  extra W1–3 levels consume stream draws first). Two W7 waits
+  steered the penguin across a crab's patrol line to a wait spot
+  1.5 u past it — 0.8 u from the crab's patrol extreme, inside
+  the 1.05 hit radius — so the penguin took hits while crossing
+  whenever the arrival phase was unfavourable (zero run: 2 hits;
+  the 1-heart setups then made the deliberate-fall sections
+  game-over instead of respawning). Fixed by moving the two wait
+  spots to the landing spots south of the patrol line
+  (L1 fish #1: (−2,−982.5)→(−2,−979.5); L2 fish #1:
+  (−2,−1052.5)→(−2,−1049.5); same in the death prefixes) — the
+  timed walk to the fish is unchanged in length, and the
+  sinusoidal patrol gives a 1.44 s window after the wait
+  condition is met. The same pattern was already fixed by CAMP78
+  for the L2 fish-#4 wait (see its comment); W8's waits already
+  used the safe pattern (wait spot == landing spot, 2.0 u south
+  of the line). Re-run: proof-w7 8/8 PASS, proof-w8 9/9 PASS.
+  No level data and no game code was changed for this.
+
+### 8f. Strip-order proof extended to 24 levels
+
+`tests/test-strip-order.js` now covers all 24 levels: goals
+strictly north (−29 … −1408); footprints disjoint except
+boundary pairs; the PP-88 rule holds (W4-L1 exception only);
+spawns sit on entry pads; W7/W8 bands occupied exactly as
+reserved; no W1–6 geometry south of W6-L3 (z < −968). 5 checks
+passed 2026-12-07.

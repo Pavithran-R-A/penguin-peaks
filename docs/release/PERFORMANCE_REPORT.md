@@ -113,6 +113,19 @@ any machine — §2's load-time row stays open; frame rate; per-world
 render cost. This profile answers only "what does constructing all
 levels at startup cost", in the harness.
 
+**Re-measurement (WS-REVAL, 2026-12-06, base `2a1d1a2`, same harness/method — `tests/test-pp56-repro.js`, 3 sets × 5 runs):** Set 1: 323, 674, 680, 846, 1190 (median **680**); Set 2: 114, 208, 281, 366, 801 (median **281**); Set 3: 95, 96, 109, 120, 189 (median **109**). Pooled 15 runs: median **281 ms**, range 95–1190 ms. Entities identical to the 2026-12-05 profile (12 levels, 109 platforms, 99 fish, 21 enemies, 10 hazards, 20 checkpoints, 12 wind zones); heap 26–28 MB. **Do not pick one measurement as truth:** set medians spread 6× (109–680 ms) minutes apart on the same tree, so the wall time is VM-load-dominated; the two prior medians (109 ms at 9 levels, 516 ms at 12 levels) and this one (281 ms at 12 levels) are all consistent with noise around a sub-second load. The stable facts are the entity counts and the 25–30 MB heap. No scale trigger crossed — PP-56 stays PARTIAL, streaming still not justified.
+
+**Re-measurement (WS-CAMP78B, 2026-12-07, 24 levels / 8 worlds, branch `ws-camp78b`, base `1c8ef72`, same harness/method — `tests/test-pp56-repro.js`):** `node tests/test-pp56-repro.js` on this VM — `loadGame()` wall time (5 runs, ms): 33, 40, 43, 51, 120 (median **43 ms**); entities built at startup: **24 levels, 234 platforms, 207 fish, 46 enemies, 15 hazards, 40 checkpoints, 14 wind zones, 11 runes**; heap after load **38 MB**. The median is far below the earlier pooled medians (109–680 ms) — that is VM-load variance between runs, not a game change (the entity counts are the real signal: +125 platforms, +108 fish, +25 enemies, +5 hazards, +20 checkpoints, +2 wind zones, +4 runes vs the 12-level profile). **The 24-level scale trigger IS now crossed** (the campaign reached 24 levels — the first trigger condition above). The other two triggers are NOT crossed (median 43 ms ≪ 2,000 ms; heap 38 MB ≪ 100 MB), and per the trigger rule above this is a re-measurement point, not an automatic streaming implementation: the new profile (sub-second load, 38 MB heap) does **not** justify streaming. **PP-56 stays PARTIAL:** all 24 levels are still built at startup (no lazy loading); no streaming work is undertaken on this measurement — the decision stays with the coordinator. Historical figures above (12 levels) are unchanged.
+
+**Update (WS-PERF, 2026-12-07, base `40c8b05` — see §1g/§1h):** the
+24-level trigger has now been re-measured at full scale and decided
+on the data — `loadGame()` pooled median 309 ms (budget 2,000 ms),
+heap 38 MB (budget 100 MB); streaming is NOT justified and is NOT
+implemented. **PP-56 is RESOLVED** (the profile exists at 24 levels
+and the streaming decision is made, not deferred); the PP-81
+streaming follow-up is likewise **CLOSED, decided against** (see
+§3).
+
 ### 1f. Resource bounds (static, from source review)
 
 - Particle pool bounded: `PMAX=280` ring buffer; no unbounded
@@ -129,16 +142,146 @@ levels at startup cost", in the harness.
   exist. `ARCHITECTURE.md` §2 plans a `platform/diagnostics.js`
   (FPS/frame-time percentiles, memory, error reporting) — not built.
 
+### 1g. WS-PERF re-measurement (2026-12-07, 24 levels / 8 worlds, base `40c8b05`)
+
+Method: Node harness `loadGame()` unless stated otherwise — the same
+method as §1e. VM: this Linux VM (shared 1.5 CPU), Node 24. Wall
+times are VM-load dominated (set medians spread several-fold minutes
+apart), so medians are reported with ranges; the stable facts are
+the entity counts, the heap, and the before/after ratios in §1h.
+
+- `loadGame()` wall, 3 sets × 5 runs (ms): set 1: 308, 312, 322,
+  371, 1215 (median 322); set 2: 89, 124, 223, 366, 407 (median
+  223); set 3: 94, 218, 274, 309, 526 (median 274). Pooled 15 runs:
+  median **309 ms**, p95 1215 ms, range 89–1215 ms. A second session
+  the same day gave pooled median 377 ms (set medians 299/483/279)
+  — same conclusion: sub-second, VM-noise-dominated. The §1e budget
+  was 2,000 ms median: **NOT crossed**.
+- Entities built at startup: **24 levels, 234 platforms, 207 fish,
+  46 enemies, 40 checkpoints** (`campaignResources()`); scene: 1077
+  direct children, 4041 graph nodes, 3283 meshes. Heap after load:
+  **13.8 MB** with forced gc; 38 MB without (CAMP78B) — the
+  difference is GC timing, not the game. The §1e budget was 100 MB:
+  **NOT crossed**.
+- Inline script: 413,633 bytes; `vm.Script` compile ~9 ms on first
+  compile in a process, ~0 ms on repeats (V8 cache) — parse is
+  negligible next to the ~300 ms `loadGame()` total.
+- Sim step cost (Node, no rendering — **NOT hardware FPS**): title
+  loop 1.34–3.87 ms/frame across runs; playing-still 2.12–7.39
+  ms/frame; W1 60 s sim 3.72 ms/frame, W8 1.55 ms/frame (first run;
+  the W1 penguin fell at 8.6 s game time, so that run's mean mixes
+  playing and game-over frames). All VM-load dominated; the
+  load-independent signal is the cpu-prof sample share (§1h).
+- Input latency (harness): **1 frame**. Keydown W → vel.z −1.68
+  after 1 frame; jump keydown → vy 10.07, grounded false after 1
+  frame (16.7 ms game time).
+- Level transitions (median of 5, ms): `startGameAtWorld`
+  0.24–1.05 across worlds 1–8; `resetGame` 0.12; `returnToTitle`
+  0.31; full 24-level `completeLevel` chain 77 ms total (final
+  state won, 24 `levelsDone`). No transition is a bottleneck.
+- Save/persist: `persist()` median 0.047 ms, p95 0.47 ms, max 3.3 ms
+  (first call); fresh save 688 bytes, 878 bytes with one level
+  record, 1285 bytes with three. PP-99 verified live: 10 slider
+  `input` ticks → **0** localStorage writes (the value still
+  applies live); the `change` event → 2 writes (primary + backup).
+- Audio resources across restarts (fake AudioContext): exactly **1**
+  AudioContext across 10 reset+restart cycles; wind buffer source
+  stays 1; oscillators created == stopped (29/29 in 10 s play,
+  69/69 after the restarts); live oscillators 0. No leak.
+- Dispose API (PP-81): `disposeBuiltLevel(W1L1)` 0.65 ms, scene
+  children 1077 → 1048, idempotent (second call returns false),
+  game keeps stepping afterwards. **But** the platforms logic array
+  is untouched (still 234) — a disposed level's platforms would
+  still collide invisibly. Dispose without a rebuild path cannot
+  stream adventure mode; see the PP-81 decision in §3.
+- Soak (harness): 20 load + 10 s play + persist cycles with 3 s
+  real-time drains between cycles: heap 23 → 26 MB, flat. (An
+  earlier 54 → 190 MB trace across 30 undrained cycles was pending
+  host toast timers pinning dead `vm` contexts in the single probe
+  process — after a 15 s drain the heap returned to ~23 MB; a real
+  browser page loads the script once per process lifetime, so this
+  is a harness artifact, not a game leak.) 100
+  resetGame/startGame cycles in one instance: heap +0.2 MB.
+  Save-load retention: 3 levels completed with real game time
+  elapsed, then 100 fresh loads — **100/100 retained all 3
+  bestRuns**, both in the stored string and via `__game.save`.
+  0 errors across all soak cycles.
+
+#### Live Electron (SwiftShader software rendering — VM FLOOR ONLY)
+
+Measured 2026-12-07 with a CDP probe (`/tmp/pp-perf-live.cjs`,
+same pattern as `tests/live-electron-check.cjs`): 3 viewports,
+`PP_SOFTWARE_RENDERING=1`, Xvfb. The VM was running sibling
+workstreams' Electron/suite workloads in parallel (load avg ~9.8),
+so these numbers are far below even the usual VM floor — they
+measure the loaded VM, not the game. Console errors: **0** in all
+viewports.
+
+- Cold boot, process spawn → `window.__game` present: 9.8 s
+  (640×400), 13.5 s (1280×720), 5.8 s (1920×1080).
+- Title → playing (startBtn click → state playing): 318–418 ms.
+- rAF frame rate, title 6 s sample: 0.57 / 0.35 / 0.76 fps;
+  frame-time p50 3.4 / 2.7 / 1.7 s. Gameplay 8 s sample (W held):
+  0.45 / 0.57 / 0.58 fps; p50 2.6 / 2.2 / 2.4 s. Game-time rate
+  ~0.34–0.38 (2.7–3.0 s game time per 8 s sample) — the fixed
+  timestep keeps game time advancing correctly, just slowly.
+- Input latency live (keydown → vel.z nonzero): 7.1 s / 6.3 s /
+  3.1 s — the VM frame time, not the game (harness: 1 frame).
+- Renderer JS heap (`performance.memory`): 26.3 MB after load AND
+  after gameplay — flat in-session.
+- In-page transition timings (median of 5, ms): `startGameAtWorld`
+  0.1–1.0, `resetGame` 0.1–0.2, `returnToTitle` 0.2–0.4, `persist`
+  0.1–0.4 — consistent with the harness.
+
+### 1h. CPU profile + PP-116 fix (`platformAt` / `goalIslandOf`)
+
+`node --cpu-prof` over 1800 title + 1800 playing-still frames,
+**before** the fix (base `40c8b05`): `platformAt()` **28.0%** of all
+samples — called 3× per step (physics ground check, landing
+shadow, camera occlusion), scanning all 234 platforms each call
+(~700 checks/step); fish-bob loop 14.8%; `waveFlag()` 11.2%; fish
+pickup 5.9%; `goalIslandOf()` 4.9% (the position-follow called it
+uncached for every level on every playing step). Total samples
+3108.
+
+Fix (PP-116, `tests/test-pp116-perf.js`): `platformAt()` uses a
+z-band index (band 16 units; each platform listed in every band
+its match interval overlaps, z-movers bucketed by their full travel
+interval; rebuilds when `platforms.length` changes) and
+`goalIslandOf()` memoizes per level id (same pattern as the existing
+`_levelZRanges` cache). Both are exact-semantics-preserving: the
+test compares `platformAt()` against a brute-force reference on
+28,420 queries (adventure, world modes 1+8, after movement, after
+a runtime `addPlatform`) — all match.
+
+**After** the fix (same profile): `platformAt()` and
+`goalIslandOf()` are gone from the top 20; total samples 1920
+(**−38%** for the same 3600 frames). Direct timing:
+`platformAt()` median **326.1 → 3.2 µs/call** (before range 218–369
+µs/call across runs; budget < 60 µs). Playing-still min-of-5:
+2.72 → 1.98 ms/frame (informational — load-dominated). Title loop
+in the profile runs: 1.68 → 1.34 ms/frame; playing-still 3.87 →
+2.12 ms/frame. `loadGame` after the fix: 5 runs median 202 ms
+(before pooled median 309 ms) — no load regression (the index
+builds lazily on first `platformAt` call, not at load).
+
+Remaining hot spots (**NOT fixed**): fish bob 23.1%, `waveFlag`
+17.9%, fish pickup 13.1% of post-fix samples. All are
+O(all-entities) per-frame loops; distance-culling them would change
+visible behavior for distant entities and cannot be verified in the
+harness (no rendering) — recorded here as a follow-up for the
+hardware pass, not a defect.
+
 ## 2. What is NOT measured (open)
 
 | Item | Why it matters | Owner / next step |
 |---|---|---|
 | FPS / frame-time percentiles on hardware-accelerated Windows | The §24 gate; the 60 FPS target (GDD §12, mission §14) | Owner hardware run (`OWNER_ACTIONS.md` #7); record fps + p50/p95 frame times per world, at 1080p, default + Low quality |
-| Load time (cold start → title, title → playing) on Windows | First-run experience; no number exists even on Linux | Measure on the Windows candidate; add to this report |
-| Memory footprint (renderer + main process) | Electron dist is ~358 MB-class concern in sibling projects; never measured here | Measure on the Windows candidate |
+| Load time (cold start → title, title → playing) on Windows | First-run experience; no number exists even on Linux | Measure on the Windows candidate; add to this report. PARTIALLY measured on this VM's live Electron (contended — see §1g): cold boot to `__game` 5.8–13.5 s, title → playing 318–418 ms. Still no Windows number. |
+| Memory footprint (renderer + main process) | Electron dist is ~358 MB-class concern in sibling projects; never measured here | Measure on the Windows candidate. Harness numbers now exist (§1g: 13.8 MB heap forced-gc after load, 26.3 MB renderer JS heap live); main-process working set still unmeasured. |
 | 320 px / small-window playability | A 320×200 window was tried and rejected live (start button rect y=468 falls outside a 200 px window — `COMPLETABILITY_PROOF.md` §3) | Owner decision / responsive-layout work; not a perf number, recorded here because it was measured |
-| Soak / long-session stability | §24 "Soak testing: No unresolved failures" — no soak test recorded | Schedule a soak run once the Windows candidate exists |
-| Per-world render cost (Worlds 4–8) | New mechanics (collapsing ice, wind, runes) add per-frame work; World 4 is wired into the shipped game (WS-W4/WS-W4FIX) but no per-world render cost has been measured anywhere | Measure per-world cost on the Windows candidate; World 4 is the first data-driven world |
+| Soak / long-session stability | §24 "Soak testing: No unresolved failures" — no soak test recorded | MEASURED in the harness 2026-12-07 (§1g): flat heap across 20 load+play cycles, 100 restart cycles, 100 save-load cycles, 0 errors. A long-session soak on hardware remains owner-gated. |
+| Per-world render cost (Worlds 4–8) | New mechanics (collapsing ice, wind, runes) add per-frame work; World 4 is wired into the shipped game (WS-W4/WS-W4FIX) but no per-world render cost has been measured anywhere | Measure per-world cost on the Windows candidate; World 4 is the first data-driven world. Harness sim cost measured 2026-12-07 (§1g): W1 3.72 vs W8 1.55 ms/frame (load-dominated, no rendering). |
 
 ## 3. Performance-related design decisions (recorded, not measured)
 
@@ -153,6 +296,22 @@ levels at startup cost", in the harness.
 - **No performance regression test exists.** A future test could assert
   the sim step budget (e.g. N steps within X ms in Node), but no such
   test is written and none is claimed here.
+- **PP-56 RESOLVED (WS-PERF 2026-12-07, §1g):** the 24-level scale
+  trigger was crossed and re-measured — `loadGame()` pooled median
+  309 ms (budget 2,000 ms), heap 38 MB (budget 100 MB). Streaming is
+  NOT justified at this scale; the build-everything-at-load pattern
+  stands. Re-measure if the campaign grows or a budget is crossed.
+- **PP-81 streaming follow-up CLOSED, decided against (WS-PERF
+  2026-12-07, §1g):** `disposeBuiltLevel`/`disposeCampaign` exist
+  and cost 0.65 ms, but adventure mode needs the continuous course
+  and no rebuild path exists; disposing without rebuilding leaves
+  invisible collision (the platforms logic array is untouched).
+  Building streaming now would be speculative optimization against
+  a 309 ms / 38 MB profile. Revisit only if a future profile
+  crosses the §1e budgets.
+- **PP-116 RESOLVED (WS-PERF 2026-12-07, §1h):** `platformAt`
+  z-band index + `goalIslandOf` memoization; 326 → 3.2 µs/call;
+  28,420 equivalence comparisons pass; suite green.
 
 ## 4. How to measure (for the owner / Phase K)
 

@@ -29,6 +29,28 @@ worlds / 12 levels / 99 fish). The System 1 citation in §2 is marked
 STALE BY DESIGN (PP-53) and the W6 placeholder-par wording is corrected
 — see those rows. Nothing else in this doc changed its meaning.
 
+**Currency note (WS-CAMP123, 2026-12-07):** the Worlds 1–3 expansion
+landed (6 new levels, annex north of World 6). Campaign state (§2) is
+now re-based to the `ws-camp123` tip (6 worlds / 18 levels / 153
+fish); the §2 row below is updated. Suite counts (§1): final
+full-suite run on that tip 2026-12-07 IST — **94/94 test files ALL
+GREEN** (log `tests/logs/run-all-2026-12-06T21-34-51-489Z.log`),
+arch prototype **9/9 green**, `validate-levels.js` 18/18 valid. The
+PP-84 gate still FAILS by design (18/24 levels, 6/8 worlds — Worlds
+7–8 pending with WS-CAMP78).
+
+**Currency note (WS-CAMP78B, 2026-12-07):** Worlds 7–8 landed on branch
+`ws-camp78b` (base `1c8ef72`; WS-CAMP78's build shifted −307 into the
+reserved re-zed bands). Suite is now **98/98** (96/96 at the base +
+`world7`/`world8`); campaign state **8 worlds / 24 levels / 207 fish**;
+gold-par sum **801 s (13:21)**; `validate-release.js` now **PASSES**
+campaign-complete (24/24 levels, 8/8 worlds — the PP-84 gate passes).
+Historical figures in this doc recorded at `96c4bb7` / `fadec89`
+(69/69, 71/71, 6 worlds / 12 levels / 99 fish) stay as-is; the
+current-tip line is this note. PP-106 filed (`pillar` decor
+unbuildable; renumbered from CAMP78's PP-101). Nothing else in this
+doc changed its meaning.
+
 ## 1. Code & tests (§24 gates)
 
 - [x] **Critical defects: zero unresolved** — no critical defects filed
@@ -61,11 +83,13 @@ STALE BY DESIGN (PP-53) and the W6 placeholder-par wording is corrected
 ## 2. Campaign (§9 Phase F; GDD §4/§12)
 
 - [x] **Worlds 1–6 shipped as level data** — Sunset Shallows, Crab
-  Crossing, Flag Peak (W1–3, 1 level each, 24 fish); Blizzard Ridge
+  Crossing, Flag Peak (W1–3, 3 levels each, 78 fish — L2/L3 added by
+  WS-CAMP123 2026-12-07, annex north of World 6, deterministic proof
+  `tests/proof-w123.cjs` 18/18 gold); Blizzard Ridge
   (W4, 3 levels, 25 fish); Whiteout Pass (W5, 3 levels, 26 fish);
-  Aurora Isles (W6, 3 levels, 24 fish). **12 levels, 99 fish,
-  6 worlds** at `fadec89` (manifest + `src/levels/*.json`;
-  `node scripts/validate-levels.js` — "All 12 level file(s) valid").
+  Aurora Isles (W6, 3 levels, 24 fish). **18 levels, 153 fish,
+  6 worlds** at the `ws-camp123` tip (manifest + `src/levels/*.json`;
+  `node scripts/validate-levels.js` — "All 18 level file(s) valid").
   DONE as data; per-world runtime acceptance is the rows below.
 - [x] **World 4 levels 1–3 as schema-v1 data, wired into the shipped
   game** — `src/levels/world4-level*.json`, check A green

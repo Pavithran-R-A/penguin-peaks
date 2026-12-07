@@ -403,3 +403,36 @@ new). `run-arch.js` now runs all 8 arch files (was 3 — the stale
 - Live probe scripts (`/tmp/m4qual-live.cjs`, `/tmp/m4qual-heart.cjs`)
   and screenshots (`/tmp/m4qual-live/`) are NOT committed (one-off
   qualification probes; results recorded in §5).
+
+## Addendum — Worlds 7–8 landed (WS-CAMP78B, 2026-12-07)
+
+Worlds 7 "Frozen Kingdom" + 8 "The Last Summit" (6 levels, 54 fish)
+landed from WS-CAMP78's build shifted −307 into the reserved
+re-zed bands, on branch `ws-camp78b` (base `1c8ef72`). Campaign
+state is now **24 levels, 8 worlds, 207 fish** (234 platforms,
+40 checkpoints, 46 enemies, 14 wind zones, 11 runes). The figures
+recorded above at `96c4bb7` (12 levels / 99 fish) are historical
+and unchanged; the new state is:
+
+- `node scripts/validate-levels.js` — "All 24 level file(s) valid."
+- `node scripts/validate-release.js` — PASS manifest (8 worlds,
+  24 levels), PASS levels-valid, **PASS campaign-complete: 24/24
+  levels, 8/8 worlds** (PP-84 gate now passes), PASS no-orphans.
+  RELEASE GATE: PASS.
+- Provers `tests/proof-w7.cjs` (8/8 sections) and
+  `tests/proof-w8.cjs` (9/9 sections, incl. the campaign ending)
+  all PASS; par times are prover-measured (5 seeds), not guessed.
+  First proof-w7 run failed 3 sections (phase-fragile crab waits
+  + an un-remapped `cpIndex`); hardened and re-run — see
+  `COMPLETABILITY_PROOF.md` §8e.
+- New defect filed: **PP-106** (`pillar` decor is schema-valid but
+  unbuildable — see `DEFECT_REGISTER.md`; renumbered from CAMP78's
+  PP-101, which collided with WS-CAMP123's PP-101; the coordinator
+  decision on the pillar question is still open). Workaround applied
+  (crystal in place of pillar in all 12 spots).
+- PP-56 stays PARTIAL (all 24 levels built at startup; re-measured
+  2026-12-07 — see `PERFORMANCE_REPORT.md` §1e addendum). The
+  24-level scale trigger is now crossed, but the new profile
+  (median 43 ms, 38 MB heap) does not justify streaming.
+- The full suite result for this workstream is recorded in
+  `TEST_MATRIX.md` §1L.

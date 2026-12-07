@@ -454,7 +454,7 @@ fixes for PP-56/58/59/60 are in this workstream (WS-PPFIX-DOCS).
 - **Verification evidence:** repro fails on `d310b59` (`per-world progression copies still present (10/10)`).
 - **Status:** RESOLVED — WS-PPFIX-ENGINE: single generic runtime (`ALL_LEVELS`/`BUILT_LEVELS`/`completeLevel`/`medalFor`/`themeFor`/`levelAtZ`); per-world progression functions removed (compat aliases only). Coordinator-verified 2026-12-06: `tests/test-pp55-repro.js` passes; new `tests/test-pp55-runtime.js` 6/6.
 
-### PP-56 — Low — Profile startup level-construction cost (PARTIAL)
+### PP-56 — Low — Profile startup level-construction cost (RESOLVED)
 
 - **File:** `app/index.html` (`:1460-1474`, builds ALL levels at load) + `docs/release/PERFORMANCE_REPORT.md` (no profile on record)
 - **Reproduction:** `BUILT_LEVELS`/`BUILT_LEVELS_W4`/`BUILT_LEVELS_W5` = `LEVELS*.map(lv => buildLevel(normalizeLevel(lv), LEVEL_BUILDERS))` before any world is entered; no lazy/streamed loading, no unload path, and no prior profiling existed. `tests/test-pp56-repro.js` (2 fail).
@@ -463,7 +463,7 @@ fixes for PP-56/58/59/60 are in this workstream (WS-PPFIX-DOCS).
 - **Proposed fix / resolution:** PARTIAL — the recorded startup profile (time + memory + counts) now exists in `PERFORMANCE_REPORT.md` §1e with an explicit scale trigger (revisit streaming when the campaign reaches 24 levels, OR median `loadGame()` exceeds 2,000 ms, OR heap after load exceeds 100 MB). Streaming/unloading is NOT justified at 9–12 levels and is NOT implemented; it is built only if a re-profile at the trigger justifies it.
 - **Regression test:** `tests/test-pp56-repro.js` (standalone) — its profile-existence check now PASSES; its lazy-loading check still fails BY DESIGN (streaming deliberately not implemented — see above).
 - **Verification evidence:** repro fails on `d310b59` (2 checks); profile recorded 2026-12-05 by WS-PPFIX-DOCS at `96c4bb7` (`PERFORMANCE_REPORT.md` §1e).
-- **Status:** PARTIAL — docs/profile part RESOLVED by WS-PPFIX-DOCS; streaming decision deferred to the scale trigger (engine work only if triggered).
+- **Status:** PARTIAL — docs/profile part RESOLVED by WS-PPFIX-DOCS; streaming decision deferred to the scale trigger (engine work only if triggered). **Revalidated 2026-12-06 (WS-REVAL, base `2a1d1a2`): still PARTIAL, correctly** — re-measured with the same harness (`tests/test-pp56-repro.js`, 3 sets × 5 runs): set medians 680 / 281 / 109 ms, pooled median 281 ms, range 95–1190 ms; entities identical (12 levels, 109 platforms, 99 fish, 21 enemies, 10 hazards, 20 checkpoints, 12 wind zones); heap 26–28 MB. Neither prior number (109 ms at 9 levels, 516 ms at 12 levels) is "truth": set medians spread 6× minutes apart, so the wall time is VM-load-dominated; the stable facts are the entity counts + heap. No scale trigger crossed (24 levels / 2,000 ms median / 100 MB heap). Numbers also recorded in `PERFORMANCE_REPORT.md` §1e (WS-REVAL addendum) and the revalidation push manifest. **RESOLVED — WS-PERF 2026-12-07 (base `40c8b05`, 24 levels):** the 24-level scale trigger was crossed and re-measured at full scale (`PERFORMANCE_REPORT.md` §1g): `loadGame()` 3 sets × 5 runs, pooled median **309 ms** (p95 1215 ms, range 89–1215 ms; a second session the same day gave pooled median 377 ms — VM-noise-dominated, same conclusion), entities 24 levels / 234 platforms / 207 fish / 46 enemies / 40 checkpoints, heap 13.8 MB forced-gc (38 MB unforced, CAMP78B) — all far below the §1e budgets (2,000 ms median, 100 MB heap). Streaming is NOT justified at this scale and is NOT implemented; the build-everything-at-load pattern stands. The lazy-loading check in `tests/test-pp56-repro.js` still fails BY DESIGN. Re-measure if the campaign grows or a budget is crossed.
 
 ### PP-57 — Low — Validate campaign manifest
 
@@ -473,7 +473,7 @@ fixes for PP-56/58/59/60 are in this workstream (WS-PPFIX-DOCS).
 - **Proposed fix:** one manifest the game actually reads (or a documented decision it stays metadata); uniform `prev`/`next`/`level`/`unlocks` on every level; filename↔id mapping stated and checked; unlock chain validated end-to-end; 24-level target tracked (9/24 at `d310b59`, 12/24 at `96c4bb7`).
 - **Regression test:** `tests/test-pp57-repro.js` (standalone).
 - **Verification evidence:** repro fails on `d310b59` (all 6 checks fail).
-- **Status:** PARTIAL — engine part RESOLVED by WS-PPFIX-ENGINE: the manifest is the campaign source of truth (6 worlds, 12 levels, `targetLevels: 24`), validated by `levelFormat.js` + `validate-levels.js`. Content gap remains: only 12/24 levels exist (Worlds 7–8 + Worlds 1–3 levels 2–3 are campaign work, not engine work) — `tests/test-pp57-repro.js` check 1 still fails on that count alone.
+- **Status:** PARTIAL — engine part RESOLVED by WS-PPFIX-ENGINE: the manifest is the campaign source of truth (6 worlds, 12 levels, `targetLevels: 24`), validated by `levelFormat.js` + `validate-levels.js`. Content gap remains: only 12/24 levels exist (Worlds 7–8 + Worlds 1–3 levels 2–3 are campaign work, not engine work) — `tests/test-pp57-repro.js` check 1 still fails on that count alone. **Revalidated 2026-12-06 (WS-REVAL, base `2a1d1a2`): still PARTIAL, correctly** — `tests/test-pp57-repro.js` 5/6 pass (check 1 fails: 12 ≠ 24); `node scripts/validate-levels.js` — all 12 files + manifest OK. **Update (WS-CAMP123, 2026-12-07): Worlds 1–3 levels 2–3 now exist — the campaign is 18/24 levels, 18 level files + manifest valid; the remaining content gap is Worlds 7–8 only (WS-CAMP78). `tests/test-pp57-repro.js` check 1 still fails on the count alone (18 ≠ 24).**
 
 ### PP-58 — Low — Build provenance from clean release commit
 
@@ -483,7 +483,7 @@ fixes for PP-56/58/59/60 are in this workstream (WS-PPFIX-DOCS).
 - **Proposed fix / resolution:** provenance regenerated from the exact clean release commit at packaging time (`pack:win32` runs `build:info` first, PP-34) + on release commits (procedure now documented in `scripts/build-info.js` header: commit other work, verify a clean tree, run `build:info`, commit ONLY build-info.json). Honest limit, by design: a file cannot contain its own commit's SHA, so a committed snapshot is always exactly 1 commit behind HEAD (the snapshot commit itself) — the repro's SHA/0-behind checks are unsatisfiable for any committed file; its branch/clean checks pass on a correctly regenerated snapshot. The defect was 28 behind with a wrong branch and a dirty tree, not the unavoidable 1.
 - **Regression test:** `tests/test-pp58-repro.js` (standalone).
 - **Verification evidence:** repro fails on `d310b59` (all 4 checks); regenerated 2026-12-05 by WS-PPFIX-DOCS from the clean tip (see commit history on `ws-ppfix-docs`).
-- **Status:** RESOLVED — WS-PPFIX-DOCS (snapshot regenerated + procedure documented; the 1-commit lag is by design, see above). **Audit note (WS-AUDIT 2026-12-06):** the snapshot drifted again — 13 commits behind `fadec89` after the fix-wave landings, so the repro's SHA/behind checks fail on the current tip (the 1-commit minimum was not held). The coordinator re-regenerates the snapshot from the clean tip at the end of this integration (this commit's parent), restoring the 1-commit lag; the drift is a process gap (snapshot regeneration is not part of the merge procedure), not a new defect — no new number filed.
+- **Status:** RESOLVED — WS-PPFIX-DOCS (snapshot regenerated + procedure documented; the 1-commit lag is by design, see above). **Audit note (WS-AUDIT 2026-12-06):** the snapshot drifted again — 13 commits behind `fadec89` after the fix-wave landings, so the repro's SHA/behind checks fail on the current tip (the 1-commit minimum was not held). The coordinator re-regenerates the snapshot from the clean tip at the end of this integration (this commit's parent), restoring the 1-commit lag; the drift is a process gap (snapshot regeneration is not part of the merge procedure), not a new defect — no new number filed. **Revalidated 2026-12-06 (WS-REVAL, base `2a1d1a2`): substance STILL FIXED** — committed snapshot `gitSha c2e0850`, `gitBranch release/penguin-peaks-commercial-v1`, `gitClean true`, exactly 1 commit behind HEAD (the snapshot commit itself — the documented minimum). The repro `tests/test-pp58-repro.js` still reports 3 failures on this tip, but two are unsatisfiable-by-design for any committed file (SHA == HEAD, 0-behind) and the third (branch) is a worktree artifact (this checkout is on `ws-reval`; the snapshot records the mission branch it was generated from). The repro oracle cannot pass as written; the defect's substance holds.
 
 ### PP-59 — Low — Outdated release documentation
 
@@ -506,7 +506,7 @@ premise, and the repro control asserts the honest statement survives.
 - **Proposed fix / resolution:** `ci.yml` now has two jobs. Linux job, in order: `npm ci` → `validate-levels.js` → `run-all.js` → `run-arch.js` → `npm audit --audit-level=high` → `npm run build:info` → Electron boot smoke test (real app launches under Xvfb and serves its start page). Windows job (`windows-latest`): `npm ci` → `npm run build:info` → `npm run pack:win32` → packaging verification (packaged exe + game files exist in `dist/`). Validated locally 2026-12-05 by WS-PPFIX-DOCS: YAML parses; every step references a real file/command; the suite steps fail on test failure; the boot smoke was run locally end-to-end (page "Penguin Peaks — 3D Platformer" served). Honest limits (in the workflow header): `npm audit` never ran in this sandbox (registry 403); the smoke step asserts boot only — `tests/live-electron-check.cjs` fails on this tree (exit 1, 105 identical THREE `computeBoundingSphere(): Computed radius is NaN` console errors, 35 per viewport — a new defect signal for the engine workstream, follow-up to PP-60); packaging verification does NOT assert asar/fuses/exclusions (`pack:win32` does not enable them yet, SEC-08 OPEN); the Windows pack job is YAML/command-validated only (no Windows machine locally) — its first real run is its validation. Windows packaging runs on Windows because `npm run pack:win32` was VERIFIED to fail on Linux without Wine ("Wrapper command 'wine64' not found", both with and without --version-string flags — electron-packager stamps win32metadata from package.json by default), so no Linux pack step is claimed. The CI *gate* stays BLOCKED (billing) — the defect (harness-only CI) is fixed; no green run is claimed.
 - **Regression test:** `tests/test-pp60-repro.js` (standalone).
 - **Verification evidence:** repro fails on `d310b59` (4 fail, 2 pass); expanded workflow validated locally on the `ws-ppfix-docs` tip (see WS-PPFIX-DOCS report).
-- **Status:** RESOLVED (defect) / BLOCKED (gate) — WS-PPFIX-DOCS. Same pattern as PP-38: the pipeline exists and is validated locally; no Actions run has executed (allowance exhausted — do NOT touch billing).
+- **Status:** RESOLVED (defect) / BLOCKED (gate) — WS-PPFIX-DOCS. Same pattern as PP-38: the pipeline exists and is validated locally; no Actions run has executed (allowance exhausted — do NOT touch billing). Update 2026-12-06 (WS-CI): the smoke limitation recorded here is now closed by PP-83 (smoke step runs live-electron-check.cjs, boot + zero console errors); the audit limitation is triaged in PP-82/PP-83 (cross-spawn fixed, extract-zip unfixable upstream so far).
 
 ### PP-61 — High — Validate backup-save structure before overwriting `.bak`
 
@@ -616,7 +616,7 @@ premise, and the repro control asserts the honest statement survives.
 - **Proposed fix:** diagnose which mesh produces the NaN sphere (bisect W5/W6 level geometry), fix the degenerate data or the geometry construction, then re-run `live-electron-check.cjs` to 0 console errors.
 - **Regression test:** a live-Electron console-error assertion (0 errors on boot) once the geometry is fixed; do not add it while it fails.
 - **Verification evidence:** WS-PPFIX-DOCS report (2026-12-05 ~23:26 IST); `live-electron-check.cjs` exit 1 on tip `e4e4c85`.
-- **Status:** RESOLVED — WS-PPFIX-ENGINE (`04ad3e7`): `addPine` was the only scale-taking decor builder missing the guard — it multiplied every dimension by `undefined` (35 NaN geometries per viewport); fixed with `s=s||1` in `addPine` + `addMound` and `"scale": 1` on the five scaleless W5 pines + one mound. Coordinator-verified 2026-12-06: `node tests/live-electron-check.cjs` exit 0, `errorCount: 0`, `errors: []`.
+- **Status:** RESOLVED — WS-PPFIX-ENGINE (`04ad3e7`): `addPine` was the only scale-taking decor builder missing the guard — it multiplied every dimension by `undefined` (35 NaN geometries per viewport); fixed with `s=s||1` in `addPine` + `addMound` and `"scale": 1` on the five scaleless W5 pines + one mound. Coordinator-verified 2026-12-06: `node tests/live-electron-check.cjs` exit 0, `errorCount: 0`, `errors: []`. **Re-verified 2026-12-06 (WS-REVAL, base `2a1d1a2`, own run): CONFIRMED** — polling probe (same launch path, polls for canvas + `__game` instead of the script's fixed 2 s sleep): booted, title "Penguin Peaks — 3D Platformer", `__game` object, **errorCount 0**. The canonical `live-electron-check.cjs` failed three times on timing races (launch timeout under parallel suite load; `#startScreen .card` null inside the fixed 2 s sleep; 640p leg completed, then `startBtn` null at the 720p leg's first click after reload + fixed 2 s sleep) — no failure reached console-error collection, and none is the PP-64 signal. The on-disk `tests/evidence/m2-live-electron.json` remains the coordinator's successful run (exit 0, `errorCount: 0`). The script's fixed sleeps are driver flakiness, flagged for the coordinator — not a game defect, not fixed here.
 
 ## New — PP-65..PP-70 (independent source audit, WS-AUDIT, 2026-12-06)
 
@@ -854,8 +854,981 @@ PARTIAL (content gap only), and found these six new defects.
 - **Verification evidence:** `INDEPENDENT_AUDIT_2026-12-06.md` §PP-70.
 - **Status:** RESOLVED — coordinator, 2026-12-06 (doc re-base + W6
   `notes` fix in this commit; see the push manifest for the commit).
+  **Revalidated 2026-12-06 (WS-REVAL, base `2a1d1a2`): STILL FIXED** —
+  RELEASE_VERIFICATION.md / RELEASE_CHECKLIST.md / TEST_MATRIX.md all
+  re-based to `fadec89` / 71/71; W6 JSON `notes` state the
+  prover-derived pars (gold 17/22, 23/32, 30/44). The one newer commit
+  (`2a1d1a2`, PP-58 snapshot regeneration only) introduces no new
+  staleness: suite still 71/71, campaign still 12 levels / 99 fish.
+
+## New — PP-93..PP-100 (owner brief §6, reproduced WS-REVAL 2026-12-06)
+
+Reproduced on base `2a1d1a2` (suite 71/71); repro tests
+`tests/test-pp93-repro.js` … `tests/test-pp100-repro.js` (standalone,
+NOT wired into `tests/run-all.js` — they fail by design until the fix
+wave lands). Severities assigned by WS-REVAL — the owner brief states
+none; the coordinator may reclassify. No game-code fixes in this
+workstream (reproduce only).
+
+**Fix wave (WS-F93, 2026-12-06, worktree `pp-f93`, base `0218809`):**
+PP-93, PP-95, PP-96, PP-97, PP-98, PP-99 and PP-100 are RESOLVED
+(see each entry's Resolution block). Their repro tests were renamed
+`test-ppNN-repro.js` → `test-ppNN.js` and wired into
+`tests/run-all.js`. PP-94 stays OPEN (arch-owned, separate worker).
+
+### PP-93 — Medium — Backup recovery accepts malformed objects as recovered saves
+
+- **File:** `src/saveStore.js:384-402` (`_recover`), inlined copy
+  `app/index.html:2773-2792`; `loadSave()` maps it to
+  `G.saveRecovered` (`app/index.html:2901`).
+- **Reproduction:** corrupt the primary (`'not json{'`) and seed the
+  backup with `{"nonsense":true}` → `load()` returns
+  `status:'recovered'` with a fresh default save
+  (`lifetimeFish=0`); the game sets `G.saveRecovered=true`. Same for a
+  bare `{"schemaVersion":3}` and for
+  `{"schemaVersion":3,"bestZone":"junk","lifetimeFish":-5,"wins":"x"}`.
+  `tests/test-pp93-repro.js` (4 fail, 3 controls pass: genuine v3
+  backup recovers with progress intact; array and future-schema
+  backups are already refused).
+- **Root cause:** PP-61 fixed the SAVE side (`save()` copies the
+  previous primary to `.bak` only when `isBackupCandidate()` passes)
+  but the LOAD side was never given the same rule: `_recover()`
+  accepts any parseable non-array object with numeric `schemaVersion`
+  ≤ 3 — and a missing/non-numeric `schemaVersion` is silently treated
+  as v1, so a non-save object "recovers" as a default save and the
+  player is told their progress was restored when it was invented.
+- **Proposed fix:** apply the same structural validation in
+  `_recover()` as in `save()` (reuse `isBackupCandidate()`, extended
+  to accept a genuine schemaVersion-less v1-shaped save: bestZone[3]
+  numbers + lifetimeFish/wins sane); a backup failing it falls through
+  to `'corrupt'` (bad bytes preserved under `.corrupt`), never
+  `'recovered'`. Same fix in the inlined copy (arch5 enforces sync).
+- **Regression test:** `tests/test-pp93-repro.js` — nonsense / bare-v3 /
+  junk-fields backups → `'corrupt'`; genuine v3 → `'recovered'` with
+  progress; array / future backups stay refused; game path
+  `G.saveRecovered` stays false for a nonsense backup.
+- **Verification evidence:** repro fails on `2a1d1a2` (4 checks).
+- **Resolution (WS-F93, 2026-12-06):** `src/saveStore.js:108`
+  `hasSaneCoreFields()` (non-array object + `bestZone[3]` finite
+  numbers + `lifetimeFish`/`wins` finite ≥ 0); `:124`
+  `isBackupCandidate()` reuses it; `:142` `isRecoverableBackup()` =
+  `isBackupCandidate()` OR (no `schemaVersion` field AND sane core
+  fields — a genuine v1-shaped save; a present-but-malformed version
+  is refused); `:554` `_recover()` gates on it. `app/index.html:2282`
+  initialises `saveRecovered:false, saveFutureSchema:false` in the
+  `G` literal. Inlined copy re-synced via
+  `scripts/inline-modules.cjs` (arch5). Proving test
+  `tests/test-pp93.js` (renamed + wired into `run-all.js`) — ALL
+  CHECKS PASSED (7/7); `test-arch-save.js` (19 checks),
+  `test-m2g-save.js`, `test-m4qual-recovery.js` also green.
+- **Status:** RESOLVED.
+
+### PP-94 — Medium — Runtime level registration manually maintained via `_LEVEL_VARS`
+
+- **File:** `scripts/inline-levels.cjs` (generator),
+  `app/index.html:1978-1987` (generated registry block),
+  `src/levelLoader.js:159,214` (crystal flag — see fix note).
+- **Reproduction:** (pre-fix) `app/index.html:1888` kept a hand-written
+  literal mapping all 12 level ids to their inlined `LEVEL_WORLD*`
+  variables; `ALL_LEVELS` was built by walking `CAMPAIGN_MANIFEST`
+  and looking each id up in that map. Dynamic probe (ad hoc, file
+  restored afterwards): adding `"world6-level4-test.json"` to the
+  inlined manifest with no `_LEVEL_VARS` entry made boot throw
+  `campaign manifest lists level world6-level4-test but no inlined
+  level data for it (run node scripts/inline-levels.cjs)`. Every new
+  level needed a manual map edit in addition to its level file +
+  manifest entry. `tests/test-pp94-repro.js` (1 fail, 1 control pass:
+  all 12 manifest levels resolve today — the gap is maintenance, not
+  current breakage).
+- **Root cause:** the registry was hand-maintained, not generated from
+  canonical campaign data (brief §6/§8).
+- **Fix (WS-ARCH2, 2026-12-06, branch `ws-arch2`, base `0218809`):**
+  `scripts/inline-levels.cjs` now GENERATES the registry block
+  (`var ALL_LEVELS=[...]` in manifest order) from
+  `src/levels/manifest.json` between `BEGIN/END generated campaign
+  registry (PP-94)` markers, and gains a `--check` mode that exits
+  non-zero (naming the first divergence) when the inlined blocks or
+  the registry have drifted from source. No `_LEVEL_VARS` literal
+  remains anywhere in the shipped source. A boot-time guard inside
+  the generated block compares the registry against
+  `CAMPAIGN_MANIFEST` (ids, in order) and throws with the re-run
+  instruction on any mismatch, so a manifest edit without a
+  regeneration fails at boot instead of silently playing stale data.
+  The same wave removed the last two per-world branches in the
+  loader (`level.world === 4` for crystal spikes/crabs, now driven by
+  the `theme.crystal` flag set in the three World 4 level files and
+  validated as a boolean in `src/levelFormat.js`) and the
+  coordinate-derived fish-zone fallback (`z<=-79.5 -> 3` in
+  `makeFish`, now `zone:world`).
+- **Regression test:** `tests/test-pp94-repro.js` (5 checks, wired
+  into `run-all.js` as `pp94`): no `_LEVEL_VARS` literal; generated
+  markers present; `inline-levels.cjs --check` reproduces
+  `app/index.html` byte-for-byte; the live-game registry IS the
+  manifest in manifest order (12/12 resolve); the boot-time guard
+  throws on a short registry and on a mis-ordered registry (proved
+  in a vm sandbox). `tests/test-arch-generic.js` (8 checks, wired as
+  `arch9` and into `run-arch.js`): no `level.world === N` branch in
+  `src/*.js` or `app/index.html`; crystal flag on/off/flip drives
+  the spike/crab opts; no z-threshold zone fallback; registry-driven
+  helpers/achievements/nav (one `lvlBtn` per manifest world).
+- **Verification evidence:** `node tests/run-all.js` **86/86 test
+  files passed, ALL GREEN** on the workstream tip (log
+  `tests/logs/run-all-2026-12-06T18-18-12-267Z.log`, 564 PASS
+  lines); `node tests/run-arch.js` 9/9 files green;
+  `node scripts/validate-levels.js` all 12 level files + manifest
+  OK; `node scripts/validate-release.js` FAILS by design (PP-84
+  gate: 12/24 levels, 6/8 worlds — campaign incomplete, not a
+  regression). Drift proof: swapping two registry entries makes
+  `--check` exit 1 with the divergence offset; re-running the
+  generator restores the exact bytes (sha256 unchanged).
+  Real-Electron boot probe (`tests/proof-live-smoke.cjs` + CDP boot
+  probe) did NOT complete in this session — `window.__game`
+  undefined after 30 s with `document.readyState` complete and no
+  captured page exception — but the pristine base `0218809` fails
+  identically (same probe, same smoke script), so this is an
+  environment failure, not a regression from this fix; the vm
+  harness executes the identical script bytes and boots fine
+  (suite green). Re-probe Electron in a clean session before
+  treating it as evidence either way.
+- **Status:** RESOLVED (WS-ARCH2, 2026-12-06).
+
+**Architecture completion state (WS-ARCH2, 2026-12-06, brief §8):**
+now generic — registration/ordering (generated registry, §PP-94);
+init + ability unlocks (`applyStartAbilities`, from level
+`mechanics`); checkpoints (`goalCheckpointForLevel`, goal-coordinate
+match); collectible ownership (fish carry `world`/`levelId`/
+`fishIndex` from the loader; zone is the world, never coordinates);
+mechanics (hazards/decor/runes dispatched on level-data `type`
+strings); goals/completion (`completeLevel` chaining on
+`level.next`, `onWorldComplete` on manifest `winAch`); achievements
+(`worldWinAch`/`worldSecretAch` from the manifest, entries exist
+for every manifest id); records/stats (`worldBestFish` sums
+per-level records over `worldLevels(w)` in every world;
+`totalBest`/`collPct` sum over the manifest; v3 records are the
+source of truth); migration (v2→v3 seeds records from per-level
+data; `bestZone` survives ONLY as a legacy compat max for Worlds
+1–3); controller nav (`navList` start list from the manifest;
+level-select buttons rendered from the manifest); themes
+(`themeFor` merges `level.theme` over `SUNSET_THEME`; music track
+from `theme.music`; crystal visual from `theme.crystal`).
+Per-world code that REMAINS, and why: (a) the legacy `bestZone[3]`
+/ `zoneFish[3]` arrays and their `f.zone<=3` guards — deliberate
+v2-save compatibility, documented at PP-47/PP-48 (W4–6 fish count
+toward `lifetimeFish` but never toward the Worlds 1–3 zone
+arrays; `ACH_WORLD_FEAST`/`ACH_COMPLETIONIST` are defined as
+Worlds 1–3 achievements); (b) data-driven per-world content —
+theme objects, `mechanics` lists, decor/hazard/enemy `type`
+strings, and manifest `winAch`/`secretAch`/`winText` — which is the
+mechanism, not a branch; (c) the `w<=3` compat max inside
+`worldBestFish` (same legacy-save reason). No `level.world === N`
+or `world === 4/5/6` branch remains in `src/*.js` or
+`app/index.html` (pinned by `arch9`).
+
+### PP-95 — Medium — Controller settings navigation omits sliders and accessibility controls
+
+- **File:** `app/index.html:3522-3523` (`navList()`, settings branch).
+- **Reproduction:** open Settings with a gamepad connected, D-pad
+  down through the whole list: the focused ids are exactly
+  `q-high, q-medium, q-low, fullscreenBtn, restoreBindingsBtn,
+  settingsClose`. The Music/SFX/Render-Scale sliders (`setMusic` /
+  `setSfx` / `setScale`), the Mute / Reduce-shake / Reduce-flash
+  checkboxes (`setMute` / `setShake` / `setFlash`) and all nine
+  `rebind-*` buttons are never focused. `tests/test-pp95-repro.js`
+  (3 fail, 1 control pass: quality buttons + Close ARE reachable —
+  the nav mechanism works, only the list is incomplete).
+- **Root cause:** the settings nav list was written as a fixed list of
+  buttons and never extended when sliders, checkboxes and rebind rows
+  were added to the panel.
+- **Proposed fix:** generate the settings nav list from the panel's
+  focusable controls (sliders + checkboxes + rebind buttons + quality
+  buttons + fullscreen/restore/close), in visual order; D-pad left/right
+  should adjust a focused slider (or A-focus then D-pad adjusts);
+  verify with a controller pass (brief §11: every menu control must be
+  controller reachable). Keyboard Tab still reaches these controls
+  (native inputs) — this is a controller-only gap, not a total lockout.
+- **Regression test:** `tests/test-pp95-repro.js` — D-pad reaches
+  `setMusic`/`setSfx`/`setScale`, `setMute`/`setShake`/`setFlash`,
+  `rebind-jump`/`rebind-dash`.
+- **Verification evidence:** repro fails on `2a1d1a2` (focused-id set
+  recorded in the test output).
+- **Resolution (WS-F93, 2026-12-06):** `app/index.html:3986`
+  `navList()` settings branch is now the panel's FULL focusable set
+  in visual order (20 stops: quality buttons, 3 sliders, 3
+  checkboxes, 9 rebind buttons, restore/fullscreen/close);
+  `:4110` D-pad left/right in `pollGamepad()` adjusts a focused
+  slider (each `edge()` read once, value from `saveData.settings`,
+  step ±5, dispatches `input` so the normal handler runs).
+  TEST CORRECTION: the repro's `focusedIds()` press budget 14→20 —
+  14 presses from null focus can visit at most stops 0..13, so
+  `rebind-dash` (stop 15) and `settingsClose` (stop 20) are
+  unreachable in 14 presses by construction; the budget, not the
+  list, was wrong. 20 presses = one full pass. Assertions unchanged.
+  Proving test `tests/test-pp95.js` (renamed + wired into
+  `run-all.js`) — ALL CHECKS PASSED; `test-m2d-gamepad.js` green;
+  D-pad probe: nav to setMusic, 2× right → musicVol 0.80→0.90,
+  1× left → 0.85.
+- **Status:** RESOLVED.
+
+### PP-96 — Low — Rejected key bindings leave stale capture instructions visible
+
+- **File:** `app/index.html:3395` (`setBinding()`), `:3446-3460`
+  (keydown capture handler).
+- **Reproduction:** open Settings, click the Jump rebind button
+  ("Press a key… (Esc cancels)" shows), press a reserved key (`KeyR`)
+  or a sole-binding conflict (`KeyX`, slide's only binding):
+  `rebindingAction` is cleared (capture has ended) and the toast says
+  "try another key", but the panel is NOT re-rendered — the row still
+  shows "Press a key… (Esc cancels)" and the kept binding (`Space`)
+  is not shown. The next key press does nothing (capture is over), so
+  the player must click the rebind button again. `tests/test-pp96-repro.js`
+  (2 fail, 1 control pass: a valid `KeyJ` clears the prompt and shows
+  `J` — PP-17 behaviour intact).
+- **Root cause:** the capture handler clears `rebindingAction` BEFORE
+  `setBinding()` (the PP-17 fix) but `setBinding()` re-renders the
+  panel only on success; on rejection nothing re-renders, so the
+  capture prompt rendered by `startRebind()` goes stale.
+- **Proposed fix:** re-render the settings panel (or at least the
+  rebind row) on a rejected binding too, so the row shows the kept
+  binding and no capture prompt; keep the toast.
+- **Regression test:** `tests/test-pp96-repro.js` — reserved + conflict
+  rejections clear the prompt and show the kept binding.
+- **Verification evidence:** repro fails on `2a1d1a2` (2 checks).
+- **Resolution (WS-F93, 2026-12-06):** `app/index.html:3831`
+  `setBinding()` re-renders the settings panel on the rejection
+  paths too (invalid key code, reserved code, sole-binding conflict)
+  and on the already-bound-here path, so the capture prompt clears
+  and the kept binding shows. Proving test `tests/test-pp96.js`
+  (renamed + wired into `run-all.js`) — ALL CHECKS PASSED (3/3,
+  incl. the PP-17 control).
+- **Status:** RESOLVED.
+
+### PP-97 — High — Physical location vs authoritative campaign progression can disagree
+
+- **File:** `app/index.html:4416` (checkpoint activation sets
+  `G.level=c.id+1`), `:4451-4452` (level-from-z fallback, never
+  decreasing), `:4460-4472` (goal block tests `levelById(G.levelId)`),
+  `:2322` (`completeLevel()` — the only place `G.levelId` advances).
+- **Reproduction:** adventure mode, 0 fish: walk north across the
+  Checkpoint 1 island at x=5 (the PP-28 crossing — the goal only warns
+  at 0/8 fish). Observed: `G.level=2` (checkpoint activation) while
+  `G.levelId='world1-level1'`, `levelsDone['world1-level1']` false, and
+  `saveData.unlockedWorld=2` — World 2 unlocked for a World 1 never
+  finished. Then collect all 8 World 2 fish and stand on World 2's
+  goal (3.8, 3.1, −72): nothing happens — the goal block still tests
+  World 1's goal, 40+ units south, so World 2 can never complete from
+  there. Walk back south into World 1's band: `levelAtZ` says World 1
+  but `G.level` stays 2 (never decreases). `tests/test-pp97-repro.js`
+  (3 fail).
+- **Root cause:** two progression sources that are not the same thing.
+  Position (checkpoint activation + level-from-z) advances `G.level`
+  on crossing; authority (`G.levelId`, `levelsDone`, the goal block)
+  advances only through `completeLevel()` at the CURRENT level's goal.
+  The goal is a warning, not a gate, when short of fish, so the
+  player can walk past it and strand the authoritative progression
+  behind their physical position.
+- **Proposed fix (fix wave to decide the semantics):** make the two
+  agree — either the goal gates passage (cannot leave a level's band
+  uncompleted), or `G.level` never advances past the authoritative
+  level, or the goal block tests the level the player stands in
+  (with a defined rule for what completing it means for the skipped
+  level). Acceptance: after any crossing, `G.level ==
+  levelById(G.levelId).world`; standing on a level's goal with its
+  `fishRequired` met completes that level; backtracking never leaves
+  `G.level` disagreeing with the position.
+- **Regression test:** `tests/test-pp97-repro.js` — the three checks
+  above (bypass, goal-stands-in, backtrack).
+- **Verification evidence:** repro fails on `2a1d1a2` (3 checks).
+- **Resolution (WS-F93, 2026-12-06):** final design (after two
+  correction rounds — see the entry's history in the worktree):
+  (1) Checkpoint block `app/index.html:5070-5075`: an end checkpoint
+  (it stands on its level's goal) advances `G.levelId`+`G.level` to
+  the next level in adventure mode and does NOT unlock the next
+  world (unlock is earned only by completing the level).
+  (2) Position-follow `app/index.html:5127+`: on a level's goal
+  island (`goalIslandOf()`, `:2032` — the platform under the level's
+  goal) the authority is sticky — the island is the previous level's
+  platform but the next level's entry pad, so `levelAtZ` would
+  report the previous level and fight the checkpoint advance
+  (PP-28) and the completion chain (PP-12). Off the island,
+  `levelAtZ` adopts the band (up and down, so backtracking works).
+  Exception (bypassed run): if the stood-on level is completed and
+  an earlier level is still incomplete, re-adopt the stood-on
+  completed level. (3) Goal block: proximity search for the level
+  the penguin stands on (not `G.levelId`); it adopts the stood-on
+  level ONLY on completion (fish met), never on a warning.
+  (4) `completeLevel()` `:2557` chains in both modes (restored —
+  pp12/pp74/pp75 require it). A `levelZRange()` extension was tried
+  and REVERTED: it closed the W1/W2 gap and broke pp55runtime's
+  `levelAtZ(-38)===null` assertion. `tests/test-m2f-ui.js` was
+  updated to the new semantics (CP1 activation with 0 fish no longer
+  unlocks World 2 — it now completes W1 at its goal to earn it).
+  Proving tests: `tests/test-pp97.js` ALL CHECKS PASSED (3/3);
+  `test-pp28.js`, `test-pp12.js`, `test-pp74.js`, `test-pp75.js`,
+  `test-m2f-ui.js`, `test-pp55-runtime.js` all green. Known
+  follow-up: the world-mode checkpoint unlock is left as-is (same
+  bypass class in world mode, not covered by the repro);
+  `G.levelStartTime` is not reset on a checkpoint advance, so
+  completing the next level before the current one records a
+  conservative (never fake-fast) medal time.
+- **Status:** RESOLVED.
+
+### PP-98 — Medium — Visual theme changes depend on soundtrack identity
+
+- **File:** `app/index.html:4523-4530` (adventure theme gate),
+  `:389-414` (`applyTheme()` — sets the visual palette AND the track).
+- **Reproduction:** give World 4 Level 2 a distinct palette
+  (`skyTop 0x111111 / skyBottom 0x222222`) while keeping its
+  `'crystal-caverns'` soundtrack; walk W4 L1 → L2 in adventure mode.
+  Observed: the sky stays L1's (`linear-gradient(#10100d,#2e5256)`)
+  in L2's band — `applyTheme()` is never called because
+  `G.musicTrack` already equals `'crystal-caverns'`. Control: change
+  ONLY L2's music to `'blizzard-ridge'` and the new palette applies
+  immediately — proving the gate is the soundtrack identity.
+  `tests/test-pp98-repro.js` (1 fail, 1 control pass). Observed via
+  `document.body.style.background` (harness THREE stub has
+  `scene.fog=null`, so fog is not observable here; the sky gradient is
+  the observable proxy for the palette).
+- **Root cause:** the theme switch compares soundtrack identity
+  (`if(G.musicTrack!==(th.music||'sunset'))applyTheme(th)`) instead of
+  theme identity. Latent in the SHIPPED data — every same-music level
+  also shares its palette (all three W4 levels are crystal-caverns +
+  the same fog/sky; same for W5/W6) — so no wrong visuals occur
+  today; the defect bites the moment a same-music level gets its own
+  palette (Worlds 7–8 / Worlds 1–3 expansion).
+- **Proposed fix:** track the applied theme separately from the
+  soundtrack (e.g. compare the level/theme id, or always apply the
+  palette and only reset `G.musicStep` when the track actually
+  changes — the original reason for the gate, per the PP-55/m2e
+  comment, was to avoid resetting the melody every frame).
+- **Regression test:** `tests/test-pp98-repro.js` — same-music /
+  different-palette level change applies the palette; the melody does
+  not restart when only the palette changes.
+- **Verification evidence:** repro fails on `2a1d1a2` (1 check).
+- **Resolution (WS-F93, 2026-12-06):** `app/index.html:2304`
+  `appliedThemeId:null` in the `G` literal; `applyTheme()` `:392`
+  (`:415`) only resets `G.musicStep` when the track actually
+  changes; the adventure theme gate `:5278` compares theme identity
+  (`G.appliedThemeId!==atTheme.id`); `resetGame()` / 
+  `startGameAtWorld()` set `G.appliedThemeId=first.id` (`:4303`,
+  `:4567`). Proving test `tests/test-pp98.js` (renamed + wired into
+  `run-all.js`) — ALL CHECKS PASSED (2/2).
+- **Status:** RESOLVED.
+
+### PP-99 — Low — Slider adjustments do repeated synchronous persistence writes
+
+- **File:** `app/index.html:3132-3134` (slider `input` handlers).
+- **Reproduction:** dispatch 10 synthetic `input` events on the Music
+  slider (a 10-tick drag): **10 primary-save writes, 19 total
+  `setItem` calls** (each `persist()` writes the primary + the backup
+  once a previous primary exists). Same for the SFX slider. The value
+  still applies live on every tick (control passes — debouncing must
+  not break live application). `tests/test-pp99-repro.js` (2 fail, 1
+  control pass).
+- **Root cause:** every slider `input` event calls `persist()` —
+  synchronous `JSON.stringify` of the whole save + `localStorage`
+  writes — on the input-event path. A real drag fires dozens of
+  blocking writes; slow/quota-full storage can stall the drag itself
+  (cf. brief §13: avoid repeated unnecessary synchronous writes).
+- **Proposed fix:** debounce the persistence (write once when the drag
+  settles / on `change`, flush on panel close); keep
+  `applyLiveSettings()` on every tick so the value still applies live.
+- **Regression test:** `tests/test-pp99-repro.js` — a 10-tick drag
+  performs at most 1 primary save write; the value still applies live.
+- **Verification evidence:** repro fails on `2a1d1a2` (10 primary writes
+  per 10-tick drag). Harness note recorded in the test: the panel must
+  NOT be re-opened inside the test — the stub DOM accumulates a second
+  `input` listener per re-render (real browsers replace the elements),
+  which would double the counted writes.
+- **Resolution (WS-F93, 2026-12-06):**
+  `app/index.html:3332-3339` `settingsPersistTimer` /
+  `settingsDirty` + `scheduleSettingsPersist()` (250 ms trailing
+  debounce) + `persistSettingsNow()` (immediate, cancels the timer,
+  no-op if clean); slider `input` handlers (`:3565-3567`) call
+  `scheduleSettingsPersist()`; `change` handlers and
+  `closePanels()` / `closeAllOverlays()` flush via
+  `persistSettingsNow()`. The value still applies live on every tick
+  via `applyLiveSettings()`. Proving test `tests/test-pp99.js`
+  (renamed + wired into `run-all.js`) — ALL CHECKS PASSED (0 primary
+  writes during a 10-tick drag); `test-m2c-settings.js`,
+  `test-pp42.js` green; probe: the trailing debounce writes exactly
+  1 primary write after settling with the correct value, and
+  `change` / `closePanels` flush immediately without duplication.
+- **Status:** RESOLVED.
+
+### PP-100 — Medium — Production packaging lacks a verified minimal-file distribution policy + hardening
+
+- **File:** `package.json:10` (`pack:win32`), `.github/workflows/
+  ci.yml:46-49` (header note 4), `docs/release/SECURITY_REPORT.md`
+  (SEC-05, SEC-08).
+- **Reproduction:** `pack:win32` runs electron-packager with NO
+  `--asar`, NO `--ignore`, and no fuse step. First-party census of
+  material under the app root that the command would copy into
+  `resources/app`: `tests/` 222 files / 20.0 MB, `docs/` 28 files /
+  0.6 MB, `scripts/` 9 files, `.github/` 1 file, plus the root web-demo
+  `index.html` + duplicate `assets/three.min.js` + root md files
+  (SEC-08). No distribution-policy doc exists
+  (`docs/release/PACKAGING_POLICY.md` /
+  `DISTRIBUTION_POLICY.md` — neither exists); CI's packaging step
+  asserts only that the exe + game files exist (ci.yml header note 4:
+  "does NOT assert asar / fuse flips / exclusion of tests+docs+
+  scripts"). No `@electron/fuses` step exists anywhere (SEC-05 OPEN:
+  `runAsNode` / `nodeOptions` / `nodeCliInspect` ship enabled).
+  `tests/test-pp100-repro.js` (4 fail, 1 control pass: `pack:win32`
+  exists and stamps product metadata).
+- **Root cause:** packaging was never given a minimal-file policy or
+  hardening (Phase Q work, still open). Correction recorded in the
+  repro test: `prune` defaults to `true` in electron-packager 17.1.2
+  (SEC-08, verified against the installed source), so
+  devDependencies ARE pruned — there is no `--prune` gap; the gaps are
+  asar, ignore, fuses and the policy itself.
+- **Proposed fix:** add `--asar` + an `--ignore` for
+  tests/docs/scripts/.github/root-demo-files to `pack:win32`; flip the
+  production fuses with `@electron/fuses` (`RunAsNode`,
+  `EnableNodeOptionsEnvironmentVariable`,
+  `EnableNodeCliInspectArguments`, `GrantFileProtocolExtraPrivileges`
+  off; `EnableEmbeddedAsarIntegrityValidation` on once asar is
+  enabled); write the minimal-file distribution policy doc; extend CI
+  packaging verification to inspect the actual `dist/` contents; verify
+  with a real pack run (pack cannot run on Linux without Wine — the
+  Windows CI job owns the first real run).
+- **Regression test:** `tests/test-pp100-repro.js` — `--asar`,
+  `--ignore` covering tests/docs/scripts, `@electron/fuses` step,
+  policy doc exists + SEC-08 closed.
+- **Verification evidence:** repro fails on `2a1d1a2` (4 checks);
+  census numbers above.
+- **Resolution (WS-F93, 2026-12-06):** `package.json`
+  `pack:win32` gains `--asar`, the `--ignore` list
+  (tests/docs/scripts/src/assets/.github/dist, root `index.html`,
+  root md files, `.gitignore`), and the `node
+  scripts/flip-fuses.mjs` step; `@electron/fuses` 2.1.3 +
+  `@electron/asar` 3.4.1 added as devDependencies.
+  `scripts/flip-fuses.mjs` flips the five production fuses with
+  read-back verification (`--check` mode). `scripts/verify-package.cjs`
+  inspects the actual asar contents. `docs/release/PACKAGING_POLICY.md`
+  documents the minimal-file policy. `docs/release/SECURITY_REPORT.md`
+  SEC-05/SEC-08 CLOSED. `.github/workflows/ci.yml` header note 4 +
+  packaging verification step now assert asar + exclusions + fuse
+  read-back. TEST CORRECTION: the repro's check 4 used
+  `/SEC-08[^]*?OPEN/i` on the whole report — unpassable by
+  construction (the first "SEC-08" is inside SEC-05's row and the
+  next "open" is "window.open"); corrected to read the SEC-08
+  findings-table row's own Status cell. Proving test
+  `tests/test-pp100.js` (renamed + wired into `run-all.js`) — ALL
+  CHECKS PASSED (5/5). Linux probe pack (Electron 45.6.1, identical
+  flags): asar 8 entries (shipping set only), verify-package PASSED,
+  fuse flip read-back verified, flipped binary launches. Caveat: the
+  Windows `pack:win32` run + `dist/` listing still await the first
+  real CI `package-win` run (billing block); the Linux probe proves
+  the mechanism, not the Windows binary.
+- **Status:** RESOLVED.
+
+## New — PP-82/PP-83 (CI repair, WS-CI, 2026-12-06)
+
+Filed by the permanent autonomous mission (brief §6, PP-82/PP-83).
+Both were open items of the CI repair that run 47574325042 exposed:
+the Linux job failed at `npm audit --audit-level=high` and the
+smoke step asserted boot only.
+
+### PP-82 — Low — CI retains no downloadable Windows build artifact
+
+- **File:** `.github/workflows/ci.yml` (package-win job)
+- **Reproduction:** Read the workflow: the Windows job packaged
+  `dist/PenguinPeaks-win32-x64/` and verified the exe exists, then
+  the job ended — the build lived only on the ephemeral runner, with
+  no checksums and no retained provenance. No `actions/upload-artifact`
+  step, no SHA-256 step anywhere in the file.
+- **Why it matters:** a release build that cannot be downloaded and
+  verified after the run is not a release artefact — nobody can
+  re-check the exact bytes that were (or were not) qualified, and
+  the mission brief §6 requires a retained, checksummed, provenance-
+  stamped Windows artifact.
+- **Proposed fix / resolution:** package-win job now (a) generates
+  `dist/SHA256SUMS.txt` — one SHA-256 line per packaged file, relative
+  paths, via `Get-FileHash` in pwsh — and (b) uploads
+  `actions/upload-artifact@v4` (`penguin-peaks-win32-x64`, 90-day
+  retention, `if-no-files-found: error`) with the packaged tree +
+  `dist/SHA256SUMS.txt` + `build-info.json` (names the exact source
+  commit). Validated for YAML + step/command correctness only — no
+  Windows machine exists locally, so the first real run is the
+  validation, same as the rest of the Windows job (header note 5).
+- **Verification evidence:** YAML parses; every step references a real
+  file/command; the artifact step names the exact `dist/` paths the
+  packaging-verification step already asserts.
+- **Status:** RESOLVED (defect) / BLOCKED (gate) — WS-CI. Same pattern
+  as PP-38/PP-60: the pipeline exists and is validated locally; no
+  Actions run has executed (allowance exhausted — do NOT touch
+  billing), so no artifact has actually been retained yet.
+
+### PP-83 — Medium — Boot-only smoke checks miss renderer/console defects
+
+- **File:** `.github/workflows/ci.yml` (Linux job smoke step);
+  `tests/live-electron-check.cjs`
+- **Reproduction:** The smoke step asserted BOOT ONLY (header note 3):
+  the Electron app launched and served its start page over CDP
+  `/json`. It did not assert zero console errors — PP-64's 105
+  identical THREE `computeBoundingSphere(): Computed radius is NaN`
+  console errors passed the smoke step silently. No renderer
+  initialisation or gameplay was exercised.
+- **Why it matters:** a console-erroring renderer is a shipped defect
+  the gate cannot see; PP-64 was caught by a human running the live
+  check, not by CI. A smoke step that cannot fail on the defect class
+  it exists to catch is not a gate.
+- **Proposed fix / resolution:** the smoke step now runs
+  `node tests/live-electron-check.cjs` — the real Electron app under
+  Xvfb across three viewports (640x400 / 1280x720 / 1920x1080) with a
+  real gameplay probe (start, move, slide, settings, FPS sample),
+  exiting 1 on any console error / exception (CDP
+  `consoleAPICalled` type `error` + `exceptionThrown` + `Log`
+  level `error`). PP-64 is FIXED, so the console-clean gate can now
+  pass locally (coordinator re-ran live-electron-check on `2a1d1a2`:
+  exit 0, errorCount 0; WS-CI re-ran it in this workstream — see the
+  push manifest). The workflow's Node is bumped 20 → 22: the script
+  needs global WebSocket (stable since Node 22.4), and Electron
+  45.6.1 itself declares engines `node >= 22.12.0` — the old Node 20
+  was below Electron's own floor. A Chromium-log grep was considered
+  and REJECTED as the detector: negative control 2026-12-06 proved a
+  renderer `console.error` is logged as `INFO:CONSOLE:<line>`, never
+  as `ERROR:CONSOLE(...)`, so that pattern can never match; only the
+  CDP console feed distinguishes console errors. WS-CI also hardened
+  the script itself: the post-reload wait now polls for
+  `window.__game` (up to 60 s) instead of a fixed 2 s sleep, and
+  `launchElectron` now kills its Electron child if it throws
+  (previously a launch failure leaked a zombie holding the debug port
+  and profile lock — found live 2026-12-06 when a leaked instance
+  made a later run poll a dead page for 61 s).
+- **Verification evidence:** YAML parses; smoke step references the
+  real script; live-electron-check exit 0 / errorCount 0 on this tip
+  (WS-CI verification run, see `PP_CI_PUSH_MANIFEST.md`); the
+  negative-control probe (`/tmp`, synthetic console.error + uncaught
+  throw in a throwaway Electron app) confirmed the `INFO:CONSOLE`
+  format and the rejection of the log-grep detector.
+- **Status:** RESOLVED (defect) / BLOCKED (gate) — WS-CI. Same pattern
+  as PP-38/PP-60: the gate exists and is validated locally; no
+  Actions run has executed (billing block), so no green CI run is
+  claimed. The full advisory sweep done in this workstream is
+  recorded here: OSV API over all 163 lockfile packages — 6 applying
+  advisories before the fix (cross-spawn 7.0.6 ×3 High/Critical,
+  extract-zip 2.0.1 ×2 High, glob 7.2.3 ×1 Medium), 3 after
+  (cross-spawn fixed by the 7.1.2 lockfile bump). REMAINING: the
+  extract-zip pair has NO patched version published as of 2026-12-06
+  (GitHub Advisory DB `first_patched_version: null`; npm latest is
+  2.0.1), so `npm audit --audit-level=high` is EXPECTED to fail on
+  the runner until upstream publishes a fix — that failure is real
+  signal, never to be silenced. Exposure is dev-only build tooling
+  (electron-packager extracts the trusted Electron release zip with
+  it); nothing ships in the game. glob's fix exists only in glob 14,
+  which `@electron/asar` (glob ^7.1.6) cannot use; Medium is below
+  the audit bar. Electron 45.6.1 (latest stable, verified
+  `npm view electron version`) has no applying advisories. OSV
+  querybatch itself over-reports (221 raw hits, 215 not applying on
+  re-check against each advisory's own affected ranges, including
+  the MAL-2025/2026 trojanised releases — none are the pinned
+  versions); the range-checked count is the authoritative one.
+
+## New — PP-71..PP-84 (owner briefs 2026-12-06 15:20 + 21:19 IST; WS-D71, 2026-12-06)
+
+Identifiers are the owner brief's provisional numbers (§6 of the
+permanent mission brief); checked against this register — no collisions
+with PP-01..PP-70. PP-82/PP-83 are owned by WS-CI (parallel worker);
+WS-D71 does not implement them, only records their status.
+
+### PP-71 — High — Restart removes required double-jump and dash abilities
+
+- **File:** `app/index.html`
+- **Lines:** `resetGame()` 3927–3965 (`G.hasDoubleJump=false; G.hasDash=false;` ~3949); `startGameAtWorld()` 3733–3780 (grants only there, 3755–3771); R handler 3479; Play Again 3675.
+- **Reproduction:** `startGameAtWorld(4)` → `hasDash=true`; press R (`resetGame(true)`) → `hasDash=false`, `hasDoubleJump=false` — a World 4 run can no longer reach its secret ledges or cross dash gaps, and the same loss hits Worlds 2/3 (their taught moves) and every Play Again. `tests/test-pp71.js` (fails on `2a1d1a2`).
+- **Root cause:** ability grants live only in `startGameAtWorld()`; `resetGame()` — the single restart/replay path — unconditionally clears both abilities and never re-applies the run's starting grants. Start, restart and replay do not share one initialization.
+- **Proposed fix:** one centralized `applyStartAbilities()` (derived from the run world's level mechanics: double-jump/dash where any level in the world requires it, dash kept for multi-level worlds' secret routes) called by `resetGame()`; `startGameAtWorld()` drops its duplicated grants; `startGame()` (adventure) goes through `resetGame()` too.
+- **Regression test:** `tests/test-pp71.js`.
+- **Status:** FIXED — WS-D71 2026-12-06. Centralized `applyStartAbilities()` (app/index.html:2413), derived from the run world's level mechanics; called by `resetGame()`; `startGame()` (adventure) and `startGameAtWorld()` go through it. Suite 83/83 green; Electron probe verified W4/W3 start+restart keep both moves (see PP_D71_PUSH_MANIFEST.md).
+
+### PP-72 — Medium — Historical campaign best times incomparable after expansion
+
+- **File:** `src/saveStore.js` (`defaultSave`, `sanitize`, `migrate`) + `app/index.html` (`winGame`, `winWorld`).
+- **Lines:** `bestTime` stored bare (no campaign version) in `defaultSave()` ~2539; `winGame()` ~3878 compares any stored `bestTime` against the current run; `sanitize()` ~2569 keeps any finite `bestTime >= 0`.
+- **Reproduction:** a save with `bestTime: 100` (a 3-world-era ~2:00 adventure) loads as a live record; a 12-level campaign win in 400 s never beats it, and the 100 s record stands as if it were a 12-level time. `tests/test-pp72.js` (fails on `2a1d1a2`).
+- **Root cause:** competitive records carry no campaign version, so a time set on a 3-world campaign is compared against times on a 12-level (soon 24-level) campaign.
+- **Proposed fix:** version records — `bestTimeCampaign {levels, worlds}` stamped when a best is set; `worldBest[w].levels` stamped by `winWorld()`; the WIN comparisons are version-aware: a record stamped with another campaign shape never blocks a current-campaign win (the first such win supersedes it however slow it is, archiving the old record to `legacyBestTimes`/`legacyWorldBests` — preserved, never compared). Load and migration NEVER retire a record: the frozen M2g/PP-08 guarantees require migration/load to preserve `bestTime`, so a v1/v2 `bestTime` migrates preserved, stamped as the 3-world record it is. REVISED 2026-12-06 ~22:30 IST: the first implementation retired stale records on load, which broke frozen `test-m2g-save.js` ("v1 save migrates: progress kept") and `test-pp08.js`; the design was changed to version-aware comparison + supersession (see `tests/test-pp72.js`). Migrated `worldBest` records are NOT stamped with `levels` — the frozen arch-save/arch-save-live shape tests require the exact `{time, fish}` shape; v2-era records exist only for Worlds 1–3, whose level counts never changed, so an unstamped record is definitionally current-shape.
+- **Regression test:** `tests/test-pp72.js`.
+- **Status:** FIXED — WS-D71 2026-12-06. Version-aware comparison + supersession (see Proposed fix, revised design). Suite 83/83 green; frozen test-m2g-save.js / test-pp08.js / arch-save / arch-save-live all pass unmodified in expectation (PP-08 fixture specified as schemaVersion 3).
+
+### PP-73 — Medium — Per-level save validation permits impossible collectible counts
+
+- **File:** `src/saveStore.js` (`sanitize()`).
+- **Lines:** per-level loop ~2637–2655: `rec.bestFish = clampInt(r.bestFish, 0, 99, 0)` — a generic 0..99 cap, not the level's actual fish count.
+- **Reproduction:** save with `levels['world1-level1'].bestFish = 999` → load → `bestFish` 99, although world1-level1 has 8 fish. `tests/test-pp73.js` (fails on `2a1d1a2`).
+- **Root cause:** `sanitize()` never consults the campaign index's per-level fish counts (the index only carries world totals).
+- **Proposed fix:** extend the campaign index with per-level fish counts (`levelFish`) and secret ids; clamp `bestFish` (and `recordLevelRun` inputs) to the level's real total; filter `secretsFound` to the level's real secret ids.
+- **Regression test:** `tests/test-pp73.js`.
+- **Status:** FIXED — WS-D71 2026-12-06. Campaign index extended with per-level fish/secret data; `sanitize()` + `recordLevelRun()` clamp to real totals. Suite 83/83 green; test-arch-save.js expectation updated 99 -> 8 (the old expectation encoded the bug).
+
+### PP-74 — High — Adventure-mode progression can miss world completion achievements
+
+- **File:** `app/index.html`
+- **Lines:** `winWorld()` 3839–3866 unlocks `worldWinAch(w)`; `completeLevel()` 2322–2347 chains levels across world boundaries in adventure mode and never unlocks the crossed world's win achievement.
+- **Reproduction:** adventure mode, complete `world4-level3` (fish + goal) → `ACH_CRYSTAL_HEART` stays locked; it only unlocks via a separate world-mode run. Same for Worlds 5–6. `tests/test-pp74.js` (fails on `2a1d1a2`).
+- **Root cause:** world-win achievements are unlocked only on the world-mode path; adventure mode has no shared world-completion event.
+- **Proposed fix:** one shared `onWorldComplete(world)` — unlocks the world's win achievement (and is the single place for world-completion side effects) — called from `completeLevel()` when an adventure run crosses a world boundary (including the final level before `winGame()`) and from `winWorld()`.
+- **Regression test:** `tests/test-pp74.js`.
+- **Status:** FIXED — WS-D71 2026-12-06. Shared `onWorldComplete()` (app/index.html:2443) called from `completeLevel()` on adventure world-boundary crossing (incl. final level) and from `winWorld()`. Suite 83/83 green; Electron probe verified ACH_CRYSTAL_HEART unlocks from an adventure-mode World 4 completion (see manifest).
+
+### PP-75 — High — Next-world unlock changes occur after persistence
+
+- **File:** `app/index.html`
+- **Lines:** `completeLevel()` 2322–2347: `persist()` runs right after `recordLevelRun`, and the `unlockedWorld` advance (`saveData.unlockedWorld=next.world`) happens after it with no second `persist()`.
+- **Reproduction:** adventure run with `unlockedWorld: 4`, complete `world4-level3` → in-memory `unlockedWorld` becomes 5 but the stored save still says 4 (a crash/close before the next persist loses the unlock while the level completion is already saved). `tests/test-pp75.js` (fails on `2a1d1a2`).
+- **Root cause:** the level-completion write and the progression write are two separate persistence points, ordered unlock-after-persist.
+- **Proposed fix:** make progression durable as one transaction — all state mutations (record + `levelsDone` + chaining + unlock) happen first, then a single `persist()` at the end of the chaining path.
+- **Regression test:** `tests/test-pp75.js`.
+- **Status:** FIXED — WS-D71 2026-12-06. Single `persist()` at the end of `completeLevel()`'s chaining path, after record + chaining + unlock. Suite 83/83 green.
+
+### PP-76 — Medium — Legacy two-minute speedrun achievement vs the complete campaign
+
+- **File:** `app/index.html`
+- **Lines:** `ACH_SPEEDY` desc 2966 ('Win in 2:00 or less.'); `GOLD_TIME=120` 3800; `winGame()` ~3878 `if(G.time<=GOLD_TIME)unlockAch('ACH_SPEEDY')`.
+- **Reproduction:** the fastest possible full-campaign run is bounded below by the sum of the levels' gold pars — 553 s (9:13) with the current data (W1–3 placeholder pars 120 s each + W4–6 prover-derived 193 s) — so no legitimate 12-level win can ever unlock a 2:00 achievement. `tests/test-pp76.js` (fails on `2a1d1a2`).
+- **Root cause:** the Speedy threshold is still the 3-world adventure's 2:00; it was never re-derived when the campaign grew to 12 levels.
+- **Proposed fix:** derive the threshold from the campaign data — `campaignSpeedyTime()` = sum of all levels' gold pars — use it for `ACH_SPEEDY` (desc computed from the data) and for the campaign-scope medal time lines (gold/silver campaign thresholds replace the "time medals arrive later" placeholder). The legacy no-arg `medalLines()` scope keeps its 120/180 rule (covered by test-pp10).
+- **Regression test:** `tests/test-pp76.js`.
+- **Status:** FIXED — WS-D71 2026-12-06. `campaignSpeedyTime()` (sum of gold pars, 553 s = 9:13) drives ACH_SPEEDY + campaign medal time lines. Suite 83/83 green; Electron probe verified the Speedy description reads "Win the full campaign in 9:13 or less." (see manifest).
+
+### PP-77 — Medium — Manifest validation: contiguous world ids + exact adjacency
+
+- **File:** `src/levelFormat.js` (`validateManifest()`).
+- **Lines:** world-id check ~1460–1470 enforces ascending + unique only (a gap such as worlds 1,2,4 passes); prev/next checks ~1495–1515 enforce mutual back-pointers only (a 2-cycle `A.prev=B, B.next=A` on the first/last levels passes — first-level `prev` and last-level `next` are never required to be null).
+- **Reproduction:** `validateManifest({worlds:[{id:1,...},{id:2,...},{id:4,...}]})` passes despite the gap; a 2-level world with `A.prev=B, B.next=A` passes despite the cycle. `tests/test-pp77.js` (fails on `2a1d1a2`).
+- **Root cause:** no contiguity rule (ids must be exactly 1..N) and no exact-adjacency rule (prev/next must equal the manifest-order neighbours, null at the ends).
+- **Proposed fix:** require `worlds[i].id === i+1`; require `prev === (li>0 ? levels[li-1].id : null)` and `next === (li<last ? levels[li+1].id : null)` (back-pointer consistency follows).
+- **Regression test:** `tests/test-pp77.js`.
+- **Status:** FIXED — WS-D71 2026-12-06. `validateManifest()` enforces contiguous world ids (worlds[i].id === i+1) + exact prev/next adjacency; `validateLevel()` requires goalFlag true when present; manifest requires exactly one goalFlag level. Suite 83/83 green.
+
+### PP-78 — Medium — Residual hardcoded checkpoint indices, spawn references, goal-flag assumptions
+
+- **File:** `app/index.html`
+- **Lines:** `startGameAtWorld()` 3760–3769 (`checkpoints[0]`/`checkpoints[1]`, `LEVELS[1].spawn`/`LEVELS[2].spawn`); `goalData=LEVELS[2].goal` 1983 (flag pole + `flagPos` + `goalBeam`); checkpoint block ~4435–4455 (`c.id===1`/`c.id===2` world unlocks, `G.level=c.id+1`, double-jump/dash teach grants); world-end `checkpoints[G.world-1]` 4486.
+- **Reproduction:** `startGameAtWorld(3)` grants dash but not double-jump although `world3-level1` mechanics require both (adventure players always arrive with both); the goal flag's level is only identifiable by array index, not by data. `tests/test-pp78.js` (fails on `2a1d1a2`).
+- **Root cause:** Worlds 1–3 start/checkpoint/teach/goal logic still keys on array positions and checkpoint sequence numbers instead of the level data.
+- **Proposed fix:** derive everything from level data — goal-checkpoint of the previous level for W2/W3 starts (spawn/level already come from `worldLevels(n)[0]`); a `goalFlag: true` marker on `world3-level1.json` (validated by `validateLevel`) for the mid-course flag; end-checkpoint unlock/teach derived from the checkpoint's level and the next level's mechanics; world-mode end from the current level's END CHECKPOINT (its island centre — the same island the old `checkpoints[G.world-1]` trigger used), falling back to the level goal when the level has no end checkpoint (World 3's flag island). REVISED 2026-12-06 ~22:30 IST: the first implementation used the level-goal point as the world-mode end, which broke frozen `test-pp11.js`/`test-m4qual-records.js` (PP-67) — the goal point (3.8,1.2,-29) is 4.84 u from the checkpoint island centre (0,1.2,-32) and outside the 3.4 trigger; the PP-67 test documents the end as the checkpoint island centre. Corrected to `goalCheckpointForLevel(level).pos`.
+- **Regression test:** `tests/test-pp78.js`.
+- **Status:** FIXED — WS-D71 2026-12-06. `goalFlag:true` on world3-level1.json; `goalCheckpointForLevel()`; W2/W3 starts activate the previous level's goal checkpoint; checkpoint unlock/teach derived from level data; world-mode end from the level's end checkpoint (revised — see Proposed fix). Suite 83/83 green.
+
+### PP-79 — Low — Results must distinguish final-level fish from world and campaign totals
+
+- **File:** `app/index.html` (`fillEndScreen()`, win screen markup).
+- **Lines:** `fillEndScreen()` 3825–3838: `winFish` shows the current level's fish, `winCollText` shows only the campaign total; no world total appears on any results screen.
+- **Reproduction:** win a world (e.g. World 4) → the results screen shows level fish and campaign collection but never "World 4: X/25 this run". `tests/test-pp79.js` (fails on `2a1d1a2` — no `#winBreakdown` content is ever written).
+- **Root cause:** the results screen has one collection line (campaign) and no world-scope line.
+- **Proposed fix:** add a `#winBreakdown` line to the win screen, written by `fillEndScreen()`: this level's fish, this world's fish this run vs the world total, and the campaign total — without changing the existing `winFish`/`winCollText` formats (test-pp24 pins them).
+- **Regression test:** `tests/test-pp79.js`.
+- **Status:** FIXED — WS-D71 2026-12-06. `#winBreakdown` line on the win screen, written by `fillEndScreen()`: this level / this world this run / campaign. Suite 83/83 green; Electron probe verified the breakdown text on a real campaign win (see manifest).
+
+### PP-80 — Medium — Validate bestRuns against actual level IDs, record eligibility, collectible limits
+
+- **File:** `src/saveStore.js` (`sanitize()`).
+- **Lines:** bestRuns loop ~2660–2665: only `time > 0` is checked — orphan level ids are kept, `fish` is uncapped, `valid: false` entries are kept (merely normalized).
+- **Reproduction:** save with `bestRuns={'no-such-level':{time:50,valid:true,fish:3}, 'world1-level1':{time:60,valid:false,fish:99}}` → load keeps both. `tests/test-pp80.js` (fails on `2a1d1a2`).
+- **Root cause:** `sanitize()` never validates bestRuns against the campaign index or the record-eligibility rule (only valid runs are records).
+- **Proposed fix:** drop bestRuns entries for unknown level ids (when an index is present), entries with `valid !== true`, and entries whose `fish` is missing/non-integer/negative/above the level's real fish total (via the extended index from PP-73); clamp `recordLevelRun` fish to the level total as well.
+- **Regression test:** `tests/test-pp80.js`.
+- **Status:** FIXED — WS-D71 2026-12-06. `sanitize()` drops orphan bestRuns ids, `valid !== true` entries, invalid/over-cap fish; `recordLevelRun()` caps fish. Suite 83/83 green.
+
+### PP-81 — Medium — Profile startup construction of the entire campaign; resource lifecycle management
+
+- **File:** `app/index.html` + `src/levelLoader.js`
+- **Lines:** `BUILT_LEVELS=ALL_LEVELS.map(...)` 2074–2076 builds all 12 levels (meshes, geometries, entities) at boot; no `dispose` path exists anywhere in the game or loader (grep: zero matches).
+- **Reproduction:** load the game — 12 levels, 99 fish, all platforms/enemies/checkpoints are constructed before the title screen, and no API exists to release a level's resources (no per-level resource inventory, no dispose function). `tests/test-pp81.js` (fails on `2a1d1a2`).
+- **Root cause:** the loader returns per-level summaries but tracks no resource inventory and offers no disposal; the game has no lifecycle beyond build-once-at-boot.
+- **Proposed fix:** profile the boot build (counts + time, recorded in the test); give `buildLevel` a per-level resource inventory and add `disposeBuiltLevel()`/`disposeCampaign()` (remove scene objects, dispose per-mesh geometries, never shared materials); expose `campaignResources()` accounting via `__game`. Full per-world streaming unload is NOT wired in this fix: adventure mode requires the continuous course and no rebuild path exists, so a dispose without rebuild would break adventure play — recorded as the open follow-up.
+- **Regression test:** `tests/test-pp81.js`.
+- **Status:** FIXED (partial — see Proposed fix) — WS-D71 2026-12-06. `disposeBuiltLevel()`/`disposeCampaign()` in src/levelLoader.js (shared-geometry safe) + `campaignResources()` accounting, exposed via `__game`; harness stub tracks parent/dispose. Suite 83/83 green; pre-existing test-pp63 generality check (disposeBuiltLevel) now passes. OPEN FOLLOW-UP: full per-world streaming unload is NOT wired (adventure mode needs the continuous course; no rebuild path exists). **FOLLOW-UP CLOSED, decided against — WS-PERF 2026-12-07 (base `40c8b05`):** measured at full 24-level scale (`PERFORMANCE_REPORT.md` §1g): `loadGame()` pooled median 309 ms (budget 2,000 ms), heap 38 MB (budget 100 MB), `disposeBuiltLevel()` 0.65 ms — streaming is NOT justified and is NOT implemented. Measured blocker for any future streaming attempt: disposing a level leaves its platforms in the logic array (still 234 after disposing W1L1), so a disposed level would still collide invisibly; a rebuild path would be required first. Revisit only if a future profile crosses the §1e budgets.
+
+### PP-82 — Medium — Retain verified downloadable Windows CI artifacts — OWNED BY WS-CI
+
+- **File:** `.github/workflows/ci.yml`
+- **Lines:** `package-win` job has no `actions/upload-artifact` step (verified 2026-12-06: zero matches in the file); the `pp-ci` worktree is clean at base `2a1d1a2` with no WS-CI commits as of 2026-12-06 ~21:40 IST.
+- **Reproduction:** n/a — CI-owned. The current workflow produces a Windows package but retains nothing downloadable.
+- **Root cause:** no artifact-retention step in the packaging job.
+- **Proposed fix:** (WS-CI) add `actions/upload-artifact` for the packaged Windows build (+ SHA-256 checksums/provenance) to the `package-win` job.
+- **Regression test:** n/a (CI-owned; WS-D71 does not implement).
+- **Status:** FIXED BY WS-CI — commit `373b15121b19cf1abb1e21cf334ff3d0efb75c08` ("WS-CI: repair CI — cross-spawn 7.1.2, console-clean smoke (PP-83), Windows artifacts (PP-82)", branch `ws-ci`, 2026-12-06 16:46 UTC; manifest `PP_CI_PUSH_MANIFEST.md` in the `pp-ci` worktree). Verified by WS-D71 2026-12-06 ~22:45 IST by reading the commit: `ci.yml` package-win job uploads the Windows build + SHA-256 checksums + `build-info.json` via `actions/upload-artifact@v4` (line 178); commit message reports suite 71/71 green. WS-D71 implemented nothing for PP-82 and touched no CI file.
+
+### PP-83 — Medium — Upgrade boot-only smoke checks to real renderer init + gameplay validation — OWNED BY WS-CI
+
+- **File:** `.github/workflows/ci.yml`
+- **Lines:** smoke step (test job) asserts boot only — header note 3: "asserts boot, not console cleanliness"; `tests/proof-live-smoke.cjs` cannot serve as a CI smoke step (never injects `__PP_TEST_BUILD__`, so `window.__game` is undefined since PP-26).
+- **Reproduction:** n/a — CI-owned. The smoke step passes while 105 identical THREE NaN console errors (PP-64) occur at boot.
+- **Root cause:** the smoke step checks that the start page is served, not that the renderer initialized cleanly or gameplay runs.
+- **Proposed fix:** (WS-CI) tighten the smoke step to assert zero console errors + renderer init + a gameplay validation probe, once the NaN geometry (PP-64 follow-up) is fixed.
+- **Regression test:** n/a (CI-owned; WS-D71 does not implement).
+- **Status:** FIXED BY WS-CI — same commit `373b15121b19cf1abb1e21cf334ff3d0efb75c08` as PP-82 (branch `ws-ci`, 2026-12-06 16:46 UTC). Verified by WS-D71 2026-12-06 ~22:45 IST by reading the commit: the smoke step now runs `node tests/live-electron-check.cjs` (ci.yml line 126) — boot + zero console errors + gameplay probe across three viewports, Node 20 → 22; commit message reports `live-electron-check` exit 0 / errorCount 0 on the Linux VM and PP-64 (105 THREE NaN errors) fixed. WS-D71 implemented nothing for PP-83 and touched no CI file.
+
+### PP-84 — High — Strict commercial release validation requiring the complete approved campaign
+
+- **File:** (new) `scripts/validate-release.js`
+- **Lines:** no such script exists on `2a1d1a2`; the campaign is 12/24 levels, 6/8 worlds.
+- **Reproduction:** `node scripts/validate-release.js` → file missing; the release gate that should fail on an incomplete campaign does not exist. `tests/test-pp84.js` (fails on `2a1d1a2`).
+- **Root cause:** there is no single strict gate that requires the complete approved campaign — `validate-levels.js` deliberately passes an incomplete campaign ("shipping fewer levels than targetLevels is the normal in-progress state").
+- **Proposed fix:** add `scripts/validate-release.js` (exit 1 while incomplete): manifest valid (contiguity + exact adjacency per PP-77), 24/24 levels, 8/8 worlds, every level passes `validateLevel`, no orphan level files, no level over target. It must FAIL now (12/24) and pass when the campaign completes — never faked.
+- **Regression test:** `tests/test-pp84.js`.
+- **Status:** FIXED — WS-D71 2026-12-06. New `scripts/validate-release.js` (+ `npm run validate:release`): FAILS now by design (12/24 levels, 6/8 worlds; exit 1) and passes only when the approved campaign is complete. Suite 83/83 green.
 
 ## Investigated and cleared (no defect filed)
+
+## New — PP-85..PP-92 (owner briefs 2026-12-06, WS-D85)
+
+Filed by WS-D85 from the owner briefs
+`PENGUIN_PEAKS_PERMANENT_AUTONOMOUS_CUSTOMER_READY_RELEASE_MISSION.md`
+§6 and `PENGUIN_PEAKS_RESUME_EXECUTION_CLOSE_RELEASE_GATES.md` §3
+(PP-85..PP-92 were not yet in this register — checked 2026-12-06;
+no collisions: the register previously ended at PP-70). All eight
+were reproduced as FAILING checks in `tests/test-pp85-92.js` on the
+base tip `2a1d1a2` (15 failures; the 16th check is the PP-21 guard,
+which passed before and after) and pass after the fix.
+
+### PP-85 — Medium — Controller navigation omits Worlds 5–6 and future worlds
+
+- **File:** `app/index.html:3526` (`navList()`, start state).
+- **Reproduction:** `renderLevelSelect()` generates one button per
+  manifest world (`lvlBtn1`..`lvlBtn6`), but `navList()` hardcoded
+  `['startBtn','lvlBtn1','lvlBtn2','lvlBtn3','lvlBtn4','startCollBtn',
+  'startAchBtn']`. Harness: with a pad connected, 7 D-pad downs from
+  the title screen never put `.pad-focus` on `lvlBtn6` (the focus
+  cycles startBtn → lvlBtn1..4 → startCollBtn → startAchBtn).
+- **Why it matters:** a gamepad-only player cannot select Worlds 5–6
+  (half the campaign) or any future world from the title screen.
+- **Root cause:** the nav list was written when the campaign had four
+  worlds and never re-derived when Worlds 5–6 landed.
+- **Proposed fix:** generate the start list from
+  `CAMPAIGN_MANIFEST.worlds` (`['startBtn'] + worlds.map(lvlBtn) +
+  ['startCollBtn','startAchBtn']`); locked (disabled) buttons are
+  already filtered by `moveNavFocus`, so the full list is safe.
+- **Regression test:** `tests/test-pp85-92.js` — D-pad navigation
+  reaches `lvlBtn6` (7 downs → `.pad-focus` on it) + the nav list
+  contains one `lvlBtn` per manifest world (`navList` exposed on
+  `window.__game` for the test).
+- **Verification evidence:** `tests/test-pp85-92.js` 16/16 PASS on
+  the worker tip.
+- **Status:** RESOLVED — WS-D85.
+
+### PP-86 — Medium — Controller disconnection does not clear jump and dash states
+
+- **File:** `app/index.html:3562-3565` (`pollGamepad()` `!pad` branch).
+- **Reproduction:** hold pad A (jump) + X (dash) while paused with a
+  panel open (so A does not resume), then remove the pad WITHOUT
+  dispatching `gamepaddisconnected` and run frames. The branch
+  cleared only `['forward','back','left','right','slide']`:
+  `input.gamepad.jump` / `gamepad.dash` stayed `true`, the queued
+  jump/dash stayed queued, `jumpHeld` stayed `true`. (The
+  `gamepaddisconnected` event path already cleared everything via
+  `handleFocusLoss` → `clearAllInput` — this is the poll path, the
+  one that runs when a pad vanishes without the event.)
+- **Why it matters:** a stale held jump keeps the variable jump
+  extended and a stale queued jump can fire into a pad-less run.
+- **Root cause:** the `!pad` list was written before jump/dash
+  became InputState edge actions and was never extended.
+- **Proposed fix:** clear `jump` and `dash` in the same list, and
+  drain the jump/dash queues — but ONLY on the pad-present →
+  pad-absent transition (`wasActive`). The branch also runs every
+  frame on a machine with no pad at all; draining there ate every
+  keyboard-queued jump before `step()` could consume it (a pad-less
+  player could never jump) — caught by `test-arch-input-live.js`
+  check 3 ("consumed jump must land in the jump buffer") during the
+  fix, and corrected to the transition gate before committing.
+- **Regression test:** `tests/test-pp85-92.js` — pad disconnect via
+  the poll path clears `gamepad.jump`/`gamepad.dash`, both queues
+  and `jumpHeld`, while a held keyboard W survives.
+- **Verification evidence:** `tests/test-pp85-92.js` 16/16 PASS;
+  `tests/run-arch.js` all green (incl. the input-live check that
+  caught the first, over-broad version of this fix).
+- **Status:** RESOLVED — WS-D85.
+
+### PP-87 — Medium — Releasing one jump source can interrupt another held source
+
+- **File:** `app/index.html:3496` (`releaseJumpCut()`), called from
+  the keyboard `keyup` handler, the touch jump-button `pointerup` /
+  `pointerleave` / `pointercancel` handlers, and the pad-A release
+  check in `pollGamepad()`.
+- **Reproduction:** hold Space (jump fires, `vy` 10.5), set `vy=8`,
+  press pad A as a second held jump source, release A while Space is
+  still held — the jump is cut (`vy` 8 → 3.73) although the player
+  is still commanding a full jump. Same for the touch jump button
+  released while Space is held. The `InputState` already aggregates
+  the sources correctly (`jumpHeld` recomputes from the sources
+  still held on every release) — only `releaseJumpCut()` ignored it.
+- **Why it matters:** any multi-source jump (keyboard + pad, keyboard
+  + touch) is randomly shortened by the first source released.
+- **Root cause:** one shared cut rule with no aggregate-state check.
+- **Proposed fix:** gate the cut on `!input.jumpHeld`. Every caller
+  drops its own source first (`keyUp` / `setTouch(false)` /
+  `setGamepad(false)` all run before the call), so `jumpHeld` is
+  exact at that point. Releasing the LAST source still cuts (PP-21
+  preserved — guarded by a dedicated check).
+- **Regression test:** `tests/test-pp85-92.js` — pad-A release and
+  touch-button release while Space is held do not cut (`vy` stays
+  > 6.5); last-source release still cuts (`vy` < 5).
+- **Verification evidence:** `tests/test-pp85-92.js` 16/16 PASS.
+- **Status:** RESOLVED — WS-D85.
+
+### PP-88 — Medium — Platform collision, moving platforms and rune activation need explicit world-isolation rules
+
+- **Files:** `app/index.html` — `platformAt()` (ground collision),
+  the moving-platform / collapse simulation loop in `step()`, the
+  rune-activation loop in `step()`. (Enemies, hazards, fish, wind
+  and checkpoints were already gated by `entityLive()` — PP-63/PP-65.)
+- **Reproduction (all in world mode, harness):** (1) start World 6,
+  stand on the L1 entry pad — `G.groundPlat.levelId` is
+  `world5-level3-whiteout-pass`: the penguin stands on the FOREIGN
+  platform (both copies share rect/top; the W5 copy is first in the
+  array). (2) Start World 5, drop onto W6 L1 platform #1 (0,−469,
+  top 16.4, just north of the shared W5 goal island) — the penguin
+  grounds on it instead of falling through. (3) 10 s of World 6
+  play moves the W2 moving platform (x 0 → −0.50). (4) Start World
+  5, stand on the W5 goal island, move the W6 L1 rune-1 within
+  reach — it lights during World 5 play.
+- **Why it matters:** a World 5 player can board the next world's
+  geometry and light (partly solve) another world's rune puzzle from
+  outside it; foreign moving platforms simulate invisibly in the
+  background; grounding attribution is wrong on every shared pad.
+- **Root cause:** the PP-63 `entityLive()` gate was applied to five
+  live-entity loops but never to platforms or runes. Platforms and
+  runes already carry `world` + `levelId` (loader tags them), so no
+  data change was needed.
+- **Proposed fix / defined semantics:** gate `platformAt()`, the
+  moving-platform/collapse loop (foreign platforms stay at their
+  built position with zero ride delta) and the rune loop with
+  `entityLive()`; document the shared-boundary rule next to
+  `entityLive()`: the entry pad of world N level 1 IS world N−1's
+  final goal island (same rect/top, built twice); in world mode
+  exactly one copy is live — the current world's — and it is
+  geometrically identical to the gated copy, so boundary grounding
+  is unchanged; in adventure mode both copies are live and coplanar.
+  `windSignal()` (flag tilt) stays proximity-based by design — it
+  is cosmetic, and the wind FORCE was already gated by PP-63.
+- **Regression test:** `tests/test-pp85-92.js` — shared pad grounds
+  on the current world's copy; a foreign platform cannot be boarded
+  (fall-through); only the current world's moving platforms move
+  over 10 s (sim still runs); a foreign rune cannot light while the
+  current world's rune still lights.
+- **Verification evidence:** `tests/test-pp85-92.js` 16/16 PASS;
+  `tests/test-pp63.js` still green (no PP-63/PP-65 regression).
+- **Status:** RESOLVED — WS-D85.
+
+### PP-89 — Medium — Legacy migration treats collecting one fish as level completion
+
+- **File:** `src/saveStore.js` (`migrate()`; inlined verbatim into
+  `app/index.html` via `scripts/inline-modules.cjs`).
+- **Reproduction:** `migrate()` a v2 save with
+  `bestZone: [8, 5, 1]` → `levels['world3-level1'].completed ===
+  true` (one fish collected) and `world1-level1.completed === true`
+  (8 fish). The line was `rec.completed = best >= 1`.
+- **Why it matters:** v2 had no per-level completion concept — the
+  migration invented completions (and the medals/records that read
+  them) from a fish count. A player who once picked up a single
+  fish in World 3 was recorded as having completed its level.
+- **Root cause:** the v2→v3 seeding assumed "any fish ⇒ completed".
+- **Proposed fix:** `rec.completed = false` in migration; `bestFish`
+  is preserved verbatim. Trade-off recorded: a v2 player who had
+  genuinely finished a world keeps the fish count and the world
+  unlock, but must re-clear the level once for the completed flag —
+  the migration cannot know completion, so it must not invent it.
+- **Regression test:** `tests/test-pp85-92.js` — v2
+  `bestZone [8, 5, 1]` migrates with `bestFish` 8/5/1 and
+  `completed === false` on all three levels.
+- **Verification evidence:** `tests/test-pp85-92.js` 16/16 PASS;
+  `tests/test-arch-save.js` 19/19 PASS (its PP-23 migration check
+  asserts `bestFish` only and is unaffected).
+- **Status:** RESOLVED — WS-D85.
+
+### PP-90 — Low — Restart fails to reset wind-event transient state consistently
+
+- **File:** `app/index.html` (`resetGame()`; wind zones built by
+  `addWindZone()` with `_wasActive:false`).
+- **Reproduction:** start World 5, stand inside W5 L1 wind zone 1
+  (0,−282) until the gust onset fires (`_wasActive === true`,
+  `G._gustToastFor` set), then `resetGame(true)` — `_wasActive`
+  stays `true` while `G.gameClock` rewinds to 0 and
+  `G._gustToastFor` is reset to `null`. Re-entering the gust window:
+  the onset block (`if(!wz._wasActive)`) is skipped, so the first
+  gust of the new run fires neither its swell nor its first-gust
+  toast, even though the reset explicitly re-armed the toast.
+- **Why it matters:** the restart lifecycle reset half the wind
+  state — the first gust after every restart is silently mute and
+  toast-less, the one moment the telegraph matters most.
+- **Root cause:** `resetGame()` reset `G._gustToastFor` but never the
+  per-zone `_wasActive` flags.
+- **Proposed fix:** explicit `windZones.forEach(z => z._wasActive =
+  false)` in `resetGame()`. A respawn does NOT reset it: the clock
+  keeps running there, so the onset edge stays consistent with sim
+  time.
+- **Regression test:** `tests/test-pp85-92.js` — `_wasActive` is
+  false immediately after `resetGame(true)`, and re-entering the
+  gust re-fires the onset (`_wasActive` true again,
+  `_gustToastFor` set). (The toast ELEMENT is not asserted: it shows
+  only the latest toast and a fish pickup in the same frames
+  overwrites the gust text.)
+- **Verification evidence:** `tests/test-pp85-92.js` 16/16 PASS.
+- **Status:** RESOLVED — WS-D85.
+
+### PP-91 — Medium — No return-to-title / world-selection navigation from pause and results screens
+
+- **Files:** `app/index.html` — pause screen, win screen (shared by
+  `winWorld()` / `winGame()` / `gameOver()`), `navList()`.
+- **Reproduction:** pause the game (P) — the pause screen offers
+  Resume / Collection / Achievements / Restart only. Win a world —
+  the results screen offers Play Again only. There was no
+  `returnToTitle` function and no button with that role anywhere;
+  the start screen (which carries the world-select buttons) could
+  only be reached by reloading the page. Controller navigation had
+  no such entry either.
+- **Why it matters:** a player who finishes a world (or wants to
+  switch worlds mid-run) cannot get back to world selection without
+  a page reload; a gamepad-only player cannot get back at all.
+- **Root cause:** the flow was never built — pause/results were
+  terminal except for restart/play-again.
+- **Proposed fix:** `returnToTitle()` — `resetGame(false)` (the run
+  is abandoned, exactly as a restart would discard it), state
+  `'start'`, title screen shown, `renderLevelSelect()` refreshed —
+  plus `pauseTitleBtn` on the pause screen and `winTitleBtn` on the
+  results screen (both also in the controller `navList()`), with
+  click handlers. `startGame()` / `startGameAtWorld()` remain the
+  only mode switches and work from the clean slate.
+- **Regression test:** `tests/test-pp85-92.js` — pause → Title
+  button → title screen shown, pause hidden, world select offers
+  World 6, clicking World 5 starts World 5; results → Title button
+  → title shown, results hidden; controller D-pad reaches the pause
+  Title button (5th in the paused list).
+- **Verification evidence:** `tests/test-pp85-92.js` 16/16 PASS;
+  live Electron run `tests/shot-d85.cjs` — real mouse clicks on
+  both Title buttons return to the title (see `tests/evidence/
+  shot-d85.json` + `shot-d85-*.png`).
+- **Status:** RESOLVED — WS-D85.
+
+### PP-92 — Low — Hardcoded twelve-level / six-world introduction text
+
+- **Files:** `app/index.html` — start-screen intro paragraphs
+  (lines 141/143), the `startGame()` toast, and two stale comments.
+- **Reproduction:** the intro reads "clear all twelve levels across
+  six worlds" and "99 fish hidden across the six worlds" as static
+  HTML, and the start toast repeats "twelve levels across six
+  worlds" — none of them read the manifest. (The HUD/pause/results
+  "0/99" placeholders were checked and are NOT defects: they are
+  overwritten by `updateHUD()` / `pauseGame()` / `fillEndScreen()`
+  from `totalFish()` at boot / on open.)
+- **Why it matters:** the counts went stale the moment the campaign
+  grew and would go stale again at Worlds 7–8; the first thing a
+  new player reads would misstate the game.
+- **Root cause:** static copy written for the 12-level campaign.
+- **Proposed fix:** `renderIntroText()` (called at boot) sets the
+  intro lines from `ALL_LEVELS.length`,
+  `CAMPAIGN_MANIFEST.worlds.length` and `totalFish()`; the start
+  toast derives the same counts. The static markup stays as the
+  pre-script fallback with the same words.
+- **Regression test:** `tests/test-pp85-92.js` — intro names "12
+  levels" / "6 worlds" / "99 fish", contains no "twelve"; the start
+  toast names the derived counts.
+- **Verification evidence:** `tests/test-pp85-92.js` 16/16 PASS;
+  live Electron title screenshot `tests/evidence/shot-d85-title.png`.
+- **Status:** RESOLVED — WS-D85.
 
 - **L1 early completion on the prover route (WS-W5):** the first
   prover route for Level 1 walked from (2,−321) to the secret-ledge
@@ -884,6 +1857,831 @@ PARTIAL (content gap only), and found these six new defects.
 - **Fall damage bypassing invulnerability:** the fall branch deducts a heart without checking `invuln`. Judged intended (environmental loss vs damage) — no finding filed.
 - **Offline operation:** zero `fetch`/`XMLHttpRequest`/`WebSocket` references in `app/index.html`, `main.js`, `scripts/`; the game loads only local files (verified live in VERIFICATION.md: 2 `file://` requests, 0 external). No finding.
 - **No `eval`/`Function(`/`document.write`/`outerHTML`:** none in the game source; `localStorage` touched only in `loadSave()`/`persist()`. No finding.
-- **Dependency integrity/licensing:** lockfile present (v3, 164 packages); Electron 45.5.0 + electron-packager 17.1.2 pinned; Three.js r186 MIT (SPDX identifier in the bundle; THIRD_PARTY_NOTICES.md accurate); all other art/code original per notices. `npm audit` could not run (see PP-37) — full advisory sweep deferred to WS-N/CI.
+- **Dependency integrity/licensing:** lockfile present (v3, 164 packages); Electron 45.6.1 + electron-packager 17.1.2 pinned (both latest stable, verified 2026-12-06); Three.js r186 MIT (SPDX identifier in the bundle; THIRD_PARTY_NOTICES.md accurate); all other art/code original per notices. `npm audit` still cannot run in this sandbox (registry 403 — see PP-37), but the full advisory sweep is DONE (WS-CI 2026-12-06, OSV API over all 163 lockfile packages, range-checked per advisory): cross-spawn 7.0.6 → 7.1.2 fixed 3 High/Critical advisories; REMAINING — extract-zip 2.0.1 ×2 High with no published fix, glob 7.2.3 ×1 Medium below the audit bar. See PP-82/PP-83 section for the full table.
 - **Resource management:** particle pool bounded (`PMAX=280` ring buffer), no unbounded arrays/timers found (`achToastQueue` capped by 10 achievements), snow/flag/cloud updates bounded per frame. No finding.
 - **PP-01..PP-10 spot-check:** 17/17 suite green at `98ddc0e`; PP-01 env-gated SwiftShader confirmed in `main.js:13-22`; PP-09 byte identity confirmed by sha256. No regressions found.
+
+## New — PP-101..PP-104 (Worlds 1–3 expansion, WS-CAMP123, 2026-12-07)
+
+Found while building the Worlds 1–3 expansion (base `193abfd`,
+branch `ws-camp123`). PP-103 and PP-104 are fixed in the same
+workstream; PP-101 is pre-existing (found live by a harness
+spawncheck 2026-12-07); PP-102 is the annex placement's known
+limitation, recorded for the coordinator's re-z decision.
+
+### PP-101 — High — Starting World 2 or 3 in world mode ends in GAME OVER with no input
+
+- **File:** `src/levels/world2-level1.json`, `src/levels/world3-level1.json` (spawns); `app/index.html` (`entityLive`, world-mode platform gating).
+- **Reproduction:** harness spawncheck 2026-12-07 (Node vm,
+  `loadGame`, world mode, no input): W2 spawn (0,1.2,-32) → after
+  30 frames y=-2.16 ungrounded, after 120 frames hearts 1, after 600
+  frames (10 s) hearts 0, state `over`. W3 spawn (0,3.1,-75) same.
+  W4 spawn (0,5.2,-120) stays grounded (control).
+- **Root cause:** the W2-L1/W3-L1 spawns sit on the PREVIOUS
+  world's goal island (the entry pad): W2-L1's own platforms start
+  at z -42, W3-L1's at z -85, while the spawns are at z -32 / -75.
+  In world mode only the current world's platforms are live, so the
+  spawn island is dead and the penguin falls. In adventure mode all
+  platforms are live, so the same spawns work. Existing tests only
+  assert spawn POSITION (`test-m2f-ui.js`, `test-pp11.js`), never
+  groundedness.
+- **Fix (WS-REZ, 2026-12-07):** the previous world's goal island
+  is duplicated into W2-L1/W3-L1's own platform list as
+  platform[0] (PP-88 style) and the spawn moved onto it —
+  `src/levels/world2-level1.json`: new p0 `{d:9, top:3, w:11, x:0,
+  z:-127}` (W1-L3's goal platform verbatim), spawn → (0,3,-127);
+  `src/levels/world3-level1.json`: new p0 `{d:9, top:5.2, w:11,
+  x:0, z:-272}` (W2-L3's goal platform verbatim), spawn →
+  (0,5.2,-272). The entry pad is live in world mode because it is
+  the level's own platform. W4/W5/W6 world starts already worked
+  (spawns on their own p0) and are unchanged.
+- **Regression test:** `tests/test-spawncheck.js` (new, wired into
+  `tests/run-all.js` as `spawncheck`) — every world 1–6:
+  `startGameAtWorld(n)`, 5 s with no input, still playing, 3
+  hearts, grounded on a live platform at spawn. 6 checks passed
+  2026-12-07.
+- **Status:** RESOLVED — WS-REZ 2026-12-07.
+
+### PP-102 — High — Adventure mode cannot reach the Worlds 1–3 expansion levels (annex)
+
+- **File:** `src/levels/manifest.json`, `src/levels/world1-level2.json`
+  … `src/levels/world3-level3.json`; `app/index.html` (`levelAtZ`,
+  position-follow, `applyStartAbilities`).
+- **Reproduction:** adventure mode, complete W1-L1 → the authority
+  chains to W1-L2 (600 u away in the annex); walking north, the
+  position-follow (`levelAtZ`, current-wins) adopts W2-L1 instead,
+  and the campaign wins at W6-L3 with W1-L2/L3 (and W2-L2/L3,
+  W3-L2/L3) unplayed. World mode plays all six levels fully
+  (completeLevel teleports to each level spawn).
+- **Root cause:** the campaign is one continuous z-strip and the
+  strip between W1-L1 and W2-L1 is occupied, so the new levels live
+  in an annex north of World 6 (z -662..-979) — the only placement
+  that does not re-z the frozen W2–W6 files. Adventure mode walks
+  the strip, so it cannot walk to the annex.
+- **Consequences (same defect):** the double-jump grant shifts from
+  CP1 to CP2 in adventure (CP1's `cpNext` is now W1-L2, walk/jump) —
+  W2-L1's high-route fish then needs a backtrack from CP2 after the
+  grant (level still completable; the CP2 teach copy now names
+  "Moving Tides", which does have a double-jump ledge, so the copy
+  is accidentally true). Dash is granted at start in W1–W2 world
+  runs by the `levels.length>1` rule — fixed in this workstream
+  (PP-71: dash only for worlds ≥ 3 or with dash in mechanics).
+- **Fix (WS-REZ, 2026-12-07):** the six annex levels were re-zed
+  into the strip in manifest order (see PP-105 for the shift
+  table); `completeLevel()` already chains by manifest order
+  (`ALL_LEVELS[idx+1]`), so completing W1-L1 now chains to W1-L2
+  and the campaign no longer wins at W6-L3 with levels unplayed.
+  A second break was found live while proving the walk (PP-107,
+  below): chaining granted no moves, so the route could not use
+  double jump in W2-L1 or dash in W3-L1 — fixed in the same pass.
+- **Regression test:** `tests/proof-system1.cjs` route — a
+  deterministic adventure-mode walk over all 9 Worlds 1–3 levels
+  (73–74 fish, `levelsDone` all 9, chained to `world4-level1`):
+  3/3 seeds (12345/7/999) CHAINED 2026-12-07 (fish 74, hearts
+  2/1/3, ~193–197 s). Per-level reachability for W4–W6 via
+  `tests/proof-w4.cjs` / `proof-w5.cjs` / `proof-w6.cjs` (see
+  COMPLETABILITY_PROOF.md for the residual prover-timing notes).
+- **Status:** RESOLVED — WS-REZ 2026-12-07.
+
+### PP-103 — Medium — Completionist gold is unattainable when the second goal-island fish sits inside the goal radius (RESOLVED)
+
+- **File:** `src/levels/world1-level3.json`,
+  `src/levels/world2-level2.json`, `src/levels/world2-level3.json`,
+  `src/levels/world3-level2.json`; `tests/test-world123-levels.js`
+  (gold-route rule).
+- **Reproduction:** `tests/proof-w123.cjs` par runs, 2026-12-07
+  (before the fix): W2-L2 recorded silver (16/18 s) and W3-L2
+  silver (13/13 s) on 3/3 completionist runs — the level completed
+  on 8 fish before the 9th was collected. Frame trace of W2-L2's
+  F7 walk: the level completed mid-air at (2.21, y 5.44, -811.97),
+  `gdy` 1.44 < 1.5, with 8 fish, before F7 was reached.
+- **Root cause:** the goal completes whenever the penguin is within
+  3.4 (horizontal) and 1.5 (vertical) of the goal with
+  `levelFish >= fishRequired` (8). When the secret ledge and the
+  second goal-island fish (F7) are on OPPOSITE sides of the goal,
+  the completionist route (F6 → F7 → secret → goal) must cross the
+  goal circle with 8 fish. Stronger bound found live: F7's 0.95
+  pickup circle must clear the goal radius too (d7 > 4.35), or a
+  straight approach from F6 collects it from the goal side
+  (W2-L3/W3-L2/W3-L3 failed the same way).
+- **Fix (WS-CAMP123, 2026-12-07):** F7 and the secret moved to the
+  SAME side of the goal in all four affected levels (W1-L3 F7 →
+  (3,-766); W2-L2 secret → west (-9,-808); W2-L3 secret → east
+  (10,-866); W3-L2 F7 → (-4,-918) and secret → south-east
+  (10,-918)); W2-L3 F7 → (4,-868) and W3-L3 F7 → (-4,-978) for the
+  pickup-circle bound. Validator rule added (F7 d7 > 4.35, F7 →
+  jump-point and jump-point → secret segments clear of the circle)
+  with 2 sabotage tests.
+- **Regression test:** `tests/test-world123-levels.js` (gold-route
+  rule + sabotage tests); `tests/proof-w123.cjs` par section now
+  records gold on all 18 runs.
+- **Status:** RESOLVED — WS-CAMP123 2026-12-07.
+
+### PP-104 — Medium — Save `bestZone` clamps to 8 on load, dropping zone bests above 8 (RESOLVED)
+
+- **File:** `app/index.html` (`sanitize()`, `migrate()`).
+- **Reproduction:** load a save with `bestZone: [26, 26, 26]`
+  (a player who cleared the expanded W1–3, 26 fish per world):
+  `worldBestFish(1..3)` returns 8, 8, 8 and `totalBest()` returns
+  24 instead of 78. Found via `tests/test-w4-wiring.js`
+  collection-panel failures, 2026-12-07.
+- **Root cause:** `sanitize()` and `migrate()` clamp
+  `bestZone[i]` with a hardcoded `clampInt(..., 0, 8, 0)` — the
+  old per-world fish total. The expansion raised W1–3 to 26 fish
+  per world, so every zone best above 8 was silently dropped on
+  load (and on v2→v3 migration).
+- **Fix (WS-CAMP123, 2026-12-07):** the cap is now the world's own
+  fish total from the campaign index
+  (`idx.worldFish[i + 1] || 8`, the same pattern the per-level
+  record caps already use) in both `sanitize()` and `migrate()`.
+- **Regression test:** `tests/test-pp08.js` (out-of-range clamp
+  now expects 26, the W1 fish total); `tests/test-w4-wiring.js`,
+  `tests/test-w5-wiring.js`, `tests/test-w6-wiring.js`
+  (collection panels with `bestZone [26, 26, 26]`).
+- **Status:** RESOLVED — WS-CAMP123 2026-12-07.
+
+## New — PP-105 (campaign integration, coordinator, 2026-12-07)
+
+### PP-105 — High — Worlds 7–8 and the Worlds 1–3 annex occupy the same z-corridor: the two campaign halves spatially collide
+
+- **File:** `src/levels/world7-*.json`, `src/levels/world8-*.json` vs `src/levels/world1-level2.json`, `world1-level3.json`, `world2-level2.json`, `world2-level3.json`, `world3-level2.json`, `world3-level3.json`.
+- **Reproduction:** build the z-range (min/max platform z, incl. spawn/goal) of every level from `src/levels/*.json` on the merged tree (WS-CAMP123 + WS-CAMP78). Both workers independently extended the strip north of World 6 in the same x-lane (x ≈ −12..+12, spawns x=0): the annex occupies z −662..−979 and Worlds 7–8 occupy z −651..−1104. Overlaps far beyond boundary adjacency: W1-L2 (−715..−662) vs W7-L1 (−731..−651); W1-L3 (−766..−706) vs W7-L2 (−810..−722); W2-L3 (−868..−805) vs W7-L3 (−891..−801); W3-L2 (−920..−859) vs W8-L1 (−956..−881); W3-L3 (−978..−909) vs W8-L2 (−1036..−947). Each branch's prover ran in isolation and cannot see the collision.
+- **Impact:** all levels are built at once in one scene, so the merged game would show two levels' platforms intersecting in the same space, fish from both levels reachable from either level, and `levelAtZ` ambiguous over the overlap (PP-97 machinery). Adventure-mode order is already broken independently (PP-102: the annex is not walkable from W1-L1). The WS-CAMP78 merge was ABORTED by the coordinator 2026-12-07 on finding this — `ws-camp78` tip `845f698` is NOT in the mission branch.
+- **Fix (WS-REZ, 2026-12-07):** the strip was re-zed so z-order
+  == manifest order with uniform per-level z-translations (internal
+  geometry preserved exactly; only z, entry pads, and the PP-101 /
+  PP-102 / PP-107 fixes changed). Shifts: W1-L1 0; W1-L2/W1-L3
+  +635; W2-L1 −95; W2-L2/W2-L3 +592; W3-L1 −197; W3-L2/W3-L3
+  +550; W4-L1..W6-L3 −307. New goal centres: W1-L1 −29, W1-L2
+  −76, W1-L3 −127, W2-L1 −167, W2-L2 −218, W2-L3 −272, W3-L1
+  −314, W3-L2 −364, W3-L3 −424, W4-L1 −470, W4-L2 −520, W4-L3
+  −582, W5-L1 −630, W5-L2 −698, W5-L3 −769, W6-L1 −826, W6-L2
+  −891, W6-L3 −966. Platform z-ranges are ordered and disjoint
+  except for the consecutive boundary pair (prev goal platform ×
+  next p0, PP-88). Two minimal entry-pad corrections (PP-88
+  verbatim rule): W2-L2 p0 top 3.0→3.1; W3-L2 p0 9×11→11×13.
+  W4-L1's p0 is the one documented non-verbatim entry pad (its
+  predecessor's goal platform would bury W4-L1 fish 0).
+- **Reserved W7/W8 bands (for WS-CAMP78, shift −307 from its
+  current placement):** W7-L1 [−1038.5,−958] (goal −1036),
+  W7-L2 [−1117.5,−1029.5] (goal −1115), W7-L3 [−1198,−1108.5]
+  (goal −1196), W8-L1 [−1263.5,−1188] (goal −1261), W8-L2
+  [−1343.5,−1254.5] (goal −1341), W8-L3 [−1411,−1334.5] (goal
+  −1408). Reserved corridor threshold: z < −968 (W6-L3's band
+  ends at −968). No W7/W8 geometry was placed in this workstream.
+- **Regression test:** `tests/test-strip-order.js` (new, wired
+  into `tests/run-all.js` as `striporder`) — goal centres strictly
+  north in manifest order; platform footprints disjoint in 2-D
+  except the consecutive boundary pair; PP-88 entry-pad rule (with
+  the documented W4-L1 exception); reserved W7/W8 corridor empty
+  (z < −968 holds no geometry); every level spawn sits on its own
+  entry pad. 5 checks passed 2026-12-07.
+- **Status:** RESOLVED — WS-REZ 2026-12-07.
+- **ID note (coordinator):** WS-CAMP78 also filed a `PP-101` (pillar decor unbuildable) which COLLIDES with WS-CAMP123's PP-101 (W2/W3 world-mode GAME OVER). The pillar defect is renumbered to **PP-106** when `ws-camp78` is integrated after the re-z; do NOT file a new PP-106 for anything else.
+- **Follow-up (WS-CAMP78B, 2026-12-07):** the reserved W7/W8 bands are now occupied — the six levels landed shifted −307 into their bands (see `COMPLETABILITY_PROOF.md` §8); the pillar defect is filed as **PP-106** below.
+
+## New — PP-106 (Worlds 7–8 build, WS-CAMP78, renumbered by WS-CAMP78B, 2026-12-07)
+
+### PP-106 — Medium — `pillar` decor is schema-valid but unbuildable: `buildLevel` throws on load
+
+- **File:** `src/levelFormat.js:88-89` (`DECOR_TYPES` lists
+  `'pillar'`), `app/index.html:1061` (inlined `DECOR_TYPES`),
+  `app/index.html:1789-1801` (`buildLevel` decor chain has no
+  `'pillar'` branch; the `else` throws),
+  `docs/release/ARCHITECTURE.md:218` (documents `pillar` as a valid
+  decor type).
+- **Reproduction:** put a `{"type":"pillar",...}` decor in any
+  level JSON (it validates: `node scripts/validate-levels.js`
+  reports the file valid, because the validator uses the same
+  `DECOR_TYPES` list), then boot the game (or run any prover that
+  loads the level, e.g. `node tests/proof-w7.cjs`). The boot /
+  prover crashes with `Error: buildLevel: unknown decor type
+  "pillar" in level "<id>"`. Observed live 2026-12-07 while
+  building Worlds 7–8: the first W7/W8 level drafts used 12
+  `pillar` decors (5 in W7 L1, 2 in W7 L2, 3 in W7 L3, 2 in W8
+  L2) and the prover crashed on load until they were replaced.
+- **Root cause:** the schema (`DECOR_TYPES`), the validator and
+  the architecture doc all list `pillar` as a valid decor type,
+  but `buildLevel()` was never given a `pillar` branch — the
+  if/else chain covers pine, mound, snowman, crystal, arch,
+  lantern, windmill, shelter, windsock, flag, lantern-arch and
+  nightpine, then throws. Schema and engine disagree; the
+  validator cannot catch it because it trusts the same list.
+- **Proposed fix:** either (a) add a `pillar` builder to
+  `buildLevel()` (game-code change — needs a design decision on
+  what a pillar looks like; an ice-crystal column already reads
+  as a pillar in the Frozen Kingdom theme), or (b) remove
+  `'pillar'` from `DECOR_TYPES`, the validator and
+  `ARCHITECTURE.md` so the schema matches the engine. Whichever
+  is chosen, the validator and the engine must agree on the
+  decor set.
+- **Coordinator decision — OPEN:** whether to add a `pillar`
+  builder or remove `pillar` from the schema is still undecided.
+  Recorded here, not decided by this workstream.
+- **Regression test:** a test that loads a level carrying one
+  decor of every type in `DECOR_TYPES` and asserts the boot /
+  `buildLevel` does not throw (i.e. the schema set equals the
+  builder set); or a static test asserting every `DECOR_TYPES`
+  entry has a matching `buildLevel` branch.
+- **Verification evidence:** source inspection above (schema
+  lists `pillar`; builder chain does not; `else` throws);
+  validator passes a `pillar` level (schema-valid); live crash
+  observed on the W7/W8 drafts before the workaround.
+- **Workaround applied (WS-CAMP78, 2026-12-07; carried over
+  unchanged by WS-CAMP78B in the −307 shift):** all 12
+  `pillar` decors in the W7/W8 levels were replaced with
+  `crystal` (an ice crystal reads as a pillar in the Frozen
+  Kingdom); no shipped level now uses `pillar`. No game-code
+  change was made (out of scope for the level build).
+- **Renumbering note (WS-CAMP78B, 2026-12-07):** filed as
+  `PP-101` by WS-CAMP78; renumbered to `PP-106` on porting
+  because WS-CAMP123 already owns `PP-101`. Every ported
+  reference (register entry, `COMPLETABILITY_PROOF.md`,
+  `TEST_MATRIX.md`, `WORLD_DESIGNS.md`, `M4_QUALIFICATION.md`,
+  `RELEASE_CHECKLIST.md`, push manifest) uses `PP-106`.
+- **Status:** OPEN.
+
+### PP-107 — High — Adventure-mode chaining grants no moves, so the next level's mechanics are unavailable (RESOLVED)
+
+- **File:** `app/index.html` (`completeLevel()`, ~line 2599).
+- **Reproduction:** `tests/proof-system1.cjs` route, 2026-12-07
+  (after the re-z, before the fix): the W2-L1 double-jump leg's
+  apex was +2.03 (a single jump) instead of +3.83 — the penguin
+  landed on P2's edge at (−0.82, 2.2, −149.04) instead of the high
+  ledge P7 (top 5.4), then fell walking south off the ledge return.
+  W1-L3 has no end checkpoint (its only checkpoint is at
+  (1.5,−105); goal (0,−127)), so chaining W1-L3 → W2-L1 never
+  granted double jump; W2-L3 likewise never granted dash for W3-L1.
+  Only W1-L1, W1-L2, W2-L1, W2-L2 have an end checkpoint at the
+  goal; W3-L1 has no checkpoints at all; W2-L3, W3-L2, W3-L3 and
+  all W4–W6 levels lack one (W4–W6 checkpoints sit near but not at
+  the goal).
+- **Root cause:** `completeLevel()` chains by manifest order but
+  grants nothing; the only mechanics grant lives in the
+  end-checkpoint activation, which never fires for levels whose
+  goal carries no checkpoint.
+- **Fix (WS-REZ, 2026-12-07):** `completeLevel()` now grants the
+  next level's `mechanics` doubleJump/dash (mirroring the
+  checkpoint code, including `showTeach` toasts and
+  `renderControlsHelp()`), guarded by `!G.hasDoubleJump` /
+  `!G.hasDash` so the checkpoint grant stays a no-op once set.
+  `app/index.html` ~line 2599 (WS-REZ / PP-107 comment).
+- **Regression test:** `tests/proof-system1.cjs` route — the W2-L1
+  double-jump leg and W3-L1 dash legs now execute with the granted
+  moves; 3/3 seeds CHAINED 2026-12-07. `tests/test-pp48-repro.js`
+  still passes (ACH_COMPLETIONIST not awarded early).
+- **Status:** RESOLVED — WS-REZ 2026-12-07.
+
+## New — PP-108..PP-115 (owner continuation brief §6, 2026-12-07; coordinator-filed)
+
+ID mapping (brief §5: previously assigned identifiers are provisional where
+numbering conflicts exist — the register already used PP-101..PP-107 for
+the campaign defects, so the brief's PP-101..PP-108 are renumbered here):
+brief PP-101 → PP-108, PP-102 → PP-109, PP-103 → PP-110, PP-104 → PP-111,
+PP-105 → PP-112, PP-106 → PP-113, PP-107 → PP-114, PP-108 → PP-115.
+All eight are OPEN as suspected findings to REPRODUCE first (brief §6:
+"Reproduce every suspected defect before fixing it. If an earlier finding
+is disproven or already resolved, document the evidence and proceed. Do
+not artificially create defects solely to increase the defect count.").
+WS-AUDIT2 (spawned 2026-12-07) owns the reproduction pass.
+**Reproduction pass COMPLETE 2026-12-07 (WS-AUDIT2, base `299de26`): all
+eight CONFIRMED** (PP-113 and PP-114 in narrowed form, with severities
+re-assessed — see each entry). Repro tests `tests/test-pp108-repro.js`
+… `tests/test-pp115-repro.js` (NOT wired into `run-all.js` — the fix
+wave wires them in). Full suite 98/98 + arch + validate-levels still
+green on the workstream tip (see `TEST_MATRIX.md` §2p).
+**Fix wave COMPLETE 2026-12-07 (WS-FIX2, branch `ws-fix2`, base
+`1df0f98`): all eight RESOLVED** — repro tests renamed
+`tests/test-pp108.js` … `tests/test-pp115.js` and wired into
+`run-all.js` (suite 98 → 106); full suite + arch + validate-levels +
+validate-release green on the fix tip (see `TEST_MATRIX.md` §2q).
+Per-defect resolution evidence is in each entry below.
+
+### PP-108 — High (re-assessed from Medium) — Malformed binding tables (brief §6 PP-101)
+
+- **File:** `src/input.js`, `src/saveStore.js` (binding persistence).
+- **Suspicion:** persisted input-binding objects are reconstructed without
+  full validation — unexpected properties, wrong value types, reserved
+  keys, conflicting assignments or duplicates could reach InputState
+  mapping functions.
+- **Reproduce:** build malformed historical and current save files
+  (unknown actions, non-string keys, reserved keys, duplicate
+  assignments, conflicting bindings) and load them; a confirmed defect
+  is any unexpected property reaching the mapping functions or any
+  crash/misbehaviour. Fix (if confirmed): reconstruct bindings using
+  only supported actions, validating types, reserved keys, conflicts
+  and duplicates.
+- **Reproduction evidence (WS-AUDIT2, 2026-12-07, base `299de26`):**
+  `tests/test-pp108-repro.js` — 6/7 checks fail on current source.
+  `sanitizeBindings()` only checks that each code is a real
+  `KeyboardEvent.code`; it does not drop unknown actions, reject
+  non-array values, reject cross-action duplicates, or reject reserved
+  keys. (1) Unknown action with a string value
+  (`bindings.evilAction = 'Space'`) survives `load()` with status
+  `'ok'` and throws `TypeError: self.bindings[action].forEach is not
+  a function` in `InputState._buildCodeMap()` — the game FAILS TO BOOT
+  on that save (proven live via the harness). (2) Unknown action with
+  an array value (`evilAction: ['Space']`) shadows jump in the code
+  map (`Space -> evilAction`); `keyDown('Space')` queues no jump.
+  (3) Duplicate code across actions (`jump: ['Space']`,
+  `dash: ['Space']`): last writer wins, Space queues a dash, jump is
+  silently dead — proven live (vy stays 0.00 while grounded).
+  (4) Reserved `KeyR` as jump is accepted on load although
+  `setBinding()` refuses it interactively (PP-16/PP-96); in the game
+  Space is then unbound and KeyR restarts instead, so NO key jumps.
+  Non-string keys are already dropped by `isValidKeyCode()` (checked,
+  not a gap); >4 codes/action are already capped (checked).
+- **Severity justification:** raised Medium → High. Same threat model
+  as PP-25 (High): a malformed/corrupt/hand-edited save reaches the
+  loader through no UI path, but the consequence is worse — a save
+  that prevents the game from booting at all, and silent loss of a
+  core action (jump) with no error shown.
+- **Acceptance criteria (fix wave):** `load()`/`sanitize()` rebuilds
+  the table from supported actions only (unknown actions dropped,
+  non-array values replaced by the default, cross-action duplicates
+  resolved with one owner per code, reserved keys rejected with the
+  action falling back to its default); `InputState._buildCodeMap()`
+  never throws on a loaded table; `tests/test-pp108-repro.js` passes
+  and is wired into `run-all.js`.
+- **Fix (WS-FIX2, 2026-12-07) — RESOLVED.** Two layers.
+  `src/saveStore.js:263` `sanitizeBindingTable(saved, fallback)`
+  rebuilds the table from the default actions only: unknown actions
+  dropped, non-array values replaced by the default, reserved keys
+  (`src/saveStore.js:243` `SAVE_RESERVED_BIND_CODES` =
+  `KeyC/KeyT/KeyR/KeyO/Enter` — named `SAVE_*` because the game
+  itself declares `RESERVED_BINDING_CODES` as an object in the same
+  IIFE scope) rejected with the action falling back to its default,
+  cross-action duplicates resolved first-writer-wins in canonical
+  order, 4-code cap kept; every repair is recorded in the `fixes`
+  array. `sanitize()` calls it. `src/input.js:48`
+  `RESERVED_CODES` extended with the same five keys (appended after
+  `Escape`, which stays `[0]`); `src/input.js:90` `_buildCodeMap()`
+  rewritten defensively — iterates `ACTIONS` only, skips non-array
+  values, unknown actions, reserved codes and duplicate codes, so
+  it never throws on a loaded table.
+  **Test correction (PP-35 precedent):** the repro test's check 1
+  originally asserted `new InputState()` THROWS on an unknown action
+  with a string value (the pre-fix boot-failure behaviour). The fix
+  makes `_buildCodeMap()` defensive, so check 1 now asserts no throw
+  and that Space still queues a jump.
+  **Proving test:** `tests/test-pp108.js` — ALL CHECKS PASSED
+  (incl. live-game checks after re-inline + sync).
+- **Status:** RESOLVED — WS-FIX2 2026-12-07.
+
+### PP-109 — High — Structurally corrupted primary saves (brief §6 PP-102)
+
+- **File:** `src/saveStore.js` (`loadSave()`, `_recover()`).
+- **Suspicion:** a parseable object is not necessarily a legitimate
+  historical save; malformed records or unsupported schemas may be
+  silently migrated into empty profiles instead of recovering the last
+  valid backup. (Related: PP-93 backup-recovery gating, RESOLVED —
+  this finding asks whether the PRIMARY-save path has the same gap.)
+- **Reproduce:** load structurally corrupted primary saves (parseable
+  but not a legitimate historical format; unsupported schema; valid
+  legacy vs malformed record); a confirmed defect is silent migration
+  of an arbitrary malformed object into an empty profile when a valid
+  backup existed. Fix (if confirmed): distinguish valid legacy
+  formats, malformed records, unsupported schemas and recoverable
+  corruption; recover the last valid backup when appropriate.
+- **Reproduction evidence (WS-AUDIT2, 2026-12-07, base `299de26`):**
+  `tests/test-pp109-repro.js` — 3/5 checks fail on current source.
+  With a valid v3 backup (lifetimeFish 120) present: primary
+  `{"nonsense":true}` loads as status `'migrated'` with lifetimeFish 0
+  (the missing/non-numeric schemaVersion normalizes to v1, so
+  `migrate()` accepts any object); primary
+  `{"schemaVersion":3,"nonsense":true}` loads as status `'ok'` with
+  lifetimeFish 0 (`sanitize()` fills defaults and never asks whether
+  the object is a save); primary v2 with garbage core fields
+  (`bestZone: 'junk'`) loads as `'migrated'` with lifetimeFish 0. In
+  all three cases the valid backup is never consulted and the session
+  plays an empty profile. Controls pass: a genuine v1 save still
+  migrates (`lifetimeFish` 9 kept) and an unparseable primary still
+  recovers (`'recovered'`, 120) — the gap is parseable-but-malformed
+  primaries only. (Related: PP-93 fixed the same gap on the backup
+  side; this is the primary-save side.)
+- **Severity justification:** High, as filed — silent loss of the
+  player's visible progress for the session whenever the primary is
+  parseable but malformed, with a valid backup sitting unused.
+- **Acceptance criteria (fix wave):** `load()` distinguishes a valid
+  legacy save (passes the core-shape check) from a malformed record
+  and routes the latter through `_recover()`; a malformed primary
+  with a valid backup loads as `'recovered'` with the backup's
+  progress; genuine v1/v2 saves still migrate; unsupported (future)
+  schemas still report `'future'`; `tests/test-pp109-repro.js`
+  passes and is wired into `run-all.js`.
+- **Fix (WS-FIX2, 2026-12-07) — RESOLVED.** `src/saveStore.js:133`
+  `isPlausibleSave(parsed)`: a parseable object is a save only if it
+  has at least one well-shaped core field (`bestZone` = 3 finite
+  numbers, or `lifetimeFish`/`wins`/`bestTime` finite ≥ 0), a
+  recognizable settings table (`settings.bindings` a non-array object
+  with ≥ 1 key — the settings-table signal keeps PP-25's
+  settings-only fixtures loading; a bare `{"settings":{}}` or a
+  schemaVersion alone never counts), or another recognized save field
+  well-shaped (`unlockedWorld` an integer 1..8, or `ach` /
+  `worldBest` / `levels` a non-array object — the signal that keeps
+  the suite's `{"unlockedWorld": 3}` unlock fixtures loading, which
+  the first version of the gate wrongly rejected and which broke
+  pp11/pp22/pp24 in the full suite; caught and fixed before commit). Implausible primaries route to
+  `_recover()` exactly like unparseable ones, so a valid backup is
+  restored as `'recovered'`. Load order: parse → non-object →
+  `_recover`; numeric version > 3 → `'future'` (before the gate, so
+  a future-schema save with a sane core still reports `'future'`,
+  PP-23); plausibility gate; version < 3 → migrate; else sanitize →
+  `'ok'`. The strict `hasSaneCoreFields` was NOT used for the
+  primary gate because `test-m2g-save.js` migrates a partial v1 save
+  with no `lifetimeFish`/`wins`.
+  **Proving test:** `tests/test-pp109.js` — ALL CHECKS PASSED.
+  No regression: `test-pp25.js`, `test-m2g-save.js`,
+  `test-arch-save.js` (19/19) all pass.
+- **Status:** RESOLVED — WS-FIX2 2026-12-07.
+
+### PP-110 — High — Storage read errors (brief §6 PP-103)
+
+- **File:** `src/saveStore.js` (storage read/write paths).
+- **Suspicion:** transient storage read failures (denied reads, denied
+  writes, temporary storage failure) may be treated as "no save" and
+  destructively replace existing player progress.
+- **Reproduce:** simulate denied reads, denied writes, temporary
+  storage failure and subsequent recovery; a confirmed defect is any
+  destructive replacement of existing progress after a transient
+  failure. Fix (if confirmed): distinguish inaccessible storage from
+  a genuinely nonexistent save; never overwrite on a failed read.
+- **Reproduction evidence (WS-AUDIT2, 2026-12-07, base `299de26`):**
+  `tests/test-pp110-repro.js` — 3/4 checks fail on current source.
+  Storage whose `getItem()` throws once (transient failure) then
+  recovers, holding a real v3 save (lifetimeFish 120): `load()`
+  returns status `'fresh'` with an empty profile — indistinguishable
+  from a genuinely nonexistent save (`saveError` is set, but the
+  status carries no error and `persist()` is not gated on it). The
+  first `save()` after recovery overwrites the primary with the fresh
+  profile (120 → 0); a second `save()` backs that fresh profile over
+  the good backup (PP-61 treats the fresh v3-shaped profile as a
+  valid backup candidate), so the real progress becomes
+  unrecoverable. Control passes: a denied write still fails safe
+  (`save()` returns false, `saveError` set, stored save untouched) —
+  the gap is the read path only.
+- **Severity justification:** High, as filed — one transient read
+  failure at boot can permanently destroy a player's progress once
+  storage recovers, through ordinary play (any persist: first fish,
+  settings change).
+- **Acceptance criteria (fix wave):** `load()` reports a distinct
+  status for a failed read (never `'fresh'`); the game does not
+  persist over an unread primary while the read has failed (persist
+  gated or load retried); the backup is never overwritten by a
+  profile that was produced from a failed read;
+  `tests/test-pp110-repro.js` passes and is wired into `run-all.js`.
+- **Fix (WS-FIX2, 2026-12-07) — RESOLVED.** `src/saveStore.js:651`
+  `load()` returns new status `'read-error'` (data = fresh default
+  for in-memory play only) when `getItem` throws — never `'fresh'`.
+  New sticky `SaveStore.readError` flag (`src/saveStore.js:643`,
+  set on read failure at line 669, cleared by the next successful
+  read); `save()` refuses to write while `readError` is set (returns
+  false, sets `saveError`), so a transient failure can never
+  overwrite the real save or its backup. A `getItem` throw inside
+  `save()` itself refuses that one write only (no sticky flag).
+  Game side: `app/index.html:3648` `loadSave()` handles
+  `'read-error'` — sets `G.saveError`, shows an errBox message that
+  the existing save was left untouched, and returns without
+  persisting.
+  **Proving test:** `tests/test-pp110.js` — ALL CHECKS PASSED
+  (incl. the game-level read-error path).
+- **Status:** RESOLVED — WS-FIX2 2026-12-07.
+
+### PP-111 — Medium — Puzzle identifier isolation (brief §6 PP-104)
+
+- **File:** `src/levelLoader.js` (rune/segment wiring), level data.
+- **Suspicion:** rune identifiers and segment relationships may not be
+  correctly scoped per level — identical identifiers in different
+  levels could activate unrelated platforms.
+- **Reproduce:** construct two levels sharing a rune id and verify
+  activation scope; a confirmed defect is a cross-level activation.
+  Fix (if confirmed): scope rune ids per level; add cross-level
+  puzzle-isolation tests.
+- **Reproduction evidence (WS-AUDIT2, 2026-12-07, base `299de26`):**
+  `tests/test-pp111-repro.js` — 2/3 checks fail on current source.
+  The shipped campaign itself reuses the ids: `rune-1` exists in
+  World 6 Levels 1–3, World 7 Level 3 and World 8 Level 2 (likewise
+  `rune-2`/`rune-3` and `seg-a`/`seg-b`). The trigger is scoped
+  (PP-88 `entityLive` gate, PP-62 order gate by `levelId`), but the
+  effect is not: `lightRune(r)` lights every platform in the global
+  array with `p.litBy === r.id`. Proven live in adventure mode:
+  teleporting onto World 6 Level 1's rune-1 lights it after 4 frames
+  and simultaneously lights `seg-a` in World 6 Levels 2 and 3 and in
+  World 7 Level 3 (all `lit=true`, meshes visible) — those levels'
+  ordered chains are partly pre-solved before the player reaches
+  them, and their own rune-1s become no-ops. `validateManifest()`
+  passes the real campaign with no cross-level rune-id check. (PP-62
+  fixed the order gate; this is the lighting effect itself.)
+- **Severity justification:** Medium, as filed — gameplay-affecting
+  (ordered rune puzzles in Worlds 6–8 can be partly pre-solved) but
+  bounded: `resetRunes()` on respawn/restart re-hides the segments,
+  and the trigger itself is correctly scoped, so no out-of-world
+  rune can be stepped on to light anything.
+- **Acceptance criteria (fix wave):** `lightRune()` (and
+  `resetRunes()` if it needs the same scoping) lights only platforms
+  of the rune's own level; `validateManifest()` (or `validateLevel`
+  at campaign scope) rejects a campaign that reuses a rune id or
+  segment id across levels; `tests/test-pp111-repro.js` passes and is
+  wired into `run-all.js`.
+- **Fix (WS-FIX2, 2026-12-07) — RESOLVED.** Three layers. (1) The
+  shipped data is namespaced, minimally, with per-level prefixes in
+  the 5 affected level JSON files — `w6l1-` (world6-level1-
+  first-light), `w6l2-`, `w6l3-`, `w7l3-`, `w8l2-` — updating
+  `puzzles[].id`, `puzzles[].lights[]`, `platforms[].seg` and
+  `platforms[].litBy` (e.g. `rune-1` → `w6l1-rune-1`,
+  `seg-a` → `w6l1-seg-a`); prose `notes`/`teach` mentions of
+  "Rune-1/2/3" are order descriptions and were left alone. The
+  namespacing (not just the runtime guard) is required because
+  `validate-levels.js` and `validate-release.js` both call
+  `validateManifest()` on the shipped campaign and fail on `!ok`.
+  (2) `app/index.html:906` `lightRune()` lights only platforms whose
+  `levelId` matches the rune's (`(p.levelId||null) ===
+  (r.levelId||null)` — null===null keeps direct-builder test arenas
+  working; `resetRunes()` needs no scoping, a full reset on
+  respawn/restart is correct). (3) `src/levelFormat.js:667`
+  `validateManifest()` rejects a campaign that reuses a rune id or
+  a segment id across levels, naming the id and both levels.
+  `tests/test-pp85-92.js` PP-88 updated to `w6l1-rune-1`.
+  **Test correction:** the repro test's checks 1 and 3 were
+  rewritten for the fixed world (the originals asserted the
+  collision existed); check 1 now asserts the namespaced ids and
+  no shared segment id, check 3 asserts the shipped campaign passes
+  and a synthetic reuse is rejected; check 2 is the same live
+  cross-level check, updated to the namespaced ids.
+  **Proving test:** `tests/test-pp111.js` — ALL CHECKS PASSED;
+  `node scripts/validate-levels.js` — all 24 levels valid;
+  `node scripts/validate-release.js` — RELEASE GATE: PASS.
+- **Status:** RESOLVED — WS-FIX2 2026-12-07.
+
+### PP-112 — Medium — Controller interruption semantics (brief §6 PP-105)
+
+- **File:** `src/input.js`, `app/index.html` (focus loss, polling,
+  disconnect/reconnect handling).
+- **Suspicion:** held controller inputs may be unexpectedly reasserted
+  after focus loss / disconnection / reconnection; or unrelated
+  keyboard/touch actions may be cleared when only the controller
+  is interrupted.
+- **Reproduce:** drive focus loss + controller poll + disconnect +
+  reconnect together (not separately) and observe held inputs; a
+  confirmed defect is reasserted held input without fresh input, or
+  unrelated actions cleared without a genuine whole-game focus loss.
+  Fix (if confirmed): require fresh input after interruption; clear
+  only the interrupted source unless the whole game loses focus.
+  (Related: PP-85/86/87 controller nav/disconnect/jump-cut, RESOLVED
+  — this finding asks about the COMBINED interruption case.)
+- **Reproduction evidence (WS-AUDIT2, 2026-12-07, base `299de26`):**
+  `tests/test-pp112-repro.js` — 3/3 checks fail on current source.
+  (a) Event path: holding W and dispatching `gamepaddisconnected`
+  clears the held keyboard W (`keyboardCodes` empty) although only
+  the controller was interrupted — contradicting PP-86's poll-path
+  rule ("a pad disconnect must not eat a held W"); in a real browser
+  the event path is the one that fires. (The auto-pause itself is
+  PP-07's documented design and is NOT part of this defect.)
+  (b) Poll path: pad A held continuously across a disconnect
+  (`setGamepad(null)`) and reconnect (same pad, A still pressed)
+  re-queues a jump — the penguin jumps with vy=10.07 on the first
+  frame after reconnect, with no fresh press. (c) Combined: blur +
+  disconnect + reconnect-while-paused, then resume — the edge queues
+  are correctly drained by `resumeGame()`, but the reconnecting pad
+  has already re-asserted its level holds (forward/slide) behind the
+  pause and they survive the resume while the keyboard holds stay
+  cleared; the penguin walks forward (z 0.89 → −0.30 in 10 frames)
+  with no fresh input, against PP-07/PP-15's promise that the game
+  "never moves again until fresh input arrives". Each facet was
+  checked separately by PP-85/86/87 and passes in isolation — the
+  combination is the defect.
+- **Severity justification:** Medium, as filed — gameplay-affecting
+  (phantom jump, movement without input, lost keyboard input on a
+  pad disconnect) but recoverable in play (pause/resume, re-press).
+- **Acceptance criteria (fix wave):** a pad disconnect clears only
+  pad sources on BOTH paths (event + poll); a reconnect never
+  re-queues an edge for a button held across the interruption, and
+  level holds re-asserted behind a pause do not survive a resume
+  without a fresh press; `tests/test-pp112-repro.js` passes and is
+  wired into `run-all.js`.
+- **Fix (WS-FIX2, 2026-12-07) — RESOLVED.** `src/input.js` +
+  `app/index.html`, PP-07 auto-pause on disconnect kept. (a) Event
+  path: `app/index.html:4671` new `handlePadDisconnect()` (called by
+  the `gamepaddisconnected` listener) calls `clearPadInput()` —
+  `input.clearGamepad()` + queue drain + `recomputeKeys()` — then
+  `pauseGame()` if playing; it no longer calls `handleFocusLoss()`,
+  so a held keyboard W survives a pad disconnect. Blur /
+  visibilitychange still call `handleFocusLoss()` (clears everything).
+  (b) Edge disarm: `src/input.js:202` `clearGamepad()` drops all pad
+  levels and remembers which were held in `_padHeldAtDisconnect`;
+  `src/input.js:154` `setGamepad(action, held, whilePaused)` re-asserts
+  the level on reconnect but queues NO edge for a button held across
+  the disconnect (cleared on observed release or on re-assertion).
+  The poll no-pad branch now calls `input.clearGamepad()` (keeps the
+  transition-only queue drain) and the `prevPadButtons=[]` reset was
+  REMOVED — it made a still-held A look like a fresh menu edge on
+  reconnect. (c) Level suppression: `setGamepad` marks
+  `_padStaleWhilePaused[action]` when a level goes false→true with
+  `whilePaused=true` (the pad-present poll branch passes
+  `G.state!=='playing'` as the 3rd argument); `resumeGame()` calls
+  `src/input.js:217` `clearStaleGamepadLevels()` + `recomputeKeys()`,
+  which drops those levels and arms `_padLevelSuppressed[action]`
+  until the control is observed released. Holds live before the
+  pause (never false→true behind it) are untouched.
+  **Test corrections (PP-35 precedent):** (1) `tests/test-pp07.js`
+  "gamepad disconnect clears input state" asserted a disconnect
+  clears a held keyboard W — that expectation IS PP-112 facet (a);
+  it now holds W + pad forward and asserts the pad forward clears,
+  the keyboard W survives, and the game still auto-pauses. (2)
+  `tests/test-pp112.js` check (c) measured position immediately
+  after resume, which fails on pre-existing pause physics: pause
+  freezes velocity, so the penguin coasts to a stop under friction
+  on resume (keys.forward and gamepad.forward are both false); the
+  check now lets the coast settle, then asserts no movement.
+  **Proving test:** `tests/test-pp112.js` — ALL CHECKS PASSED;
+  `test-pp07.js` ALL PASS; `test-m2d-gamepad.js` ALL PASS.
+- **Status:** RESOLVED — WS-FIX2 2026-12-07.
+
+### PP-113 — Medium — Audio lifecycle (brief §6 PP-106)
+
+- **File:** audio/mixer paths in `app/index.html` (music, ambience,
+  sound effects).
+- **Suspicion:** no verified coherent master mixer with separate
+  music / ambience / SFX channels; mute, live volume changes, pause,
+  focus loss, suspension and repeated restarts may leave
+  already-playing sounds uncontrolled or leak audio resources
+  unboundedly over repeated gameplay.
+- **Reproduce:** exercise mute, live volume adjustment, pause, focus
+  loss, suspension and repeated restarts; a confirmed defect is a
+  sound disobeying its channel control or unbounded growth of audio
+  resources. Fix (if confirmed): coherent master mixer with separate
+  channels; all playing sounds obey mute/volume/pause/suspension.
+- **Reproduction evidence (WS-AUDIT2, 2026-12-07, base `299de26`):**
+  `tests/test-pp113-repro.js` — 2/5 checks fail on current source;
+  the defect is NARROWER than filed, severity re-assessed to Low.
+  CONFIRMED (narrow): the wind ambience loop obeys mute/volume but
+  ignores pause and focus loss. With a fake AudioContext: pausing
+  freezes the music (`musicStep` frozen, M2e) but the wind gain stays
+  0.04 for 2 s of pause; a blur (focus loss) neither suspends the
+  AudioContext (0 `suspend()` calls anywhere in the game) nor
+  silences the wind. DISPROVEN (controls, all passing): mute silences
+  the wind (gain 0) and a live musicVol change retunes it (0.5 →
+  0.025); 5 restarts create no new AudioContext and no new wind
+  source (1 context, 1 started source); every tone oscillator is
+  stopped (`o.stop(t+dur+0.05)` — all 19 tones created in 10 s of
+  play were stopped). No unbounded growth of *unstopped* resources
+  is demonstrable. Honest limit: `tone()` never calls `disconnect()`
+  on its gain nodes (0 disconnects in 10 s), but ended WebAudio nodes
+  are GC-eligible once stopped, so no leak claim is made from the
+  harness — a real-browser leak claim would need a live probe.
+- **Severity justification:** re-assessed Medium → Low. The confirmed
+  part is one ambience loop playing through pause/focus-loss — an
+  audible annoyance, no data loss, no crash — while the filed
+  leak/unbounded-growth suspicion did not reproduce.
+- **Acceptance criteria (fix wave):** the wind loop obeys pause and
+  focus loss (gain 0 / context suspended, restored on resume) like
+  the music does; mute/volume behaviour unchanged;
+  `tests/test-pp113-repro.js` passes and is wired into `run-all.js`.
+- **Fix (WS-FIX2, 2026-12-07) — RESOLVED.** `app/index.html:238`
+  `effectiveWindGain()` is now 0 unless `G.state==='playing'` (plus
+  the existing mute/volume rule), and `app/index.html:239` new
+  `refreshWindGain()` is the single place that applies the rule to
+  the live node. It is called from `pauseGame()`, `resumeGame()`,
+  `winGame()`, `winWorld()`, `gameOver()`, `returnToTitle()`,
+  `startGameAtWorld()` and `resetGame()` (covers all state
+  transitions) and from `applyLiveSettings()` (mute/unmute while
+  paused stays silent). `handleFocusLoss()` also suspends the
+  AudioContext (`AC.suspend()` if running); `resumeGame()` explicitly
+  resumes it. No leak claim is made: `tone()` still never calls
+  `disconnect()`, but ended nodes are GC-eligible once stopped.
+  **Proving test:** `tests/test-pp113.js` — ALL CHECKS PASSED
+  (incl. the PP-18 mute/volume controls and the no-new-context /
+  no-unstopped-oscillator controls); `test-pp18.js` ALL PASS;
+  `test-m2e-audio.js` ALL PASS.
+- **Status:** RESOLVED — WS-FIX2 2026-12-07.
+
+### PP-114 — Medium — Collection persistence (brief §6 PP-107)
+
+- **File:** `src/saveStore.js`, collection UI, medal/record paths.
+- **Suspicion:** it is undefined and untested whether collectibles
+  found during unfinished runs are permanent discoveries or temporary
+  run statistics; the collection interface may communicate the
+  distinction inaccurately, and legitimate progress may be lost.
+- **Reproduce:** collect fish in an unfinished run, abandon it, and
+  inspect what persists; a confirmed defect is loss of legitimate
+  progress or a UI that misstates permanence. Fix (if confirmed):
+  define and test the rule (permanent discovery vs run statistic),
+  make the UI state it accurately, and separate persistent collection
+  progress from competitive medals and speedrun records.
+- **Reproduction evidence (WS-AUDIT2, 2026-12-07, base `299de26`):**
+  `tests/test-pp114-repro.js` — 2/4 checks fail on current source;
+  the defect is NARROWER than filed, severity re-assessed to Low.
+  CONFIRMED (UI half): the collection screen merges the current
+  run's fish into the displayed totals (`renderPanels` /
+  `worldBestFish` use `Math.max(saved bestFish, G.levelFish)`) under
+  the label "Best per world is saved on this device". For Worlds 4+
+  (no bestZone legacy cover) this is directly visible: collect 3
+  fish in a World 4 run and the panel reads "Total: Fish 3/207";
+  abandon the run (`returnToTitle`) and it reads "Fish 0/207" —
+  the same fish the UI just presented as collection progress have
+  vanished from the collection total. DISPROVEN (progress-loss half):
+  no legitimate progress is lost — `lifetimeFish` persists
+  immediately per fish (3 kept, and persisted to localStorage), the
+  fish remain collectible in the level, and per-level bestFish/medal/
+  secrets are competitive records gated on valid completion by design
+  (PP-50), not discoveries. Control passes: Worlds 1–3 totals are
+  held by the bestZone legacy max, so the misstatement surfaces for
+  Worlds 4+ only.
+- **Severity justification:** re-assessed Medium → Low. The confirmed
+  part is a display-accuracy gap (a total that drops after the run is
+  abandoned); nothing the design promises to keep is lost.
+- **Acceptance criteria (fix wave):** the collection UI states the
+  rule accurately — either the total counts only persisted
+  collection, or run fish are labelled as this-run progress; the
+  persistence rule (lifetime counters immediate, per-level records
+  on valid completion) is defined in the UI copy and tested;
+  `tests/test-pp114-repro.js` passes and is wired into `run-all.js`.
+- **Fix (WS-FIX2, 2026-12-07) — RESOLVED.** The rule is now:
+  **fish caught are permanent discoveries; competitive records stay
+  gated.** `src/saveStore.js:328` `defaultLevelRecord()` gains
+  `foundFish: []` (fish indices ever caught in the level);
+  `sanitize()` validates it (integers ≥ 0, < level fish total when
+  the index is known, deduped); `migrate()` does NOT seed it
+  (legacy totals are preserved via `max(bestFish, …)` in the
+  display). On fish pickup (`app/index.html:5528`, in `step()`),
+  `f.fishIndex` joins the level record's `foundFish` (record created
+  via `defaultLevelRecord()` if missing; `persist()` already runs on
+  every pickup). `worldBestFish()` (`app/index.html:3730`) and the
+  `renderPanels()` detail line use
+  `max(bestFish, foundFish.length, G.levelFish)`, so the panel total
+  no longer drops after an abandoned run. The collection panel and
+  the intro line now state the rule: "Fish you catch stay found,
+  even if you leave mid-run — medals and best times count only
+  finished runs." Per-level records remain competitive by design
+  (PP-50) — unchanged.
+  **Proving test:** `tests/test-pp114.js` — ALL CHECKS PASSED
+  (incl. the lifetimeFish and Worlds 1–3 bestZone controls).
+- **Status:** RESOLVED — WS-FIX2 2026-12-07.
+
+### PP-115 — Medium — Validator robustness (brief §6 PP-108)
+
+- **File:** `src/levelFormat.js`, `src/levelLoader.js` (puzzle and
+  platform object validation).
+- **Suspicion:** puzzle/platform object types may not be validated
+  before their fields are accessed, so malformed level data could
+  throw unexpected runtime exceptions instead of clear structured
+  validation errors.
+- **Reproduce:** feed malformed objects, null values, invalid arrays
+  and incorrect references to the validators/loader; a confirmed
+  defect is an unexpected runtime exception where a structured
+  validation error is due. Fix (if confirmed): validate object types
+  before field access; emit clear structured errors.
+- **Reproduction evidence (WS-AUDIT2, 2026-12-07, base `299de26`):**
+  `tests/test-pp115-repro.js` — 12/14 checks fail on current source.
+  `validateLevel()` throws a raw `TypeError` instead of returning
+  `{ok:false, errors:[...]}` for: null `par` (`Cannot read properties
+  of null (reading 'goldTime')`), null `move`, and a null entry in
+  every entity array — platforms, fish, enemies, hazards,
+  checkpoints, decor, secrets, puzzles (each `Cannot read properties
+  of null (reading 'x'/'type'/'id')`). The throw propagates through
+  `parseLevel()` and `normalizeLevel()`, so callers relying on the
+  documented never-throws contract ("Never throws on malformed input
+  — every defect is reported as an error", `src/levelFormat.js`)
+  crash with an unstructured exception. `validateManifest()` throws
+  likewise on a null world entry (`reading 'id'`) and on a null
+  `levelsById`. Controls pass: `validateLevel(null)` / `('x')`
+  already return structured errors, and a valid level still validates
+  (no false positives from the fix surface). `buildLevel()` is NOT
+  part of this defect: its contract is to throw loudly with explicit
+  messages, and it does.
+- **Severity justification:** Medium, as filed — the documented
+  never-throws contract is broken in 12 distinct spots, and any
+  caller (CI tooling, the prover, a future loader for
+  user-supplied levels) that trusts it crashes instead of reporting
+  a clear validation error.
+- **Acceptance criteria (fix wave):** `validateLevel()`,
+  `parseLevel()` and `validateManifest()` never throw on malformed
+  input — every defect is a structured error naming the field;
+  `buildLevel()` keeps its explicit-throw contract;
+  `tests/test-pp115-repro.js` passes and is wired into `run-all.js`.
+- **Fix (WS-FIX2, 2026-12-07) — RESOLVED.** `src/levelFormat.js`:
+  `validateLevel()` now guards null/non-object `par`, null entries
+  in platforms/fish/enemies/hazards/checkpoints/decor/secrets/
+  puzzles, null `platforms[].move`, and null platforms in the
+  `checkOnPlatform` nearest-scan and goal-on-platform check — every
+  defect is a structured error naming the field.
+  `validateManifest()` guards null `levelsById` and null world
+  entries, and null level values in the goalFlag scan.
+  `parseLevel()`/`normalizeLevel()` inherit the never-throws
+  contract. `buildLevel()` keeps its explicit-throw contract (NOT
+  part of the defect).
+  **Proving test:** `tests/test-pp115.js` — ALL CHECKS PASSED;
+  `test-arch-level-format.js` still 21/21.
+- **Status:** RESOLVED — WS-FIX2 2026-12-07.
+
+## New — PP-116 (WS-PERF, performance profile 2026-12-07)
+
+### PP-116 — Medium — `platformAt()` scans all 234 platforms 3× per step; `goalIslandOf()` uncached in the per-step position-follow (RESOLVED)
+
+- **File:** `app/index.html` (`platformAt()` ~5163, `goalIslandOf()` ~2172; mirrored to `index.html` via `scripts/sync-web-demo.js`).
+- **Reproduction:** `node --cpu-prof` over 1800 title + 1800 playing-still frames (Node harness, base `40c8b05`, this VM): `platformAt()` **28.0%** of all samples — called 3× per step (physics ground check, landing shadow, camera occlusion), scanning all 234 platforms each call (~700 checks/step, ~42,000/second of play at 60 fps). `goalIslandOf()` 4.9% — the position-follow calls it uncached for every level on every playing step. Direct timing: 5000 `platformAt()` calls over random course queries: **218–369 µs/call** across runs (median run 326.1 µs).
+- **Root cause:** `platformAt()` is a brute-force linear scan with no spatial index, and `goalIslandOf()` recomputes a static per-level answer on every call (unlike the neighbouring `_levelZRanges` cache, which already memoizes).
+- **Proposed fix:** `platformAt()` uses a z-band index (band 16 units; each platform listed in every band its match interval overlaps, z-movers bucketed by their full travel interval `[baseZ-range, baseZ+range]`; rebuilds when `platforms.length` changes so a runtime `addPlatform` can never go stale) and `goalIslandOf()` memoizes per level id. Both are exact-semantics-preserving — every filter (world gating, fallen collapse, unlit segment, margin, top) is unchanged and still applied at scan time.
+- **Regression test:** `tests/test-pp116-perf.js` (standalone — NOT wired into `run-all.js`; its wall-time budget is VM-load sensitive by design). Equivalence: `platformAt()` vs a brute-force reference on 28,420 queries (adventure, world modes 1+8, after moving platforms advance, after a runtime `addPlatform`) — all match. Benchmark: direct `platformAt()` cost median < 60 µs/call (failed before the fix at 326.1 µs/call); playing-still frame cost printed for before/after comparison with no budget assert (load-dominated: before-fix min-of-5 observed 2.72–7.39 ms/frame).
+- **Verification evidence:** `tests/test-pp116-perf.js` — all checks pass after the fix; before the fix the platformAt benchmark failed (326.1 µs/call vs the 60 µs budget) while the equivalence checks passed (validating the oracle). After-fix cpu-prof (same 3600 frames): `platformAt()` and `goalIslandOf()` gone from the top 20; total samples 3108 → 1920 (−38%). `platformAt()` median **326.1 → 3.2 µs/call**. Playing-still min-of-5: 2.72 → 1.98 ms/frame. `loadGame` after the fix: 5 runs median 202 ms (before pooled median 309 ms) — no load regression. Full suite on the fixed tip: `node tests/run-all.js` 106/106 green, `node tests/run-arch.js` 9/9 green, `node scripts/validate-levels.js` 24/24 valid, `node scripts/validate-release.js` RELEASE GATE PASS.
+- **Status:** RESOLVED — WS-PERF 2026-12-07. Remaining hot spots (fish bob 23.1%, `waveFlag` 17.9%, fish pickup 13.1% of post-fix samples) are NOT fixed: distance-culling them would change visible behavior for distant entities and cannot be verified in the harness (no rendering) — recorded as a follow-up in `PERFORMANCE_REPORT.md` §1h, not a defect.

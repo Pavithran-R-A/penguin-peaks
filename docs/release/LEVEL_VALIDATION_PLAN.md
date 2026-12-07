@@ -17,8 +17,8 @@ warning, or an unrecorded playthrough is not done.
 | 4 Crystal Caverns | 10–12 | Done as data (`src/levels/world4-level*.json`); checks A–B green via `tests/test-world4-levels.js`. Checks C–J still open (need the loader + live game). |
 | 5 Blizzard Ridge | 13–15 | Done as data (`src/levels/world5-level*.json`); checks A–C, E, H, J green via `tests/test-world5-levels.js` + `tests/proof-w5.cjs` (2026-12-05). D/F/G/I partially open — D1/D2 human playtest, F6 landmark-visibility shot, G audio-by-ear, I2/I3/I4 controller/remap/touch are owner-gated or unverified (see sign-off rows 13–15). |
 | 6 Aurora Isles | 16–18 | Built as data (`src/levels/world6-level*.json`, format v1.1); checks A–C, E, H, J green via `tests/test-world6-levels.js` + `tests/proof-w6.cjs` (2026-12-05). D/F/G/I partially open — D1/D2 human playtest, F6 landmark-visibility judgment, G audio-by-ear, I2/I3/I4 controller/remap/touch are owner-gated or unverified (see sign-off rows 16–18). |
-| 7 Frozen Kingdom | 19–21 | Designed in `WORLD_DESIGNS.md`; no level files yet. |
-| 8 The Last Summit | 22–24 | Designed in `WORLD_DESIGNS.md`; no level files yet. |
+| 7 Frozen Kingdom | 19–21 | Built as data (`src/levels/world7-level*.json`, format v1.1); checks A–C, E, H, J green via `tests/test-world7-levels.js` + `tests/proof-w7.cjs` (2026-12-07). D/F/G/I partially open — D1/D2 human playtest, F6 landmark-visibility judgment, G audio-by-ear, I2/I3/I4 controller/remap/touch are owner-gated or unverified (see sign-off rows 19–21). |
+| 8 The Last Summit | 22–24 | Built as data (`src/levels/world8-level*.json`, format v1.1); checks A–C, E, H, J green via `tests/test-world8-levels.js` + `tests/proof-w8.cjs` (2026-12-07). D/F/G/I partially open — D1/D2 human playtest, F6 landmark-visibility judgment, G audio-by-ear, I2/I3/I4 controller/remap/touch are owner-gated or unverified (see sign-off rows 22–24). |
 
 Per-level fish counts (M4 tables): W1–3: 8/level (existing 24 total).
 W4: 8/8/9. W5: 8/9/9. W6: 7/8/9. W7: 8/9/10. W8: 8/9/10.
