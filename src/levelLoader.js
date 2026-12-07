@@ -37,7 +37,11 @@
  *    solid and never enters the game's damage-hazard array; the summary
  *    records a {type:'collapsing-ice', ..., platform} descriptor;
  *  - world-4 spikes and crabs are built with a {crystal:true} option so
- *    the game renders the crystal visual (same trigger / patrol);
+ *    the game renders the crystal visual (same trigger / patrol).
+ *    PP-94 (WS-ARCH2): the option comes from the level's theme flag
+ *    (level.theme.crystal, set in the World 4 level files) — never
+ *    from a world-number branch, so any future crystal world is data,
+ *    not a code change;
  *  - every built entity is tagged with levelId (and fish with their
  *    fishIndex) so the game can count per-level fish, chain goals and
  *    tell worlds apart without z-thresholds.
@@ -154,9 +158,10 @@ function buildLevel(level, builders) {
   });
   (level.hazards || []).forEach(function (hz) {
     if (hz.type === 'spikes') {
-      // World 4 crystal spikes: same trigger, crystal visual.
+      // PP-94 (WS-ARCH2): crystal spikes are a theme render flag
+      // (level.theme.crystal) — same trigger, crystal visual.
       var spike = builders.addSpikes(hz.x, hz.z, hz.top,
-        level.world === 4 ? { crystal: true } : undefined);
+        (level.theme && level.theme.crystal) ? { crystal: true } : undefined);
       if (spike) { spike.levelId = level.id; out.hazards.push(spike); }
       else out.hazards.push({ x: hz.x, z: hz.z, top: hz.top, levelId: level.id });
     } else if (hz.type === 'collapsing-ice') {
@@ -209,9 +214,10 @@ function buildLevel(level, builders) {
       // patrol shape as a crab, a glowing orb instead of a body.
       enemy = builders.makeWisp(e.x, e.z, e.top, e.range, e.axis, e.speed);
     } else {
-      // World 4 crystal-crabs: same patrol, crystal-shell visual.
+      // PP-94 (WS-ARCH2): crystal-shell crabs are a theme render flag
+      // (level.theme.crystal) — same patrol, crystal-shell visual.
       enemy = builders.makeCrab(e.x, e.z, e.top, e.range, e.axis, e.speed,
-        level.world === 4 ? { crystal: true } : undefined);
+        (level.theme && level.theme.crystal) ? { crystal: true } : undefined);
     }
     enemy.levelId = level.id;
     out.enemies.push(enemy);
@@ -230,6 +236,56 @@ function buildLevel(level, builders) {
   return out;
 }
 
+/* PP-81: per-level resource lifecycle. buildLevel returns a summary
+ * whose arrays ARE the inventory of what the build created, so a
+ * level's resources can be released again. disposeBuiltLevel removes
+ * every scene object the build created and disposes its geometries.
+ * Materials are NEVER disposed here — they are module-level shared
+ * singletons (iceTopMat, spikeMat, fishBodyMat, ...) — and geometries
+ * flagged userData.ppSharedGeo (the beams share one beamGeo) are
+ * never disposed either: freeing a shared geometry would break every
+ * other beam. disposeCampaign disposes a whole built-level list
+ * (the Worlds 7-8 streaming work owns the call sites; adventure mode
+ * needs the continuous course, so nothing disposes mid-run today).
+ * Idempotent; returns true when it disposed, false when already done. */
+function disposeBuiltLevel(built) {
+  if (!built || built.disposed) return false;
+  var roots = [];
+  function push(v) { if (v && typeof v === 'object') roots.push(v); }
+  (built.platforms || []).forEach(function (p) { push(p.mesh); push(p.tip); push(p.crackGroup); });
+  (built.fishes || []).forEach(function (f) { push(f.mesh); });
+  (built.enemies || []).forEach(function (e) { push(e.mesh); });
+  (built.hazards || []).forEach(function (h) { push(h.mesh); });
+  (built.checkpoints || []).forEach(function (c) {
+    if (c.visual) push(c.visual.group);
+    push(c.beam);
+  });
+  (built.decor || []).forEach(function (d) { push(d); });
+  (built.puzzles || []).forEach(function (r) { push(r.mesh); });
+  var seen = [];
+  function disposeObject(root) {
+    if (!root || typeof root !== 'object' || seen.indexOf(root) >= 0) return;
+    seen.push(root);
+    if (root.geometry && !(root.userData && root.userData.ppSharedGeo) &&
+        typeof root.geometry.dispose === 'function') {
+      root.geometry.dispose();
+    }
+    if (Array.isArray(root.children)) {
+      root.children.slice().forEach(function (child) { disposeObject(child); });
+    }
+    if (root.parent && typeof root.parent.remove === 'function') root.parent.remove(root);
+  }
+  roots.forEach(function (r) { disposeObject(r); });
+  built.disposed = true;
+  return true;
+}
+
+function disposeCampaign(builtLevels) {
+  var n = 0;
+  (builtLevels || []).forEach(function (b) { if (disposeBuiltLevel(b)) n++; });
+  return n;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { buildLevel: buildLevel };
+  module.exports = { buildLevel: buildLevel, disposeBuiltLevel: disposeBuiltLevel, disposeCampaign: disposeCampaign };
 }

@@ -85,7 +85,7 @@ var MAX_WORLD = 8;
 var ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var ENEMY_TYPES = ['crab', 'wisp'];
 var HAZARD_TYPES = ['spikes', 'wind', 'updraft', 'collapsing-ice'];
-var DECOR_TYPES = ['pine', 'mound', 'snowman', 'crystal', 'lantern', 'arch', 'pillar',
+var DECOR_TYPES = ['pine', 'mound', 'snowman', 'crystal', 'lantern', 'arch',
   'windmill', 'shelter', 'windsock', 'flag', 'lantern-arch', 'nightpine'];
 var PUZZLE_TYPES = ['rune'];
 var MECHANICS = ['walk', 'jump', 'doubleJump', 'dash', 'slide', 'movingPlatform',
