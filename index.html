@@ -81,12 +81,29 @@
   .ghostbtn{background:rgba(255,255,255,.1);color:#ffe9c9;border:1px solid rgba(255,209,102,.55);border-radius:10px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;min-height:44px;margin:10px 4px 0}
   /* PP-22: gamepad navigation highlight — the button D-pad focus is on. */
   .pad-focus{outline:3px solid #ffd166 !important;outline-offset:2px;box-shadow:0 0 0 3px rgba(255,209,102,.35)}
+  /* WS-CX (PP-119): keyboard Tab focus must be visible too — the
+     .pad-focus ring above is gamepad-only, so a keyboard-only player
+     tabbing through the menus had no visible focus at all. Same gold
+     ring, for buttons and inputs (settings sliders/checkboxes included). */
+  button:focus-visible,input:focus-visible{outline:3px solid #ffd166;outline-offset:2px}
   #dashBtn{display:none;width:64px;height:64px;border-radius:50%;font-size:12px;font-weight:800;background:rgba(57,208,196,.85)}
   @media (pointer:coarse){#dashBtn.show{display:block}}
   #slideBtn{display:none;width:64px;height:64px;border-radius:50%;font-size:12px;font-weight:800;background:rgba(255,255,255,.28)}
   @media (pointer:coarse){#slideBtn{display:block}}
   #errBox{position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#7a1020;color:#fff;padding:10px 12px;border-radius:8px;font-size:12px;display:none;white-space:pre-wrap}
   @media (max-width:480px){.card h1{font-size:24px}.card{padding:16px}#hudFish,#hudHearts{font-size:15px}.plate{padding:5px 8px}}
+  /* F-05 (WS-FIX4, 2026-12-07): at short viewports (e.g. 640x400) the
+     title card is 88vh tall and Start sits below the fold (measured:
+     button bottom 403px in a 400px viewport). Compact only the start
+     card so Start is fully visible without scrolling; the world/level
+     select below it still scrolls inside the card. */
+  @media (max-height:480px){
+    #startScreen .card{padding:14px 20px}
+    #startScreen .card h1{font-size:22px;margin-bottom:2px}
+    #startScreen .card p{margin:5px 0;font-size:13px;line-height:1.45}
+    #startScreen .card .keys{line-height:1.6}
+    #startScreen .card .bigbtn{margin-top:8px;padding:10px 28px;min-height:44px}
+  }
   /* M2: short viewports (e.g. 640x400) get a compact card so the Start
      button is reachable with less scrolling — the audit noted it was
      only a ~6px sliver at 640x400 before scrolling. */
@@ -885,7 +902,11 @@ function sfxGust(){ tone(140,0.6,'sine',0.10,0,420); }
    order gate below returns without a sound or a penalty), and stepping
    on an already-lit rune is a no-op. Relighting works: after a respawn
    the runes reset to unlit (resetRunes, called from respawn() and
-   resetGame()) and stepping on them lights them again. Rune state
+   resetGame()) and stepping on them lights them again — and the order
+   gate remembers runes lit earlier in this run (PP-121, litOnce), so
+   a checkpoint respawn past a gate never strands the player behind
+   an unlit lower rune: re-stepping the next rune lights it. A fresh
+   run re-solves the order from scratch (resetGame clears litOnce). Rune state
    runs on sim time only in the sense that it is checked inside step()
    while playing — it freezes on pause like everything else in step().
    A rune is NOT decor and NOT a hazard: it lives in runes[], built by
@@ -899,13 +920,13 @@ function addRune(pz,world){
   ring.rotation.x=Math.PI/2; ring.position.y=0.06; g.add(ring);
   g.position.set(pz.x,pz.top,pz.z); scene.add(g);
   var r={mesh:g,stone:stone,ring:ring,id:pz.id,x:pz.x,z:pz.z,top:pz.top,
-    lights:pz.lights||[],order:pz.order,lit:false,world:world};
+    lights:pz.lights||[],order:pz.order,lit:false,litOnce:false,world:world};
   runes.push(r); return r;
 }
 function sfxRune(){ tone(1318,0.35,'sine',0.16,0,0); tone(1760,0.45,'sine',0.12,0.08,0); }
 function lightRune(r){
   if(!r||r.lit)return;
-  r.lit=true;
+  r.lit=true; r.litOnce=true; /* PP-121: the order gate remembers a rune lit earlier in this run (see the gate, below) */
   r.stone.material=runeLitMat; r.ring.material=runeLitMat;
   /* PP-111: a rune lights only platforms in its own level. Built
      entities are all tagged with levelId (buildLevel, ~line 1849); a
@@ -1068,7 +1089,7 @@ var MAX_WORLD = 8;
 var ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var ENEMY_TYPES = ['crab', 'wisp'];
 var HAZARD_TYPES = ['spikes', 'wind', 'updraft', 'collapsing-ice'];
-var DECOR_TYPES = ['pine', 'mound', 'snowman', 'crystal', 'lantern', 'arch', 'pillar',
+var DECOR_TYPES = ['pine', 'mound', 'snowman', 'crystal', 'lantern', 'arch',
   'windmill', 'shelter', 'windsock', 'flag', 'lantern-arch', 'nightpine'];
 var PUZZLE_TYPES = ['rune'];
 var MECHANICS = ['walk', 'jump', 'doubleJump', 'dash', 'slide', 'movingPlatform',
@@ -2023,7 +2044,7 @@ if (typeof module !== 'undefined' && module.exports) {
 }
 /* ==== END src/levelLoader.js ==== */
 /* ==== BEGIN src/levels/world1-level1.json ==== */
-var LEVEL_WORLD1_1 = {"checkpoints":[{"top":1.2,"x":3.8,"z":-29}],"decor":[{"top":0,"type":"snowman","x":-6.2,"z":6.2},{"scale":1.1,"top":0,"type":"pine","x":6.8,"z":7.6},{"scale":0.9,"top":0,"type":"pine","x":-7,"z":-3.5},{"scale":0.9,"top":0,"type":"mound","x":5.5,"z":-4},{"scale":1.0,"top":1.2,"type":"pine","x":-4.5,"z":-35.3},{"scale":0.85,"top":1.2,"type":"pine","x":4.5,"z":-35.3},{"scale":0.7,"top":1.2,"type":"mound","x":-4.6,"z":-28.6}],"enemies":[{"axis":"z","range":1.2,"speed":1.5,"top":1.2,"type":"crab","x":-4.5,"z":-32}],"fish":[{"x":0,"y":1.0,"z":-9.5},{"x":-3.5,"y":1.6,"z":-17},{"x":3.5,"y":2.1,"z":-24},{"x":-2,"y":2.2,"z":-31},{"x":2.5,"y":2.2,"z":-34},{"x":-5,"y":1.0,"z":4},{"x":5,"y":1.0,"z":0},{"x":0,"y":1.0,"z":-4}],"fishRequired":8,"formatVersion":1,"goal":{"top":1.2,"x":3.8,"z":-29},"hazards":[{"top":1.1,"type":"spikes","x":1.2,"z":-24}],"id":"world1-level1","level":1,"mechanics":["walk","jump"],"name":"Sunset Shallows","next":"world1-level2","notes":"M4 Step 1 transcription (1:1 from app/index.html addPlatform/fishSpots/makeCrab/addSpikes/addPine/addMound/addSnowman calls, game call order preserved). World 1 ends at Checkpoint 1, so the goal IS Checkpoint 1 (same coordinates in both fields). Spawn is the adventure start (0,0,2). Theme omitted: the format defaults ARE the Sunset Shallows theme. The six decorative mini-islet cylinders in the source are pure scenery with no format-v1 decor type, so they are not transcribed (noted, not lost — see the Step 4 loader).","platforms":[{"d":15,"top":0,"w":16,"x":0,"z":2},{"d":5,"top":0,"w":6,"x":0,"z":-9.5},{"d":5,"top":0.6,"w":5,"x":-3.5,"z":-17},{"d":5,"top":1.1,"w":5,"x":3.5,"z":-24},{"d":9,"top":1.2,"w":11,"x":0,"z":-32}],"prev":null,"spawn":{"x":0,"y":0,"z":2},"unlocks":2,"world":1};
+var LEVEL_WORLD1_1 = {"checkpoints":[{"top":1.2,"x":3.8,"z":-29}],"decor":[{"top":0,"type":"snowman","x":-6.2,"z":6.2},{"scale":1.1,"top":0,"type":"pine","x":6.8,"z":7.6},{"scale":0.9,"top":0,"type":"pine","x":-7,"z":-3.5},{"scale":0.9,"top":0,"type":"mound","x":5.5,"z":-4},{"scale":1.0,"top":1.2,"type":"pine","x":-4.5,"z":-35.3},{"scale":0.85,"top":1.2,"type":"pine","x":4.5,"z":-35.3},{"scale":0.7,"top":1.2,"type":"mound","x":-4.6,"z":-28.6}],"enemies":[{"axis":"z","range":1.2,"speed":1.5,"top":1.2,"type":"crab","x":-4.5,"z":-32}],"fish":[{"x":0,"y":1.0,"z":-9.5},{"x":-3.5,"y":1.6,"z":-17},{"x":3.5,"y":2.1,"z":-24},{"x":-2,"y":2.2,"z":-31},{"x":2.5,"y":2.2,"z":-34},{"x":-5,"y":1.0,"z":4},{"x":5,"y":1.0,"z":0},{"x":0,"y":1.0,"z":-4}],"fishRequired":8,"formatVersion":1,"goal":{"top":1.2,"x":3.8,"z":-29},"hazards":[{"top":1.1,"type":"spikes","x":1.2,"z":-24}],"id":"world1-level1","level":1,"mechanics":["walk","jump"],"name":"Sunset Shallows","next":"world1-level2","notes":"M4 Step 1 transcription (1:1 from app/index.html addPlatform/fishSpots/makeCrab/addSpikes/addPine/addMound/addSnowman calls, game call order preserved). World 1 ends at Checkpoint 1, so the goal IS Checkpoint 1 (same coordinates in both fields). Spawn is the adventure start (0,0,2). Theme omitted: the format defaults ARE the Sunset Shallows theme. The six decorative mini-islet cylinders in the source are pure scenery with no format-v1 decor type, so they are not transcribed (noted, not lost — see the Step 4 loader).","platforms":[{"d":15,"top":0,"w":16,"x":0,"z":2},{"d":5,"top":0,"w":6,"x":0,"z":-9.5},{"d":5,"top":0.6,"w":5,"x":-3.5,"z":-17},{"d":5,"top":1.1,"w":5,"x":3.5,"z":-24},{"d":9,"top":1.2,"w":11,"x":0,"z":-32}],"prev":null,"spawn":{"x":0,"y":0,"z":2},"teach":{"title":"🐧 Welcome to Penguin Peaks!","body":"Move with WASD or the arrow keys — press Space to jump the gaps and collect all 8 fish, then reach the checkpoint flag!"},"unlocks":2,"world":1};
 /* ==== END src/levels/world1-level1.json ==== */
 /* ==== BEGIN src/levels/world1-level2.json ==== */
 var LEVEL_WORLD1_2 = {"checkpoints":[{"top":2.0,"x":1.5,"z":-61},{"top":2.0,"x":3.8,"z":-76}],"decor":[{"scale":1.0,"top":1.2,"type":"pine","x":4.5,"z":-29.5},{"scale":0.8,"top":1.2,"type":"mound","x":-4.8,"z":-34},{"scale":0.9,"top":2.0,"type":"pine","x":-2,"z":-59.5},{"scale":0.9,"top":2.0,"type":"pine","x":-4.5,"z":-78.5},{"top":2.0,"type":"snowman","x":4.9,"z":-79}],"enemies":[{"axis":"x","range":1.2,"speed":1.2,"top":1.6,"type":"crab","x":3.5,"z":-54}],"fish":[{"x":0,"y":2.2,"z":-30},{"x":0,"y":2.2,"z":-40},{"x":-3.5,"y":2.6,"z":-47},{"x":3.5,"y":2.6,"z":-54},{"x":0,"y":3.0,"z":-61},{"x":-4,"y":3.0,"z":-68},{"x":0,"y":3.0,"z":-73},{"x":-3,"y":3.0,"z":-77},{"x":-10,"y":3.6,"z":-73}],"fishRequired":8,"formatVersion":1,"goal":{"top":2.0,"x":3.8,"z":-76},"hazards":[{"top":2.0,"type":"spikes","x":-1.5,"z":-68}],"id":"world1-level2","level":2,"mechanics":["walk","jump"],"name":"Sunset Stroll","next":"world1-level3","notes":"WS-CAMP123 2026-12-07: Worlds 1-3 expansion. WS-REZ 2026-12-07 (PP-105/PP-102): re-zed out of the annex into the strip in manifest order — this level sits between W1-L1 and W1-L3; adventure mode walks to it from W1-L1's goal island, which is its entry pad (PP-88 chain rule). Final level of each world (L3) carries NO goal checkpoint, so startGameAtWorld for the next world falls back to first.spawn (PP-78). Gentle onboarding: single jumps only, rises <= 0.6, gaps <= 2.5, one slow crab, one edge spike. Secret ledge (index 7): gap 2.5 + rise 0.6, single jump. Pars from the 3-seed prover (2026-12-07): best 13.32 s, slowest 13.87 s \u2014 silver rounded up 1 s because the schema requires silverTime > goldTime.","par":{"goldTime":14,"silverTime":15},"platforms":[{"d":9,"top":1.2,"w":11,"x":0,"z":-32},{"d":5,"top":1.2,"w":6,"x":0,"z":-40},{"d":5,"top":1.6,"w":5,"x":-3.5,"z":-47},{"d":5,"top":1.6,"w":5,"x":3.5,"z":-54},{"d":5,"top":2.0,"w":6,"x":0,"z":-61},{"d":5,"top":2.0,"w":5,"x":-4,"z":-68},{"d":9,"top":2.0,"w":11,"x":0,"z":-76},{"d":4,"top":2.6,"w":4,"x":-10,"z":-73}],"prev":"world1-level1","secrets":[{"fishIndex":8,"hint":"A fish hides on a low ledge west of the goal island \u2014 a single jump from the island's west edge reaches it.","id":"w1l2-hidden-ledge"}],"spawn":{"x":0,"y":1.2,"z":-30},"teach":{"body":"Hop the stepping stones north \u2014 small rises, short gaps. A crab patrols the middle stone: wait for it to wander off, then hop past. A checkpoint ahead saves your place.","title":"\ud83c\udf05 Sunset Stroll"},"unlocks":3,"world":1};
@@ -2449,6 +2470,13 @@ var G={
      ToastShown flags are gone); _gustToastFor is the level id of the
      last first-gust reminder toast. */
   levelId:'world1-level1', levelFish:{}, levelsDone:{}, levelStartTime:0,
+  /* WS-FIX4 (F-01): per-level snapshot of levelStartTime, keyed by
+     level id. Crossing a level's end checkpoint restarts the shared
+     timer for the NEXT level (below, ~5762) — but the level being
+     completed is recorded by completeLevel() AFTER that reset, so
+     its own start is snapshotted here first and completeLevel()
+     reads it back. Cleared per run by resetGame(). */
+  _levelStartById:{},
   levelSecrets:[], teachShown:{},
   _gustToastFor:null
 };
@@ -2558,7 +2586,9 @@ function maybeShowTeach(level){
   if(!level||!level.teach||!level.teach.title||!level.teach.body)return;
   if(G.teachShown[level.id])return;
   G.teachShown[level.id]=true;
-  showTeach(level.teach.title,level.teach.body,0);
+  /* WS-CX (PP-117): level intros auto-hide (TEACH_AUTO_HIDE_MS) — the
+     old ms=0 left the banner up for the whole level. */
+  showTeach(level.teach.title,level.teach.body,TEACH_AUTO_HIDE_MS);
 }
 /* PP-63: is this built entity live right now? In adventure mode the
    whole campaign is live (the course is continuous by design). In
@@ -2675,11 +2705,25 @@ function completeLevel(){
   var level=levelById(G.levelId);
   if(!level||G.levelsDone[level.id])return;
   var fish=G.levelFish[level.id]||0;
-  var time=G.time-G.levelStartTime;
+  /* WS-FIX4 (F-01): the recorded time is the run's time in THIS level,
+     not the final leg after its end checkpoint. Crossing the level's
+     end checkpoint restarts the shared G.levelStartTime for the NEXT
+     level (step(), ~5762) — and the goal test below calls completeLevel()
+     AFTER that reset, in the same step() or a later one — so the
+     pre-reset start is snapshotted in G._levelStartById[cpLevel.id]
+     and read back here. No snapshot exists when the level was entered
+     by band entry or by completeLevel() chaining (both set the shared
+     timer directly), so the fallback is the shared timer. The snapshot
+     is consumed here (a level completes once) and the next level's
+     snapshot, if any, is dropped at the chaining below — its stay
+     starts now. */
+  var savedStart=(G._levelStartById&&G._levelStartById[level.id]!==undefined)?G._levelStartById[level.id]:G.levelStartTime;
+  var time=G.time-savedStart;
   var secrets=(level.secrets||[]).filter(function(s){ return G.levelSecrets.indexOf(s.id)>=0; }).map(function(s){ return s.id; });
   var medal=medalFor(level,fish,time);
   saveStore.recordLevelRun(saveData,level.id,{fish:fish,time:time,medal:medal,secretsFound:secrets,completed:true,valid:!G.runInvalid});
   G.levelsDone[level.id]=true;
+  if(G._levelStartById)delete G._levelStartById[level.id];
   var idx=ALL_LEVELS.indexOf(level);
   var next=(idx>=0&&idx<ALL_LEVELS.length-1)?ALL_LEVELS[idx+1]:null;
   /* The campaign's final level wins the campaign in adventure mode
@@ -2703,6 +2747,7 @@ function completeLevel(){
      re-adopts the stood-on completed level when an earlier level is
      still incomplete. Chaining plus that re-adoption satisfies both. */
   G.levelId=next.id; G.levelStartTime=G.time;
+  if(G._levelStartById)delete G._levelStartById[next.id]; /* WS-FIX4 (F-01): the next level's stay starts now — a snapshot from an earlier bypass crossing is stale. */
   if(G.mode==='world')G.spawn.set(next.spawn.x,next.spawn.y,next.spawn.z);
   if(next.world>level.world&&saveData.unlockedWorld<next.world){ saveData.unlockedWorld=next.world; renderLevelSelect(); }
   if(G.level<next.world)G.level=next.world;
@@ -3888,6 +3933,11 @@ function anyPanelOpen(){
    TEACH_* constants any more. */
 
 /* ============ TEACHING BANNER (new-move prompts) ============ */
+/* WS-CX (PP-117): a level intro banner auto-hides after 10 s — long
+   enough to read a ~30-word banner, short enough to clear the view.
+   The NEW MOVE grant teaches keep ms=0 on purpose: they persist until
+   the player actually uses the move (hideTeach on double-jump/dash). */
+var TEACH_AUTO_HIDE_MS=10000;
 var teachTimer=null;
 function showTeach(title,text,ms){
   document.getElementById('teachTitle').textContent=title;
@@ -5105,7 +5155,7 @@ function resetGame(startPlaying){
      half-finished level behind; startGameAtWorld re-applies the world
      theme after this). */
   var first=worldLevels(keepWorld)[0];
-  G.levelId=first.id; G.levelFish={}; G.levelsDone={}; G.levelStartTime=0; G.levelSecrets=[]; G.teachShown={}; G._gustToastFor=null;
+  G.levelId=first.id; G.levelFish={}; G.levelsDone={}; G.levelStartTime=0; G._levelStartById={}; G.levelSecrets=[]; G.teachShown={}; G._gustToastFor=null;
   /* PP-90: reset the wind zones' transient onset state with the rest
      of the restart. resetGame rewinds G.gameClock to 0 but used to
      leave every zone's _wasActive stale — a zone that was mid-gust at
@@ -5118,6 +5168,11 @@ function resetGame(startPlaying){
   /* WS-W6: a restart resets every rune and lit-path segment (a fresh
      run must never inherit a lit route from the previous attempt). */
   resetRunes();
+  /* PP-121: a fresh run also re-solves the rune order — clear the
+     per-run order memory (litOnce) here, NOT in resetRunes(): a
+     respawn resets the lit state but keeps the order progress (see
+     the order gate), while a restart must start the puzzle over. */
+  runes.forEach(function(r){ r.litOnce=false; });
   applyTheme(themeFor(first));
   G.appliedThemeId=first.id; /* PP-98: the theme gate tracks the level whose theme is applied */
   closeAllOverlays();
@@ -5132,6 +5187,18 @@ function resetGame(startPlaying){
   });
   checkpoints.forEach(function(c){ c.active=false; c.visual.flag.material.color.set(0x888899); if(c.beam){ c.beam.material.color.set(0x9fb7c9); c.beam.material.opacity=0.13; } });
   if(startPlaying)G.state='playing';
+  /* WS-CX (PP-118): the run's first level teaches on start — the
+     adventure start reaches here through resetGame(true), and the
+     world-mode start through its own maybeShowTeach(first) below.
+     resetGame(false) (title return) shows nothing: the banner must
+     never appear behind the title screen. The banner is shown
+     DIRECTLY (showTeach, not maybeShowTeach): a restart must leave
+     teachShown cleared — the w4/w5/w6 wiring tests pin that a restart
+     clears run state — so the display here must not re-mark the
+     level as taught; the atZ loop / startGameAtWorld path still owns
+     the record, and re-fires the same banner (same text, fresh
+     timer) if the level is re-entered. */
+  if(startPlaying&&first.teach&&first.teach.title&&first.teach.body)showTeach(first.teach.title,first.teach.body,TEACH_AUTO_HIDE_MS);
   refreshWindGain(); /* PP-113: the gain follows the state this reset leaves behind */
   updateHUD();
 }
@@ -5155,7 +5222,14 @@ function respawn(){
   /* WS-W6: a respawn resets every rune and lit-path segment (the
      spec: reset on respawn — relighting is part of the puzzle). The
      checkpoint spawn sits past the lit segments on every W6 level,
-     so a death never strands the player behind an unlit gate. */
+     so a death never strands the player behind an unlit gate.
+     PP-121: that placement alone was NOT enough — W6-L2/L3 CP1 sits
+     before a lit segment (seg-c / seg-b) whose rune is gated by
+     earlier runes across the now-dark segments, so the level
+     soft-locked after a CP1 fall. The order gate therefore keeps
+     the run's order progress (litOnce, cleared only by resetGame):
+     re-stepping the next rune lights it, and the player is never
+     stranded. The lit state itself still resets here. */
   resetRunes();
 }
 
@@ -5495,8 +5569,21 @@ function step(dt){
                  wait on Level 1's and Level 3's rune-1s, which are
                  never stepped on during a Level 2 run, and the rune
                  would never light. Runes with no levelId (the
-                 test-arena runes) group together. */
-              if(other!==r&&other.order!==undefined&&other.order<r.order&&!other.lit&&
+                 test-arena runes) group together.
+                 PP-121: the gate is satisfied by a lower-order rune
+                 that is lit OR was lit earlier in this run (litOnce).
+                 A respawn resets the lit state (segments go dark and
+                 must be re-stepped), but the order puzzle was already
+                 solved once — without this memory a checkpoint respawn
+                 past a gate soft-locks the level: W6-L2/L3 CP1 falls
+                 reset rune-1/rune-2, whose platforms sit south across
+                 the now-dark segments, so rune-3/rune-2 can never
+                 re-light and the lit segment ahead stays dark (the
+                 level is uncompletable at 5/7 fish). A fresh run
+                 re-solves the order from scratch: resetGame() clears
+                 litOnce (below), and a rune never lit in this run
+                 still blocks its successors. */
+              if(other!==r&&other.order!==undefined&&other.order<r.order&&!other.lit&&!other.litOnce&&
                  (other.levelId||null)===(r.levelId||null))return;
             }
           }
@@ -5598,6 +5685,27 @@ function step(dt){
                 if(wSecretIds.length&&wSecretIds.every(function(id){ return wFound[id]; }))unlockAch(wSecretAch);
               }
             }
+            /* PP-120: a fish collected AFTER its level completed in
+               this run must still raise the competitive record. The
+               goal block completes a level the moment the penguin
+               enters the goal radius with fishRequired — and the
+               walk to a secret ledge past the goal (W5-L3's hut
+               ledge: the stage walk passes 3.27 from the goal) fires
+               it before the last fish is picked up. completeLevel()
+               is then a no-op for the level (levelsDone guard) while
+               the run keeps playing, so without this the live count
+               reaches 9/9 but the persisted record stays 8 and the
+               hut secret stays out of secretsFound. Re-record with
+               time 0 / medal 'none' so bestTime and the medal are
+               untouched (recordLevelRun's own guards require time>0
+               / a higher rank); valid:!G.runInvalid keeps PP-50's
+               protection for invalid runs. Only levels completed in
+               THIS run re-record — a fish found in a run abandoned
+               before the goal stays a foundFish only (PP-114). */
+            if(G.levelsDone[f.levelId]){
+              var pp120Secrets=fLv?(fLv.secrets||[]).filter(function(s){ return G.levelSecrets.indexOf(s.id)>=0; }).map(function(s){ return s.id; }):[];
+              saveStore.recordLevelRun(saveData,f.levelId,{fish:G.levelFish[f.levelId]||0,time:0,medal:'none',secretsFound:pp120Secrets,completed:true,valid:!G.runInvalid});
+            }
           }
           /* PP-47/PP-48: the legacy zoneFish/bestZone arrays cover
              Worlds 1-3 ONLY — a World 4/5/6 fish must never touch
@@ -5665,20 +5773,56 @@ function step(dt){
              past World 1's goal short of its 8 fish held a World 2
              unlock for a World 1 never finished, while the goal block
              still tested World 1's goal 40+ units south and World 2
-             could never complete. In world mode the unlock stays (the
-             world run's own win path also unlocks, and world-mode
-             level select is unchanged). */
+             could never complete. WS-PROD 2026-12-07 (PP-97
+             follow-up): the same bypass class is closed in world mode
+             too — the world-mode unlock is REMOVED, not left as-is.
+             On shipped data it never fired (every end checkpoint's
+             next level is in the same world — no L3 carries a goal
+             checkpoint — and the run's world is already unlocked), so
+             removing it changes no shipped behaviour; it pins the
+             invariant that a checkpoint activation never unlocks a
+             world or moves the run's level, so a future level with a
+             cross-world end checkpoint cannot re-open the bypass.
+             test-pp97.js guards both. The medal timer IS restarted
+             here: the checkpoint island is the next level's entry pad,
+             so crossing it starts the next level's continuous stay
+             (the same reset band entry performs). WS-FIX4 (F-01): the
+             restart must NOT eat the level being completed — the goal
+             test below calls completeLevel() AFTER this reset, in the
+             same step() or a later one, so the level's own start is
+             snapshotted in G._levelStartById[cpLevel.id] first and
+             completeLevel() reads it back. Removing the restart
+             instead was rejected on evidence: band entry does NOT
+             cover the next level's timer when the level was bypassed
+             — the checkpoint already advanced G.levelId to the next
+             level, so entering its band sees no level change and the
+             position-follow below performs no reset, and the next
+             level would inherit the previous level's play time (the
+             wrong timer the WS-PROD follow-up pinned). The snapshot
+             keeps both: the completed level records its full time
+             and the next level's timer still restarts at the entry
+             pad. */
           var cpLevel=levelById(c.levelId);
           var cpIsEnd=cpLevel&&cpLevel.goal&&Math.abs(c.x-cpLevel.goal.x)<0.01&&Math.abs(c.z-cpLevel.goal.z)<0.01;
           if(cpIsEnd){
             var cpIdx=ALL_LEVELS.indexOf(cpLevel);
             var cpNext=(cpIdx>=0&&cpIdx<ALL_LEVELS.length-1)?ALL_LEVELS[cpIdx+1]:null;
             if(cpNext){
-              if(G.mode==='adventure'){ G.levelId=cpNext.id; G.level=cpNext.world; }
-              else{
-                if(saveData.unlockedWorld<cpNext.world){ saveData.unlockedWorld=cpNext.world; persist(); renderLevelSelect(); }
-                if(G.level<cpNext.world)G.level=cpNext.world;
+              if(G.mode==='adventure'){
+                /* WS-FIX4 (F-01): snapshot the level being completed's
+                   timer before restarting it for the next level — see
+                   the comment above and completeLevel(). Keyed by the
+                   checkpoint's level (cpLevel): that is the level the
+                   goal test below will complete. */
+                if(!G._levelStartById)G._levelStartById={};
+                G._levelStartById[cpLevel.id]=G.levelStartTime;
+                G.levelId=cpNext.id; G.level=cpNext.world; G.levelStartTime=G.time;
               }
+              /* PP-97 follow-up (WS-PROD): in world mode a checkpoint
+                 activation does nothing to progression — no unlock, no
+                 level move. The run's level is authoritative
+                 (startGameAtWorld / completeLevel chaining) and the
+                 world unlock is earned only by completing the level. */
               var cpMech=cpNext.mechanics||[];
               if(cpMech.indexOf('doubleJump')>=0&&!G.hasDoubleJump){
                 G.hasDoubleJump=true; G.airJumps=1; renderControlsHelp();
@@ -5763,7 +5907,13 @@ function step(dt){
             if(earlierOpen&&islandLv.id!==G.levelId){ G.levelId=islandLv.id; G.level=islandLv.world; }
           }
         } else if(atLv){
-          if(atLv.id!==G.levelId){ G.levelId=atLv.id; G.levelStartTime=G.time; }
+          if(atLv.id!==G.levelId){
+            G.levelId=atLv.id; G.levelStartTime=G.time;
+            /* WS-FIX4 (F-01): re-entering a level's band starts a fresh
+               continuous stay — a snapshot of this level's earlier stay
+               (from a bypassed end-checkpoint crossing) is stale. */
+            if(G._levelStartById)delete G._levelStartById[atLv.id];
+          }
           G.level=atLv.world;
         }
       }
@@ -5795,12 +5945,14 @@ function step(dt){
             /* Adopt the stood-on level as current before completing it
                — completeLevel() completes G.levelId. The medal timer is
                NOT reset here: it was set when the penguin entered this
-               level's band (position-follow above), so the recorded time
-               is the run's time in this level. The adoption happens
-               ONLY on completion: adopting on a mere warning would yank
-               the authority back to this level every frame the penguin
-               passes its goal short of fish — fighting the checkpoint's
-               advance (PP-28) and the position-follow. */
+               level's band (position-follow above) — or snapshotted
+               when the level's end checkpoint was crossed (WS-FIX4,
+               F-01) — so the recorded time is the run's time in this
+               level. The adoption happens ONLY on completion: adopting
+               on a mere warning would yank the authority back to this
+               level every frame the penguin passes its goal short of
+               fish — fighting the checkpoint's advance (PP-28) and the
+               position-follow. */
             if(goalLv.id!==G.levelId){ G.levelId=goalLv.id; G.level=goalLv.world; }
             completeLevel();
           }
