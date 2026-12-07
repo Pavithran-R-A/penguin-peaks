@@ -21,6 +21,27 @@
 #      where the registry is reachable. The first real run may fail
 #      on pre-existing advisories — that is the step working, and
 #      the advisories must then be triaged, not silenced.
+#      WS-CI (2026-12-06) triaged the full lockfile against the OSV
+#      API (npm audit unreachable here): cross-spawn 7.0.6 had 3
+#      High/Critical advisories, fixed by the 7.1.2 lockfile bump in
+#      this workstream. REMAINS: extract-zip 2.0.1 carries 2 High
+#      advisories (GHSA-7pqw-9j4j-h8q3, GHSA-jmr9-qjv8-65gv, both
+#      CVSS 8.1) with NO patched version published as of 2026-12-06
+#      (GitHub Advisory DB: first_patched_version null; npm latest
+#      is 2.0.1) — the audit step is therefore EXPECTED to fail on
+#      the runner until upstream publishes a fix; that failure is
+#      real signal, not to be silenced. glob 7.2.3 has 1 Medium
+#      advisory (GHSA-c6wh-w8c3-cv3g, fixed only in glob 14) — below
+#      the --audit-level=high bar, and not fixable within the 7.x
+#      line @electron/asar requires. Electron 45.6.1 (latest stable)
+#      and every other lockfile package: no applying advisories
+#      (OSV querybatch returns 200+ non-applying hits — its version
+#      matching is loose; every hit was re-checked against the
+#      advisory's own affected ranges, including the MAL-2025/2026
+#      trojanised releases, none of which are the pinned versions).
+#      All six applying advisories are dev-only build tooling
+#      (electron-packager tree); none ships in the game. See
+#      DEFECT_REGISTER.md PP-82/PP-83 section + PP_CI_PUSH_MANIFEST.md.
 #   2. Windows packaging runs on a `windows-latest` job, NOT on
 #      Linux: `npm run pack:win32` was run locally on Linux and
 #      FAILS without Wine ("Wrapper command 'wine64' not found") —
@@ -33,20 +54,42 @@
 #      (no Windows machine is available locally); its first real run
 #      is its validation — and no run will happen until the billing
 #      block lifts.
-#   3. The smoke step asserts BOOT ONLY (the real Electron app
-#      launches and serves its start page). It does NOT assert zero
-#      console errors: `node tests/live-electron-check.cjs` fails on
-#      this tree (exit 1, 105 identical THREE
-#      `computeBoundingSphere(): Computed radius is NaN` console
-#      errors, 35 per viewport, reproduced 2026-12-05 — a new defect
-#      signal for the engine workstream, follow-up to PP-60). Until
-#      that is fixed, no console-clean smoke step can pass locally,
-#      so none is claimed. Tighten this step to assert zero console
-#      errors once the NaN geometry is fixed.
-#   4. Packaging verification asserts the packaged exe + game files
-#      exist in dist/. It does NOT assert asar / fuse flips /
-#      exclusion of tests+docs+scripts: `pack:win32` does not enable
-#      asar or exclusions yet (SEC-08, OPEN — Phase Q packaging work).
+#   3. The smoke step now asserts BOOT + ZERO CONSOLE ERRORS (PP-83,
+#      WS-CI 2026-12-06): it runs `node tests/live-electron-check.cjs`,
+#      the real Electron app under Xvfb across three viewports with a
+#      real gameplay probe (start, move, slide, settings, FPS), which
+#      exits 1 on any console error / exception. PP-64 (105 THREE
+#      NaN errors) is FIXED — the coordinator re-ran
+#      live-electron-check on 2a1d1a2: exit 0, errorCount 0 — so the
+#      console-clean gate can now pass locally. The script needs
+#      global WebSocket, so the workflow runs Node 22 (also Electron
+#      45's own engines floor, >= 22.12.0; the old Node 20 was below
+#      it). NOTE: a Chromium-log grep was considered and REJECTED as
+#      the detector — negative control 2026-12-06 proved renderer
+#      console.error is logged as `INFO:CONSOLE:<line>`, never as
+#      `ERROR:CONSOLE(...)`, so that pattern can never match; only
+#      the CDP consoleAPICalled feed (which live-electron-check
+#      uses) distinguishes console errors.
+#   4. Packaging verification asserts the packaged exe, the asar and
+#      the exclusions (PP-100, WS-F93 2026-12-06): `pack:win32` now
+#      enables `--asar` + the `--ignore` list (SEC-08 CLOSED) and
+#      flips the production fuses (SEC-05 CLOSED). The verification
+#      step checks `resources/app.asar` exists (no loose
+#      `resources/app/`), runs `scripts/verify-package.cjs` (inspects
+#      the actual asar contents: shipping set only, no
+#      tests/docs/scripts/src) and `scripts/flip-fuses.mjs --check`
+#      (read-back of the five production fuses). The first real run
+#      of this job is still its Windows validation (header note 2);
+#      the mechanism was proven on a Linux probe pack 2026-12-06
+#      (see docs/release/PACKAGING_POLICY.md).
+#   5. PP-82 (WS-CI 2026-12-06): the Windows job retains a
+#      downloadable build artifact — the packaged
+#      PenguinPeaks-win32-x64 tree + SHA-256 checksums for every
+#      packaged file (dist/SHA256SUMS.txt) + build-info.json
+#      provenance — via actions/upload-artifact@v4 (90-day
+#      retention, fails if no files found). Validated for YAML +
+#      step/command correctness only (no Windows machine locally);
+#      the first real run is the validation.
 name: CI
 
 on:
@@ -61,7 +104,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       - name: Install dependencies from the lockfile
         run: npm ci
       - name: Level JSON validation (fail on errors AND warnings)
@@ -73,31 +116,22 @@ jobs:
       - name: Security audit (fail on high-or-worse advisories)
         # Never ran in the sandbox (registry 403 — see header note 1).
         # Fails the job on any high/critical advisory; triage real
-        # findings, never silence the step.
+        # findings, never silence the step. Known remaining failure
+        # as of 2026-12-06: extract-zip 2.0.1, 2 High advisories,
+        # no patched version published yet (see header note 1).
         run: npm audit --audit-level=high
       - name: Production build info
         # Regenerates build-info.json from this exact commit (PP-58):
         # provenance is stamped at packaging time, never hand-edited.
         run: npm run build:info
-      - name: Application smoke test (Electron boot)
-        # Boot-only smoke test (PP-60): the real Electron app must
-        # launch under Xvfb and serve its start page. Asserts boot,
-        # not console cleanliness (see header note 3). xvfb-run and
-        # curl are preinstalled on ubuntu-latest runners.
-        env:
-          PP_SOFTWARE_RENDERING: '1'
-        run: |
-          xvfb-run -a node_modules/.bin/electron . --remote-debugging-port=9333 --no-sandbox > /tmp/electron-smoke.log 2>&1 &
-          ELECTRON_PID=$!
-          ok=""
-          for i in $(seq 1 45); do
-            sleep 2
-            if curl -fsS http://localhost:9333/json 2>/dev/null | grep -q "Penguin Peaks"; then ok=1; break; fi
-          done
-          kill $ELECTRON_PID 2>/dev/null || true
-          pkill -f "remote-debugging-port=9333" 2>/dev/null || true
-          if [ -z "$ok" ]; then echo "smoke FAILED: start page never served"; cat /tmp/electron-smoke.log; exit 1; fi
-          echo "smoke: Electron booted and served the Penguin Peaks start page"
+      - name: Application smoke test (Electron boot + zero console errors)
+        # Console-clean smoke test (PP-83): the real Electron app must
+        # launch under Xvfb, initialise the renderer, play (start,
+        # move, slide, settings) and finish with ZERO console errors.
+        # live-electron-check.cjs spawns xvfb-run itself and sets
+        # PP_SOFTWARE_RENDERING=1; it exits 1 on any console error.
+        # Needs global WebSocket — hence Node 22 (see header note 3).
+        run: node tests/live-electron-check.cjs
 
   package-win:
     # Windows packaging runs on Windows (see header note 2): the
@@ -107,7 +141,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       - name: Install dependencies from the lockfile
         run: npm ci
       - name: Production build info
@@ -119,13 +153,45 @@ jobs:
         # the validation.
         run: npm run pack:win32
       - name: Packaging verification
-        # Asserts the packaged output exists and contains the game
-        # (dist/PenguinPeaks-win32-x64/...). Does NOT assert asar /
-        # fuses / exclusions (see header note 4).
+        # PP-100: asserts the packaged output exists, the game ships
+        # inside app.asar (no loose resources/app/), the asar holds
+        # only the shipping set, and the production fuses read back
+        # flipped. verify-package.cjs + flip-fuses.mjs --check exit
+        # non-zero on any violation, failing the job.
         shell: pwsh
         run: |
           if (-not (Test-Path dist/PenguinPeaks-win32-x64/PenguinPeaks.exe)) { throw "PenguinPeaks.exe missing from dist/" }
-          if (-not (Test-Path dist/PenguinPeaks-win32-x64/resources/app/app/index.html)) { throw "app/index.html missing from packaged app" }
-          if (-not (Test-Path dist/PenguinPeaks-win32-x64/resources/app/package.json)) { throw "package.json missing from packaged app" }
+          if (-not (Test-Path dist/PenguinPeaks-win32-x64/resources/app.asar)) { throw "resources/app.asar missing from packaged app (asar not enabled?)" }
+          if (Test-Path dist/PenguinPeaks-win32-x64/resources/app) { throw "loose resources/app/ ships alongside the asar (game source is plain files)" }
+          node scripts/verify-package.cjs dist/PenguinPeaks-win32-x64
+          node scripts/flip-fuses.mjs --check dist/PenguinPeaks-win32-x64/PenguinPeaks.exe
           Get-ChildItem dist/ | Format-Table Name
-          Get-ChildItem dist/PenguinPeaks-win32-x64/resources/app/ | Select-Object -First 30 Name
+      - name: Generate SHA-256 checksums (PP-82)
+        # One SHA-256 line per packaged file (relative paths), so a
+        # downloaded artifact can be verified file by file. Written
+        # to dist/ (outside the packaged tree, so it is not hashed
+        # by its own run).
+        shell: pwsh
+        run: |
+          $root = "dist/PenguinPeaks-win32-x64"
+          $rootFull = (Resolve-Path $root).Path
+          Get-ChildItem -Path $root -Recurse -File | ForEach-Object {
+            $hash = (Get-FileHash -Algorithm SHA256 -Path $_.FullName).Hash.ToLower()
+            $rel = $_.FullName.Substring($rootFull.Length + 1) -replace '\\','/'
+            "$hash  $rel"
+          } | Set-Content -Path "dist/SHA256SUMS.txt" -Encoding utf8
+          Get-Content "dist/SHA256SUMS.txt" | Select-Object -First 5
+          (Get-Content "dist/SHA256SUMS.txt").Count
+      - name: Upload Windows build artifact (PP-82)
+        # Retain the verified Windows build as a downloadable
+        # artifact: packaged app + checksums + build provenance
+        # (build-info.json names the exact source commit).
+        uses: actions/upload-artifact@v4
+        with:
+          name: penguin-peaks-win32-x64
+          path: |
+            dist/PenguinPeaks-win32-x64
+            dist/SHA256SUMS.txt
+            build-info.json
+          retention-days: 90
+          if-no-files-found: error
