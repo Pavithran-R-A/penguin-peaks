@@ -19,6 +19,35 @@ separate versioning scheme beyond `package.json` + `build-info.json`.
 
 ## Unreleased (M4 — in progress, base `07b7662`, merged tip `24dd07a`)
 
+- **WS-PP154 (2026-12-09, commit `3477abf5cf9ed1c0aca727d87e90b2336c712c3b`):** PP-154 follow-up — the
+  test job of CI run #97 failed 144/145 on pp154: the PP-58 lag check
+  ran `git rev-list` on the freeze stamp, a local snapshot commit
+  that does not exist on the remote (website uploads replicate
+  contents, not objects), so the CI checkout threw "Invalid revision
+  range". Fix: the lag check enforces ≤1 wherever the stamp object
+  is resolvable and, when the revision is unknown, logs a note and
+  passes — lag is then enforced by the push-time tree-equality
+  check; freeze coherence is still enforced by the doc checks.
+  Headline docs re-based to this commit. Full-suite acceptance run
+  (145/145) on the fix content is recorded in
+  `tests/logs/run-all-2026-12-09T12-07-54-442Z.log`; the fallback
+  NOTE was verified in a stamp-less checkout and the lag check still
+  fails a tampered stale stamp.
+- **WS-PP138 (2026-12-09, commit `6f1c48211f27d1633ed24e178e71148c2d8e469f`):** PP-138 follow-up — the
+  Windows CI read-back (run #97) failed: the packaged EXE stamped
+  the `FileVersion` string `1.1.0` (3-part `--build-version`) while
+  the step requires exactly `1.1.0.0`, and the `ProductVersion`
+  string would have failed next (the packager ties it to
+  `--app-version`, which must stay semver `1.1.0`). Fix:
+  `--build-version="1.1.0.0"` plus the post-pack step
+  `scripts/fix-exe-version-strings.mjs` (same `resedit` library the
+  packager uses) setting both strings to `1.1.0.0`; the read-back
+  gate is NOT relaxed. `tests/test-pp138.js` pins the 4-part build
+  version and the post-pack wiring. Headline docs re-based to this
+  commit. Full-suite acceptance run (145/145) on the fix content is
+  recorded in `tests/logs/run-all-2026-12-09T11-27-13-259Z.log`; a
+  Linux probe pack reads back both strings as `1.1.0.0` with the
+  fuse check passing.
 - **WS-FIX10 (2026-12-08, commit `cd85fdb50586fa7e0f8b25717b4c739bd7e7d9f2`):** PP-164 RESOLVED — the
   pp158 wired-in live check could skip on a 720 s timeout and still pass
   (REAUDIT-C F-01): the timeout branch logged a SKIP and returned

@@ -12,19 +12,26 @@ its evidence. A tick means evidence exists in the repo at `fadec89`
 of a plan. Overall verdict today: **PARTIALLY QUALIFIED — REQUIRED
 WORK REMAINS** (mission §27) — see `REQUIREMENTS_TRACEABILITY.md`.
 
-**Currency note (WS-FIX10, 2026-12-08, PP-164):** current evidence.
-Suite **145/145** test files on the frozen candidate `cd85fdb50586fa7e0f8b25717b4c739bd7e7d9f2` — 145/145.
-Full-suite acceptance run on this snapshot tip is recorded in
-`PP_FIX10_PUSH_MANIFEST.md` in the audit dir (targeted verification on the
-fix tip: pp157 / pp158 ALL CHECKS PASSED — see DEFECT_REGISTER.md
-PP-164). Prior: 145/145 ALL GREEN in ONE clean run on the WS-FIX9B snapshot tip
-(see `PP_FIX9B_MANIFEST.md` in the audit dir). Campaign
+**Currency note (WS-PP154, 2026-12-09, PP-154 follow-up):** current evidence.
+Suite **145/145** test files on the frozen candidate `3477abf5cf9ed1c0aca727d87e90b2336c712c3b` — 145/145.
+Full-suite acceptance run on the fix content is recorded in
+`tests/logs/run-all-2026-12-09T12-07-54-442Z.log` (145/145 ALL GREEN;
+targeted verification on the fix tip: pp154 ALL CHECKS PASSED, the
+fallback NOTE printed in a stamp-less checkout (simulated
+website-pushed tree), and the lag check still FAILED a tampered stale
+stamp 3 commits behind HEAD). Prior:
+145/145 ALL GREEN in ONE clean run on the WS-PP138 fix tip
+(`6f1c48211f27d1633ed24e178e71148c2d8e469f`). Campaign
 **8 worlds / 24 levels / 207 fish**, `validate-levels.js` 24/24 valid,
 `validate-release.js` RELEASE GATE: PASS, `run-arch.js` 9/9. The NEW6
 wave (PP-146..PP-153) is recorded in TEST_MATRIX §2t and CHANGELOG.
-GitHub Actions run **47818765855** HAS executed — but on the OLD
-single-job workflow, before the 5-job split; no CI run has executed on
-the current workflow and no artifact exists for `cd85fdb50586fa7e0f8b25717b4c739bd7e7d9f2` (PP-142). The
+GitHub Actions run **#97** HAS executed on the current 5-job workflow
+(2026-12-09, tip `91d9d60`): security-audit + smoke PASSED,
+package-win FAILED on the PP-138 EXE version read-back (`FileVersion`
+`1.1.0` vs expected `1.1.0.0`), and test FAILED 144/145 on pp154
+(the freeze stamp is a local-only commit the CI checkout cannot
+resolve) — this wave fixes both; no artifact
+exists for `3477abf5cf9ed1c0aca727d87e90b2336c712c3b` yet (PP-142). The
 headline suite count + freeze SHA are pinned by `tests/test-pp154.js`
 (PP-154): the test fails if the docs name a stale freeze or a stale
 count — re-base the docs in the same wave as any freeze; after a

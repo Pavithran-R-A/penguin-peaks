@@ -106,14 +106,14 @@ What is known:
 ## 4. EXE version metadata (PP-138)
 
 Stamped by `pack:win32` (`--app-version="1.1.0"`
-`--build-version="1.1.0"`, `--win32metadata.*`, `--app-copyright`)
+`--build-version="1.1.0.0"`, `--win32metadata.*`, `--app-copyright`)
 with pure-JS `resedit` — no Wine, no rcedit.
 
 | Field | Value |
 |---|---|
 | FILEVERSION (binary DWORDs) | **1.1.0.0** |
 | PRODUCTVERSION (binary DWORDs) | **1.1.0.0** |
-| FileVersion / ProductVersion (strings) | `1.1.0` (the `.0` exists only in the binary DWORDs) |
+| FileVersion / ProductVersion (strings) | `1.1.0.0` (a 3-part `--build-version` stamped string `1.1.0` and failed the CI read-back on run #97, 2026-12-09; `--build-version="1.1.0.0"` fixes FileVersion and the post-pack `fix-exe-version-strings.mjs` step sets ProductVersion — see VERSION_POLICY.md) |
 | ProductName | Penguin Peaks |
 | FileDescription | Penguin Peaks — 3D platformer |
 | CompanyName | Pavithran-R-A |

@@ -8,11 +8,11 @@ coordinator after the WS-P37/WS-MIG merges
 (Phase C prototype, standalone; its 3 test files are ALSO wired into
 `run-all.js` since WS-MIG Step 0).
 
-**Current suite total (WS-FIX10, 2026-12-08, PP-164):** `node
+**Current suite total (WS-PP154, 2026-12-09, PP-154 follow-up):** `node
 tests/run-all.js` — **145/145 test files on the frozen candidate
-`cd85fdb50586fa7e0f8b25717b4c739bd7e7d9f2`** (full-suite acceptance run on this snapshot tip recorded in
-`PP_FIX10_PUSH_MANIFEST.md` in the audit dir; prior: 145/145 ALL GREEN in ONE clean run on the WS-FIX9B snapshot tip, see
-`PP_FIX9B_MANIFEST.md`). The NEW6 wave (PP-146..PP-153, 140/140 on the frozen
+`3477abf5cf9ed1c0aca727d87e90b2336c712c3b`** (full-suite acceptance run on the fix content, log
+`tests/logs/run-all-2026-12-09T12-07-54-442Z.log`; prior: 145/145 ALL GREEN in ONE clean run on the WS-PP138 fix tip, log
+`tests/logs/run-all-2026-12-09T11-27-13-259Z.log`). The NEW6 wave (PP-146..PP-153, 140/140 on the frozen
 candidate `9904a5b`) and the FIX9 additions (`pp154` + `pp157` +
 `pp158` + `pp160` + `pp162`) are recorded in §2t. Previous headline
 (WS-FIX8: 130/130 on `c2ac486`, 131/131 on the FIX8 tip) is superseded
@@ -818,7 +818,7 @@ and repro scripts; do not merge their results into the suite counts.
 ## 8. How to run
 
 ```sh
-node tests/run-all.js     # 145 files at the frozen candidate cd85fdb50586fa7e0f8b25717b4c739bd7e7d9f2 (140 at the NEW6 tip with pp146–pp153); exit 0 only when all pass; log in tests/logs/
+node tests/run-all.js     # 145 files at the frozen candidate 3477abf5cf9ed1c0aca727d87e90b2336c712c3b (140 at the NEW6 tip with pp146–pp153); exit 0 only when all pass; log in tests/logs/
 node tests/run-arch.js    # 9 arch files, 9/9 green; exit 0 only when all pass
 node tests/test-pp37.js   # PASS at 01811af (Electron 45.6.1); now wired into run-all.js
 node tests/test-pp38.js   # PASS at 01811af (workflow landed); now wired into run-all.js — see PP-38 note: Actions allowance exhausted

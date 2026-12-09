@@ -41,14 +41,15 @@ like a customer and report what you find, good and bad.
 
 ## 2. Exact build download + SHA-256 verification
 
-**STATUS (2026-12-08, WS-FIX9 / PP-142): NO ARTIFACT EXISTS YET
+**STATUS (2026-12-09, WS-PP154 / PP-142): NO ARTIFACT EXISTS YET
 for the frozen candidate — this section is NOT currently
-executable.** The frozen candidate `cd85fdb50586fa7e0f8b25717b4c739bd7e7d9f2` has not been pushed
-(remote tip is still `0550384`) and no CI run has executed on the
-current 5-job workflow; the last executed run, 47818765855
-(2026-12-07), ran the old single-job workflow before the 5-job
-split, before the launch acceptance was wired in, and before the
-EXE read-back and `SHA256SUMS.txt` steps were added. Suite **145/145** test files ALL GREEN in ONE clean run on the WS-FIX9B snapshot tip (see RELEASE_CHECKLIST.md). The NEW6 wave (PP-146..PP-153) is recorded in TEST_MATRIX §2t and CHANGELOG. There is no
+executable.** The frozen candidate `3477abf5cf9ed1c0aca727d87e90b2336c712c3b` has not been pushed
+(remote tip is `91d9d60`) and no CI run has executed for it; the
+last executed run, #97 (2026-12-09, tip `91d9d60`), ran the current
+5-job workflow: security-audit + smoke PASSED, package-win FAILED
+on the PP-138 EXE version read-back and test FAILED 144/145 on pp154
+— this wave fixes both, and the
+run produced no artifact. Suite **145/145** test files ALL GREEN in ONE clean run on the fix content (see RELEASE_CHECKLIST.md). The NEW6 wave (PP-146..PP-153) is recorded in TEST_MATRIX §2t and CHANGELOG. There is no
 GitHub Actions run for the frozen candidate commit and no
 `penguin-peaks-win32-x64` artifact to download. **Do not attempt
 steps 1–2 below until the coordinator gives you a real run link

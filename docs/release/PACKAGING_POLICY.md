@@ -63,10 +63,11 @@ files: `resources/app/` does not exist.
      exclusion list above, anchored at the app root so `app/assets/`
      is kept while root `assets/` is dropped. `THIRD_PARTY_NOTICES.md`
      is NOT excluded (PP-136 — it ships in the asar).
-   - `--app-version="1.1.0" --build-version="1.1.0"` — explicit
+   - `--app-version="1.1.0" --build-version="1.1.0.0"` — explicit
      Windows version stamping (PP-138): `ProductVersion` =
-     `--app-version`, `FileVersion` = `--build-version`, both
-     tracking the `package.json` version exactly (see
+     `--app-version`, `FileVersion` = `--build-version`; the app
+     version tracks the `package.json` version exactly and the
+     build version is the same number in 4-part Windows form (see
      `docs/release/VERSION_POLICY.md`). The old rcedit-era
      `--version-string.FileVersion` / `.ProductVersion` flags are
      NOT v20 flags and are silently ignored — do not re-add them.
@@ -367,6 +368,18 @@ F-05 title-card CSS, PP-124 oracle fix), base `8f6f3a1`, suite
   string form is `1.1.0`, not `1.1.0.0` — the `.0` exists only in
   the binary DWORDs.) `dist/` was removed after verification; it is
   gitignored build output, not a commit.
+- **Follow-up (2026-12-09, CI run #97):** the Windows CI read-back
+  step compares the *string* values and failed on `1.1.0` vs the
+  expected `1.1.0.0` — the Dec-7 probe had recorded the string
+  gap but the pack still passed a 3-part `--build-version`. The
+  fix has two parts: `--build-version="1.1.0.0"` (fixes the
+  `FileVersion` string) and the post-pack step
+  `scripts/fix-exe-version-strings.mjs` (sets the
+  `ProductVersion` string to `1.1.0.0` — the packager ties it to
+  `--app-version`, which must stay semver `1.1.0`). The read-back
+  step itself was NOT relaxed. Verified on a Linux probe pack:
+  both strings read back `1.1.0.0` and the fuse check still
+  passes after the rewrite.
 - This is a Linux probe only — it does NOT verify Windows execution.
   The Windows CI run remains the authoritative Windows build + boot
   check, and the launch acceptance runs there for the Windows

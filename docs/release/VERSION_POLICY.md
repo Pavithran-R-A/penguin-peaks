@@ -27,12 +27,25 @@ owner/coordination decision recorded in `docs/release/CHANGELOG.md`.
 The Windows executable carries the version in two places:
 
 - `ProductVersion` = `--app-version` = the `package.json` version.
-- `FileVersion` = `--build-version` = the `package.json` version.
+- `FileVersion` = `--build-version` = the `package.json` version
+  in 4-part Windows form (`1.1.0.0` for version `1.1.0`).
 
 `pack:win32` passes both flags explicitly (`--app-version="1.1.0"
---build-version="1.1.0"`). They are bumped together with
+--build-version="1.1.0.0"`). They are bumped together with
 `package.json` — never one without the other, never a hand-edited
-number in only one place.
+number in only one place. The 4-part form is not cosmetic:
+Windows version resources carry 4-part strings, and the CI
+read-back compares the strings — a 3-part `--build-version`
+stamps binary FILEVERSION DWORDs `1.1.0.0` but string values
+`1.1.0`, which failed the read-back on CI run #97 (2026-12-09).
+One split to know: `--build-version` fixes the `FileVersion`
+string only. The packager ties the `ProductVersion` string to
+`--app-version`, which must stay the semver `1.1.0` (the packaged
+`package.json` version and `app.getVersion()` must match repo
+`package.json`), so `pack:win32` runs
+`scripts/fix-exe-version-strings.mjs` after the packager to set
+the `ProductVersion` string to `1.1.0.0` with the same `resedit`
+library. The read-back gate itself is never relaxed.
 
 Implementation note (PP-138): @electron/packager v20 derives
 `productVersion = opts.appVersion` and `fileVersion =
