@@ -1,0 +1,34 @@
+// Penguin Peaks — SteamPipe app-build template (WS-STORE, brief §12).
+//
+// HOW TO USE (owner, after the app exists in Steamworks):
+//   1. Replace APPID below with the real app ID from Steamworks.
+//   2. Set "contentroot" to the directory holding the packaged Windows
+//      tree (the CI artifact: dist/PenguinPeaks-win32-x64/).
+//   3. Run from the Steamworks SDK ContentBuilder directory:
+//        steamcmd +run_app_build_http <path-to-this-file>
+//      (or the SDK's builder GUI — same file).
+//   4. Verify the uploaded build in Steamworks, set it live on the
+//      intended branch, and follow owner-upload-checklist.md.
+//
+// PLACEHOLDERS — nothing here is a real Steam identity:
+//   APPID        — the Steam app ID, assigned when the owner pays the
+//                  Steam Direct fee and creates the app (owner action 12).
+//   DEPOTID      — the Windows depot ID, created under that app.
+// Nothing in this file is submitted, uploaded, or purchased by writing it.
+"AppBuild"
+{
+	"appid"		"APPID"
+	"desc"		"Penguin Peaks 1.1.0 — Windows x64 (build from CI artifact penguin-peaks-win32-x64; gitSha recorded in build-info.json inside the asar)"
+	"buildoutput"	".\output"
+	"contentroot"	"C:\penguin-peaks\dist\PenguinPeaks-win32-x64"
+	"setlive"		""
+	"preview"		"0"
+	"local"		""
+	"depots"
+	{
+		"DEPOTID"
+		{
+			"filelist"	"depot_build.vdf"
+		}
+	}
+}

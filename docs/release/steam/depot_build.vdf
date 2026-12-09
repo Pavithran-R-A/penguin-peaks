@@ -1,0 +1,35 @@
+// Penguin Peaks — SteamPipe depot-build template (WS-STORE, brief §12).
+//
+// Windows x64 ONLY. This depot ships the packaged Windows tree exactly
+// as CI built it — no installer, no extra files, no platform variants.
+//
+// HOW TO USE (owner, after the app exists in Steamworks):
+//   1. Replace DEPOTID with the real Windows depot ID.
+//   2. Referenced by app_build.vdf ("filelist"). Run the app build;
+//      SteamPipe uploads this depot's contents.
+//
+// EXCLUSIONS — never ship these, even if they sit next to the content
+// root: *.pdb (debug symbols — none are produced), *.map (source maps),
+// tests/, docs/, node_modules/, .git/. Do not add a second platform to
+// this depot; a macOS/Linux build does not exist.
+"DepotBuild"
+{
+	"depotid"	"DEPOTID"
+	"contentroot"	"C:\penguin-peaks\dist\PenguinPeaks-win32-x64"
+	"filemapping"
+	{
+		"localpath"	"*"
+		"remotepath"	"."
+		"recursive"	"1"
+	}
+	"fileexclusion"
+	{
+		"localpath"	"*.pdb"
+		"remotepath"	"."
+	}
+	"fileexclusion"
+	{
+		"localpath"	"*.map"
+		"remotepath"	"."
+	}
+}
