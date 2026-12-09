@@ -2077,7 +2077,7 @@ var LEVEL_WORLD4_1 = {"checkpoints":[{"top":6.4,"x":1.2,"z":-451.2},{"top":7.0,"
 var LEVEL_WORLD4_2 = {"checkpoints":[{"top":6.2,"x":1.5,"z":-475},{"top":0.5,"x":3.8,"z":-515}],"decor":[{"scale":1.5,"top":7,"type":"crystal","x":8,"z":-475},{"scale":1,"top":5.2,"type":"lantern","x":-4,"z":-486},{"scale":1,"top":0.8,"type":"crystal","x":-6,"z":-508},{"scale":1,"top":0.5,"type":"pine","x":5,"z":-521},{"scale":0.8,"top":0.5,"type":"mound","x":-4.5,"z":-515.5}],"enemies":[{"axis":"x","range":1.2,"speed":1.5,"top":5.2,"type":"crab","x":-5,"z":-484},{"axis":"x","range":1.5,"speed":1.5,"top":0.8,"type":"crab","x":-2,"z":-510}],"fish":[{"x":0,"y":7.2,"z":-477},{"x":-5,"y":6.2,"z":-484},{"x":-2,"y":1.8,"z":-510},{"x":2,"y":1.5,"z":-516},{"x":6,"y":4.4,"z":-505},{"x":-3,"y":1.5,"z":-516},{"x":4,"y":6.6,"z":-483},{"x":-8,"y":3.5,"z":-508}],"fishRequired":7,"formatVersion":1,"goal":{"top":0.5,"x":0,"z":-520},"hazards":[{"top":0.8,"type":"spikes","x":0.5,"z":-511},{"top":4.2,"type":"collapsing-ice","x":3,"z":-490},{"top":3.8,"type":"collapsing-ice","x":3,"z":-496}],"id":"world4-level2","level":2,"mechanics":["walk","jump","doubleJump","slide","slippery","collapsingIce","vertical"],"name":"The Shard Descent","next":"world4-level3","notes":"Vertical descent: tops fall 7.0 to 0.5. TWO collapsing bridges gate the lower half: the descent bridge (platform index 4) and the second bridge (index 9) \u2014 the validator proves the goal is unreachable without them under the live double+dash model (no alternative edge exists). The mid checkpoint sits on the first descent ledge (index 1), immediately before the first bridge, so a fall costs seconds not progress. Camera must track the drop (M4). Secret ledge (index 5): reached by a single jump west from the bottom ledge (index 7, rise 1.7, gap 1.5); it sits 20.0 from the slippery ledge above, far past live double+dash range (16.12 at drop 2.7), so the bridges really are the only way down \u2014 the validator proves the gate. A side ledge (index 3) offers a second way down to the first bridge, so the upper half is not a single-file corridor. Fish #3 sits 4.47 from the goal centre, outside the 3.4 goal radius, so it cannot auto-complete on pickup.","par":{"goldTime":19,"silverTime":22},"platforms":[{"d":9,"top":7,"w":11,"x":0,"z":-468},{"d":5,"top":6.2,"w":5,"x":0,"z":-477},{"d":4,"slippery":true,"top":5.2,"w":5,"x":-5,"z":-484},{"d":3,"top":5.6,"w":4,"x":4,"z":-483},{"d":4,"top":4.2,"w":4,"x":3,"z":-490},{"d":4,"top":2.5,"w":4,"x":-8,"z":-508},{"d":4,"top":3.4,"w":4,"x":6,"z":-505},{"d":5,"top":0.8,"w":5,"x":-2,"z":-510},{"d":9,"top":0.5,"w":11,"x":0,"z":-518},{"d":4,"top":3.8,"w":4,"x":3,"z":-496}],"prev":"world4-level1","secrets":[{"fishIndex":7,"hint":"A fish hides on a ledge west of the lowest descent ledge \u2014 jump from the bottom ledge and look below.","id":"w4l2-under-bridge"}],"spawn":{"x":0,"y":7,"z":-466},"teach":{"body":"This cavern drops straight down! Drop from ledge to ledge \u2014 you cannot climb back up the way you came. The collapsing bridge is the only way down: cross it without stopping, and mind the ledge underneath it.","title":"\u2b07\ufe0f The Shard Descent"},"theme":{"ambience":"cave-drip","crystal":true,"fillIntensity":0.8,"fog":1657138,"hemiGround":2301824,"hemiIntensity":1.0,"hemiSky":13356032,"music":"crystal-caverns","sea":862003,"seaGlow":0.05,"skyBottom":3035734,"skyTop":1052685,"sunColor":16762445,"sunIntensity":1.1},"unlocks":3,"world":4};
 /* ==== END src/levels/world4-level2.json ==== */
 /* ==== BEGIN src/levels/world4-level3.json ==== */
-var LEVEL_WORLD4_3 = {"checkpoints":[{"top":4.2,"x":1.5,"z":-553.5},{"top":10.2,"x":3.8,"z":-576}],"decor":[{"scale":2,"top":10.2,"type":"crystal","x":-3,"z":-579},{"scale":1.5,"top":1.9,"type":"arch","x":-1,"z":-536},{"scale":1,"top":1.2,"type":"crystal","x":6,"z":-528},{"scale":1,"top":5.2,"type":"lantern","x":-5,"z":-560},{"scale":1,"top":10.2,"type":"pine","x":5,"z":-581}],"enemies":[{"axis":"x","range":1.2,"speed":1.5,"top":5.2,"type":"crab","x":-4,"z":-562},{"axis":"x","range":1.6,"speed":1.8,"top":3.4,"type":"crab","x":-2,"z":-547}],"fish":[{"x":0,"y":2.2,"z":-526},{"x":-2,"y":4.4,"z":-545.2},{"x":0,"y":5.2,"z":-555},{"x":-4,"y":6.2,"z":-562},{"x":-2,"y":11.2,"z":-575},{"x":-4,"y":11.2,"z":-578},{"x":3,"y":7.2,"z":-539},{"x":8,"y":7,"z":-542},{"x":9,"y":10.8,"z":-580}],"fishRequired":7,"formatVersion":1,"goal":{"top":10.2,"x":0,"z":-582},"hazards":[{"top":1.2,"type":"spikes","x":1.5,"z":-526},{"top":1.9,"type":"collapsing-ice","x":-5,"z":-533},{"top":6.2,"type":"collapsing-ice","x":3,"z":-569},{"top":3.4,"type":"spikes","x":-4.2,"z":-547},{"top":3.4,"type":"spikes","x":0.5,"z":-548}],"id":"world4-level3","level":3,"mechanics":["walk","jump","doubleJump","slide","movingPlatform","slippery","collapsingIce","vertical"],"name":"Heart of the Crystal","next":null,"notes":"World 4 finale: slippery + collapsing + moving platforms combined. The moving-platform fish (index 6) sits at the platform's base centre (x 3, z -232), so it stays over the platform at every patrol phase (range 2.0 <= d/2) \u2014 the loader must either parent it to the platform or the player collects it during the pass; either way it is always collectible. Both collapsing platforms are gates here (mastery level): no alternative route past either \u2014 the moving platform is raised to top 6.2, a rise of 5.0 from the slippery ledge, above the effective double-jump ceiling (4.59 = 3.99 apex + 0.6 landing tolerance), so it can only be boarded from platform index 2; the Heart island is raised to top 10.2, a rise of 5.0 from the slippery ledge, so the second collapse must be crossed \u2014 the validator proves both gates under the live double+dash model; the mid checkpoint on platform index 6 sits after the first collapse so a fall at the second costs only the climb from there. The Heart (decor crystal, scale 2.0, on the goal island) is the world landmark. Crystal hazards are schema spikes rendered as crystal under the World 4 theme (M4: no new enemy/hazard type). Gold par 28 is the best of 5 prover runs, silver 31 the slowest (M4).","par":{"goldTime":28,"silverTime":31},"platforms":[{"d":9,"top":0.5,"w":11,"x":0,"z":-518},{"d":5,"slippery":true,"top":1.2,"w":5,"x":0,"z":-526},{"d":4,"top":1.9,"w":5,"x":-5,"z":-533},{"d":4,"move":{"axis":"z","range":2,"speed":1.2},"top":6.2,"w":4,"x":3,"z":-539},{"d":5,"top":3.4,"w":6,"x":-2,"z":-547},{"d":4,"top":6,"w":4,"x":8,"z":-542},{"d":5,"top":4.2,"w":6,"x":0,"z":-555},{"d":5,"slippery":true,"top":5.2,"w":5,"x":-4,"z":-562},{"d":4,"top":6.2,"w":4,"x":3,"z":-569},{"d":10,"top":10.2,"w":12,"x":0,"z":-579},{"d":4,"top":9.8,"w":4,"x":9,"z":-580}],"prev":"world4-level2","secrets":[{"fishIndex":7,"hint":"A high crystal ledge east of the moving platform \u2014 double-jump from the platform at its closest pass, or from the gauntlet island.","id":"w4l3-high-ledge"},{"fishIndex":8,"hint":"Behind the Crystal Heart, a ledge climbs higher still \u2014 double-jump from the Heart island's east edge.","id":"w4l3-heart-ledge"}],"spawn":{"x":0,"y":0.5,"z":-516},"theme":{"ambience":"cave-drip","crystal":true,"fillIntensity":0.8,"fog":1657138,"hemiGround":2301824,"hemiIntensity":1.0,"hemiSky":13356032,"music":"crystal-caverns","sea":862003,"seaGlow":0.05,"skyBottom":3035734,"skyTop":1052685,"sunColor":16762445,"sunIntensity":1.1},"unlocks":null,"world":4};
+var LEVEL_WORLD4_3 = {"checkpoints":[{"top":4.2,"x":1.5,"z":-553.5},{"top":10.2,"x":3.8,"z":-576}],"decor":[{"scale":2,"top":10.2,"type":"crystal","x":-3,"z":-579},{"scale":1.5,"top":1.9,"type":"arch","x":-1,"z":-536},{"scale":1,"top":1.2,"type":"crystal","x":6,"z":-528},{"scale":1,"top":5.2,"type":"lantern","x":-5,"z":-560},{"scale":1,"top":10.2,"type":"pine","x":5,"z":-581}],"enemies":[{"axis":"x","range":1.2,"speed":1.5,"top":5.2,"type":"crab","x":-4,"z":-562},{"axis":"x","range":1.6,"speed":1.8,"top":3.4,"type":"crab","x":-2,"z":-547}],"fish":[{"x":0,"y":2.2,"z":-526},{"x":-2,"y":4.4,"z":-545.2},{"x":0,"y":5.2,"z":-555},{"x":-4,"y":6.2,"z":-562},{"x":-2,"y":11.2,"z":-575},{"x":-4,"y":11.2,"z":-578},{"x":3,"y":7.2,"z":-539},{"x":8,"y":7,"z":-542},{"x":9,"y":10.8,"z":-580}],"fishRequired":7,"formatVersion":1,"goal":{"top":10.2,"x":0,"z":-582},"hazards":[{"top":1.2,"type":"spikes","x":1.5,"z":-526},{"top":2.2,"type":"collapsing-ice","x":-5,"z":-533},{"top":6.2,"type":"collapsing-ice","x":3,"z":-569},{"top":3.4,"type":"spikes","x":-4.2,"z":-547},{"top":3.4,"type":"spikes","x":0.5,"z":-548}],"id":"world4-level3","level":3,"mechanics":["walk","jump","doubleJump","slide","movingPlatform","slippery","collapsingIce","vertical"],"name":"Heart of the Crystal","next":null,"notes":"World 4 finale: slippery + collapsing + moving platforms combined. The moving-platform fish (index 6) sits at the platform's base centre (x 3, z -232), so it stays over the platform at every patrol phase (range 2.0 <= d/2) — the loader must either parent it to the platform or the player collects it during the pass; either way it is always collectible. Both collapsing platforms are gates here (mastery level): no alternative route past either — the moving platform is raised to top 6.2, a rise of 5.0 from the slippery ledge, above the effective double-jump ceiling (4.59 = 3.99 apex + 0.6 landing tolerance), so it can only be boarded from platform index 2; the Heart island is raised to top 10.2, a rise of 5.0 from the slippery ledge, so the second collapse must be crossed — the validator proves both gates under the live double+dash model; the mid checkpoint on platform index 6 sits after the first collapse so a fall at the second costs only the climb from there. The Heart (decor crystal, scale 2.0, on the goal island) is the world landmark. Crystal hazards are schema spikes rendered as crystal under the World 4 theme (M4: no new enemy/hazard type). Gold par 28 is the best of 5 prover runs, silver 31 the slowest (M4). PP-132 (WS-FIX6 2026-12-07): staging platform index 2 raised 1.9 -> 2.2 (with its collapsing-ice hazard host, which must match the platform top exactly): the moving-platform boarding rise from this platform drops 4.3 -> 4.0, giving a 0.43 u margin over the live double-jump ceiling (4.43 max rise) at every patrol phase — the mid-southbound phase previously failed at the exact south extreme (0.13 u margin). The gate is unchanged: the rise from the slippery ledge (top 1.2) to the platform (top 6.2) is still 5.0, above the 4.59 ceiling, so the platform can still only be boarded from index 2.","par":{"goldTime":28,"silverTime":31},"platforms":[{"d":9,"top":0.5,"w":11,"x":0,"z":-518},{"d":5,"slippery":true,"top":1.2,"w":5,"x":0,"z":-526},{"d":4,"top":2.2,"w":5,"x":-5,"z":-533},{"d":4,"move":{"axis":"z","range":2,"speed":1.2},"top":6.2,"w":4,"x":3,"z":-539},{"d":5,"top":3.4,"w":6,"x":-2,"z":-547},{"d":4,"top":6,"w":4,"x":8,"z":-542},{"d":5,"top":4.2,"w":6,"x":0,"z":-555},{"d":5,"slippery":true,"top":5.2,"w":5,"x":-4,"z":-562},{"d":4,"top":6.2,"w":4,"x":3,"z":-569},{"d":10,"top":10.2,"w":12,"x":0,"z":-579},{"d":4,"top":9.8,"w":4,"x":9,"z":-580}],"prev":"world4-level2","secrets":[{"fishIndex":7,"hint":"A high crystal ledge east of the moving platform — double-jump from the platform at its closest pass, or from the gauntlet island.","id":"w4l3-high-ledge"},{"fishIndex":8,"hint":"Behind the Crystal Heart, a ledge climbs higher still — double-jump from the Heart island's east edge.","id":"w4l3-heart-ledge"}],"spawn":{"x":0,"y":0.5,"z":-516},"theme":{"ambience":"cave-drip","crystal":true,"fillIntensity":0.8,"fog":1657138,"hemiGround":2301824,"hemiIntensity":1.0,"hemiSky":13356032,"music":"crystal-caverns","sea":862003,"seaGlow":0.05,"skyBottom":3035734,"skyTop":1052685,"sunColor":16762445,"sunIntensity":1.1},"unlocks":null,"world":4};
 /* ==== END src/levels/world4-level3.json ==== */
 /* PP-55: the single campaign registry lives below, after ALL the
    level data (it is built from the manifest, in manifest order) —
@@ -2162,8 +2162,52 @@ function worldWinAch(w){ var m=worldManifest(w); return m?m.winAch||null:null; }
 function worldSecretAch(w){ var m=worldManifest(w); return m?m.secretAch||null:null; }
 function worldWinText(w){ var m=worldManifest(w); return m?m.winText||null:null; }
 function worldLevels(w){ return ALL_LEVELS.filter(function(lv){ return lv.world===w; }); }
+/* WS-FIX5 (PP-125/PP-126): the authoritative completion predicates.
+   A level counts as complete only when it is genuinely complete in
+   THIS run (G.levelsDone — set by completeLevel() on a real goal
+   completion with fishRequired met, never by traversal, unlocks or
+   save edits). Every mandatory level in the campaign is a level in
+   ALL_LEVELS; every mandatory level in a world is a level in
+   worldLevels(w). There are no optional levels in the shipped
+   campaign — if one is ever added it must be excluded here and in
+   the manifest, not silently counted. */
+function isWorldComplete(w){
+  var lvs=worldLevels(w);
+  if(!lvs.length)return false;
+  for(var i=0;i<lvs.length;i++){ if(!G.levelsDone[lvs[i].id])return false; }
+  return true;
+}
+function isCampaignComplete(){
+  if(!ALL_LEVELS.length)return false;
+  for(var i=0;i<ALL_LEVELS.length;i++){ if(!G.levelsDone[ALL_LEVELS[i].id])return false; }
+  return true;
+}
 function worldFishTotal(w){ var t=0; worldLevels(w).forEach(function(lv){ t+=lv.fish.length; }); return t; }
 function totalFish(){ var t=0; ALL_LEVELS.forEach(function(lv){ t+=lv.fish.length; }); return t; }
+/* WS-NEW6 (PP-150): physics constants, initialized HERE — before
+   campaignIndex()/campaignFingerprint() are first called (save
+   construction, ~line 4044). They used to be declared with the
+   step()/loop() code, AFTER the save is constructed — so a
+   campaignFingerprint() computed at load time hashed `undefined`
+   for every named rule and stamped a phantom revision
+   (pp1-fd8e3676 at construction vs pp1-90b5e508 after boot, proven
+   2026-12-08). The fingerprint is the stable gameplay revision
+   identifier: it must be the same value at load time and at win
+   time. These are literal assignments with no dependencies, so
+   moving them earlier changes no runtime behaviour — step()/loop()
+   read them only after boot, as before. */
+   /* M2 movement tuning: slightly longer coyote time + jump buffer
+   (0.13 -> 0.16 s) and stronger air control (10 -> 14) — the audit
+   asked for tuned acceleration, air control, jump arcs and coyote
+   time, and the fixed-timestep physics makes these values
+   frame-rate independent. */
+var SPEED=7.2, GRAV=26, JUMP=10.5;
+var COYOTE_TIME=0.16, JUMP_BUFFER=0.16, AIR_ACCEL=14;
+   /* Fixed-timestep loop: the game advances by exactly FIXED_DT,
+   however long the rendered frame took, so game time no longer
+   depends on frame rate. Up to MAX_STEPS_PER_FRAME steps (0.5 s)
+   run per frame. */
+var FIXED_DT=1/60, MAX_STEPS_PER_FRAME=30;
 /* PP-52: the campaign index the SaveStore validates against — level
    ids plus each world's fish total, straight from the level data.
    PP-72/PP-73/PP-80: it also carries per-level fish totals and secret
@@ -2174,6 +2218,14 @@ function campaignIndex(){
   var idx={levelIds:[],worldFish:{},levelFish:{},levelSecrets:{},worldLevels:{},levels:ALL_LEVELS.length,worlds:CAMPAIGN_MANIFEST.worlds.length};
   ALL_LEVELS.forEach(function(lv){ idx.levelIds.push(lv.id); idx.worldFish[lv.world]=(idx.worldFish[lv.world]||0)+lv.fish.length; idx.levelFish[lv.id]=lv.fish.length; idx.levelSecrets[lv.id]=(lv.secrets||[]).map(function(s){ return s.id; }); });
   CAMPAIGN_MANIFEST.worlds.forEach(function(w){ idx.worldLevels[w.id]=w.levels.length; });
+  /* WS-NEW6 (PP-150): the stable gameplay revision identifier — the
+     campaign content fingerprint (PP-127) — rides on the index so the
+     save module can stamp historical records with the revision they
+     were (or were not) set on, without the module knowing game rules.
+     campaignFingerprint() is a hoisted function declaration, so this
+     call is valid even though its definition appears later in the
+     file; it is computed live from ALL_LEVELS on every call. */
+  idx.fingerprint=campaignFingerprint();
   return idx;
 }
 /* The z-range of one level's platforms (cached): levelAtZ uses it to
@@ -2419,6 +2471,14 @@ var objectiveMarker=new THREE.Mesh(new THREE.ConeGeometry(0.34,0.7,4),new THREE.
 scene.add(objectiveMarker);
 
 /* ============ GAME STATE ============ */
+/* WS-FIX9 (PP-158b, REAUDIT-B F-05): the game version, rendered in
+   Settings (renderSettingsPanel) so the support draft's "shown in
+   Settings" is true. The renderer is sandboxed (no Node fs, no
+   fetch of build-info.json from inside the asar), so the version is
+   a constant here — pinned equal to package.json / build-info.json
+   by tests/test-pp158.js, and bumped in the same commit as any
+   package.json version bump. */
+var GAME_VERSION='1.1.0';
 var G={
   state:'start', /* start | playing | paused | won | over */
   fish:0, hearts:3, time:0,
@@ -2477,6 +2537,32 @@ var G={
      its own start is snapshotted here first and completeLevel()
      reads it back. Cleared per run by resetGame(). */
   _levelStartById:{},
+  /* WS-FIX5 (PP-128): per-level ACCUMULATED eligible elapsed time,
+     keyed by level id. Band entry restarts the shared levelStartTime
+     (the current continuous stay) while fish persist across the
+     excursion — so the snapshot-based time alone can shrink to the
+     final stay. The accumulator counts every fixed step played while
+     the run's authority was this level, across band crossings, and
+     completeLevel() records max(snapshot time, accumulated time):
+     backtracking can never shorten a record, and the F-01 snapshot
+     behaviour for the checkpoint path is preserved (the snapshot
+     still wins whenever it is the larger, honest value). ATTEMPT
+     BOUNDARY: the accumulator for a level (re)starts when the run's
+     progression advances INTO it — completeLevel() chaining after
+     the previous level genuinely completes, or run start
+     (resetGame()). Time spent in a level's band during an EARLIER
+     level's leg (e.g. W2-L1 fish sitting past its goal, inside
+     W2-L2's band — the prover spends ~17 s there) is that leg's
+     time, not this level's attempt: without the chaining reset the
+     prover's W2-L2 records 38.28 s instead of its honest leg time
+     21.22 s. Band adoption itself never resets (the return leg of
+     a backtracking excursion must keep the earlier stay). WS-FIX7
+     (PP-140): the chaining reset is gated on pre-collection — it
+     fires only when G.levelFish[next.id] is empty/zero; fish
+     already collected for the next level mean the accumulated time
+     is real work on it and must be kept. Cleared per run by
+     resetGame(); consumed when the level completes. */
+  _levelElapsedById:{},
   levelSecrets:[], teachShown:{},
   _gustToastFor:null
 };
@@ -2568,6 +2654,21 @@ function isFinalLevel(id){ return nextLevel(id)===null; }
 function themeFor(level){
   return Object.assign({},SUNSET_THEME,level?level.theme||{}:{});
 }
+/* WS-NEW6 (PP-149): the ONE authoritative competitive-eligibility
+   policy, shared by competitive records, time medals, achievement
+   unlocks and results messaging. A run is competitive exactly when
+   its clock is trustworthy: !G.runInvalid. G.runInvalid is set by
+   the loop() stall/exception paths (PP-129) and cleared only by a
+   fresh run (resetGame/startGame). Every competitive decision reads
+   THIS function — recordLevelRun's `valid` flag, winGame()/winWorld()
+   record guards, the Speedy achievement gate and medalLines() all
+   reduce to it — so no second policy can drift from it. A
+   noncompetitive run still earns legitimate completion and collection
+   progress (levelsDone, foundFish, wins, ACH_FIRST_WIN, world
+   unlocks) — only competitive TIME claims (bestTime/bestRuns/world
+   bests, time medals, Speedy) are withheld, and the results screen
+   says so instead of showing a medal next to a disclaimer. */
+function competitiveEligible(){ return !G.runInvalid; }
 /* PP-55: the medal rule, identical everywhere (GDD §6): gold needs all
    fish AND the gold par; silver needs all-but-one AND the silver par.
    A level with no par (Worlds 1-3) uses the 120/180 defaults — the
@@ -2683,6 +2784,62 @@ function campaignSilverTime(){
   ALL_LEVELS.forEach(function(lv){ t+=((lv.par||{}).silverTime||180); });
   return t;
 }
+/* WS-FIX5 (PP-127): the campaign content fingerprint — the revision
+   competitive records are stamped with. Counts alone ({levels:24,
+   worlds:8}) cannot distinguish two different 24-level campaigns,
+   so a record set on easy geometry could never be told from one set
+   on hard geometry. The fingerprint is a stable hash over, per
+   level (in manifest order): the whole normalized level object
+   minus purely visual data (name, notes, theme palettes, decor) —
+   geometry, physics, objectives, timing rules and difficulty
+   settings included; plus the global gameplay rules (fixed
+   timestep, step cap, stall/halt rules) and movement constants.
+   A re-skin must not retire records.
+   Computed live from ALL_LEVELS on every call (no cache — a content
+   change must change the stamp immediately, including in tests that
+   mutate level data after boot). Deterministic: same content, same
+   stamp, on every load. */
+function stableStringify(v){
+  if(v===null||typeof v!=='object')return JSON.stringify(v);
+  if(Array.isArray(v))return '['+v.map(stableStringify).join(',')+']';
+  var keys=Object.keys(v).sort();
+  return '{'+keys.map(function(k){ return JSON.stringify(k)+':'+stableStringify(v[k]); }).join(',')+'}';
+}
+function fnv1aHex(str){
+  var h=0x811c9dc5;
+  for(var i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193); }
+  return ('0000000'+(h>>>0).toString(16)).slice(-8);
+}
+function campaignFingerprint(){
+  /* Per level: the whole normalized level object minus purely visual
+     data (name, notes, theme palettes, decor) — so any present or
+     future gameplay field (platforms incl. slippery/litBy/seg/
+     shelter/move, fish, fishRequired, goal, spawn, par, mechanics,
+     enemies, hazards, checkpoints, secrets, puzzles, teach, prev/
+     next/unlocks) is covered automatically, while a re-skin never
+     retires records. normalizeLevel() deep-copies + fills defaults
+     at load, so the objects are stable after boot. */
+  var perLevel=ALL_LEVELS.map(function(lv){
+    var copy={};
+    Object.keys(lv).sort().forEach(function(k){
+      if(k==='name'||k==='notes'||k==='theme'||k==='decor')return;
+      copy[k]=lv[k];
+    });
+    return copy;
+  });
+  /* Global rules: named constants where they exist as vars; literals
+     only where the code holds them inline (dash/slide/stall — see
+     step() ~5450/5470 and loop() ~6220/6240). If a literal changes,
+     this object must change with it — that IS the revision. */
+  var rules={
+    fixedDt:FIXED_DT, maxStepsPerFrame:MAX_STEPS_PER_FRAME,
+    stallCapSeconds:1.0, maxConsecutiveFailures:30,
+    speed:SPEED, gravity:GRAV, jump:JUMP,
+    coyoteTime:COYOTE_TIME, jumpBuffer:JUMP_BUFFER, airAccel:AIR_ACCEL,
+    dashSpeed:25, dashTime:0.18, dashCooldown:0.9, slideSpeed:11
+  };
+  return 'pp1-'+fnv1aHex(stableStringify({levels:perLevel,rules:rules}));
+}
 /* PP-81: build accounting — what the boot construction created, and
    how much of it has been released again. */
 function campaignResources(){
@@ -2719,26 +2876,65 @@ function completeLevel(){
      starts now. */
   var savedStart=(G._levelStartById&&G._levelStartById[level.id]!==undefined)?G._levelStartById[level.id]:G.levelStartTime;
   var time=G.time-savedStart;
+  /* WS-FIX5 (PP-128): the recorded time is the run's ELIGIBLE time
+     in this level — the F-01 snapshot time above, or the accumulated
+     time across band crossings, whichever is larger. A band excursion
+     restarts the shared timer while fish persist, so the snapshot
+     time alone can shrink to the final stay; the accumulator counts
+     every step played under this level's authority. The snapshot
+     still wins on the checkpoint path (it covers the checkpoint-to-
+     goal interval the accumulator attributes to the next level), so
+     ordinary times are unchanged. */
+  if(G._levelElapsedById&&G._levelElapsedById[level.id]!==undefined)time=Math.max(time,G._levelElapsedById[level.id]);
   var secrets=(level.secrets||[]).filter(function(s){ return G.levelSecrets.indexOf(s.id)>=0; }).map(function(s){ return s.id; });
   var medal=medalFor(level,fish,time);
-  saveStore.recordLevelRun(saveData,level.id,{fish:fish,time:time,medal:medal,secretsFound:secrets,completed:true,valid:!G.runInvalid});
+  saveStore.recordLevelRun(saveData,level.id,{fish:fish,time:time,medal:medal,secretsFound:secrets,completed:true,valid:competitiveEligible(),fingerprint:campaignFingerprint()});
   G.levelsDone[level.id]=true;
   if(G._levelStartById)delete G._levelStartById[level.id];
+  if(G._levelElapsedById)delete G._levelElapsedById[level.id]; /* PP-128: this attempt's accumulation is consumed */
   var idx=ALL_LEVELS.indexOf(level);
   var next=(idx>=0&&idx<ALL_LEVELS.length-1)?ALL_LEVELS[idx+1]:null;
+  /* WS-FIX5 (PP-125/PP-126): winning is decided by the authoritative
+     predicates, not by reaching a final level. A world completes only
+     when EVERY mandatory level in it is genuinely complete in this
+     run, and the campaign only when every mandatory level is — so
+     completing the final level early (or a world's final level with
+     siblings unplayed) completes the LEVEL, records its run and
+     persists, but wins nothing: the player backtracks, completes the
+     missing objectives, and the win fires here the moment the last
+     one lands (any level can be the last one). The old code won the
+     campaign / completed the world / unlocked the next world from
+     the final level alone, with no levelsDone check anywhere. */
+  if(G.mode==='adventure'&&isWorldComplete(level.world))onWorldComplete(level.world);
+  if(G.mode==='adventure'&&isCampaignComplete()){ winGame(); return; }
+  if(G.mode==='world'&&isWorldComplete(G.world)){ winWorld(); return; }
+  /* The campaign's final level with the campaign still incomplete,
+     or a world's final level with the world still incomplete: the
+     level is done and saved (its completion is genuine progress),
+     but there is no win and no unlock. The run stays live so the
+     player can go back for the missing levels. */
+  /* WS-NEW6 (PP-149): the level-completion toast is results messaging
+     too — a noncompetitive run must not be told it earned a medal.
+     Completion and collection are genuine and stay; only the medal
+     claim is withheld, with the reason named. */
+  var levelToast=competitiveEligible()
+    ? '✅ '+level.name+' complete! '+medal.toUpperCase()+' medal — '+fish+'/'+level.fish.length+' fish in '+fmtTime1(time)
+    : '✅ '+level.name+' complete! '+fish+'/'+level.fish.length+' fish in '+fmtTime1(time)+' — practice run, no medal (interrupted: time not recorded)';
+  if(!next){ persist(); toast(levelToast,3000); updateHUD(); return; }
+  if(G.mode==='world'&&isFinalLevel(level.id)){ persist(); toast(levelToast,3000); updateHUD(); return; }
+  /* PP-74: the campaign's final level completes its world too — the
+     final world's win achievement fires here in adventure mode
+     (winGame() only grants the campaign win). (Now handled by the
+     predicate above; the boundary call below is subsumed by it and
+     must NOT fire for an incomplete world.) */
   /* The campaign's final level wins the campaign in adventure mode
      and the world in world mode. A world's final level ALSO wins the
      world in world mode — a world run never advances into the next
      world (the old per-world completers called winWorld() here). */
-  /* PP-74: the campaign's final level completes its world too — the
-     final world's win achievement fires here in adventure mode
-     (winGame() only grants the campaign win). */
-  if(!next){ if(G.mode==='adventure'){ onWorldComplete(level.world); winGame(); } else winWorld(); return; }
-  if(G.mode==='world'&&isFinalLevel(level.id)){ winWorld(); return; }
   /* PP-74: crossing a world boundary in adventure mode completes the
      world just left — its win achievement fires here, not only on a
-     separate world-mode run. */
-  if(G.mode==='adventure'&&next.world>level.world)onWorldComplete(level.world);
+     separate world-mode run. (Subsumed by the predicate check above:
+     the world is complete exactly when its last level completes.) */
   /* PP-97: chaining is restored here (it was removed in an earlier
      draft). pp12/pp74/pp75 require completeLevel() to chain the
      authority forward in adventure mode too; the PP-97 invariant —
@@ -2748,8 +2944,31 @@ function completeLevel(){
      still incomplete. Chaining plus that re-adoption satisfies both. */
   G.levelId=next.id; G.levelStartTime=G.time;
   if(G._levelStartById)delete G._levelStartById[next.id]; /* WS-FIX4 (F-01): the next level's stay starts now — a snapshot from an earlier bypass crossing is stale. */
+  /* WS-FIX5 (PP-128): the next level's attempt starts now — restart
+     its accumulated time (see _levelElapsedById). Time spent in its
+     band during earlier levels' legs is not part of this attempt.
+     Band adoption never resets; only this progression event does.
+     WS-FIX7 (PP-140): the reset is gated on pre-collection — it
+     fires only when no fish were collected for the next level yet
+     (G.levelFish[next.id] empty/zero). If fish WERE already
+     collected for it, the accumulated time is this run's real work
+     on that level (done during the current level's leg, with the
+     fish to prove it) and must be kept: resetting it records a
+     ~2 s GOLD for ~20 s of pre-chain play. The prover reference
+     is preserved: during the prover's ~17 s in W2-L2's band it
+     collects W2-L1 fish, leaving levelFish[W2-L2] == 0, so the
+     reset still fires there (test-pp140 control + regenerated
+     proof-campaign.json). */
+  if(G._levelElapsedById&&!(G.levelFish&&(G.levelFish[next.id]||0)))G._levelElapsedById[next.id]=0;
   if(G.mode==='world')G.spawn.set(next.spawn.x,next.spawn.y,next.spawn.z);
-  if(next.world>level.world&&saveData.unlockedWorld<next.world){ saveData.unlockedWorld=next.world; renderLevelSelect(); }
+  /* WS-FIX5 (PP-126): crossing into the next world unlocks it in
+     level select ONLY when the world just left is genuinely
+     complete — completing a world's final level with siblings
+     unplayed used to unlock the next world for free (the chaining
+     code ran before any predicate existed). The run's authority
+     still chains north (the player can backtrack: position-follow
+     re-adopts earlier levels); only the durable unlock is gated. */
+  if(next.world>level.world&&isWorldComplete(level.world)&&saveData.unlockedWorld<next.world){ saveData.unlockedWorld=next.world; renderLevelSelect(); }
   if(G.level<next.world)G.level=next.world;
   /* WS-REZ (PP-107): grant the next level's moves here, not only on
      the end checkpoint. The checkpoint grant (below, ~5141) never fires
@@ -2776,7 +2995,12 @@ function completeLevel(){
      The old code persisted right after the record and never again,
      so the unlock it earned lived only in memory. */
   persist();
-  toast('✅ '+level.name+' complete! '+medal.toUpperCase()+' medal — '+fish+'/'+level.fish.length+' fish in '+fmtTime1(time),3000);
+  /* WS-FIX9 (PP-159, REAUDIT-A F-01): the chaining toast is results
+     messaging too — use the already-computed levelToast, which withholds
+     the medal claim (naming the practice-run reason) on an interrupted
+     run. The raw medal toast here awarded GOLD to interrupted runs on
+     every intermediate level (23 of 24 in adventure mode). */
+  toast(levelToast,3000);
   maybeShowTeach(next);
   updateHUD();
 }
@@ -2970,10 +3194,69 @@ function isPlausibleSave(parsed) {
       Math.floor(parsed.unlockedWorld) === parsed.unlockedWorld &&
       parsed.unlockedWorld >= 1 && parsed.unlockedWorld <= 8) return true;
   var isMap = function (v) { return v && typeof v === 'object' && !Array.isArray(v); };
-  if (isMap(parsed.ach) || isMap(parsed.worldBest) || isMap(parsed.levels)) return true;
+  /* WS-NEW6 (PP-147): an EMPTY map is not save-shaped. {"schemaVersion":3,
+     "levels":{}} used to count as plausible (isMap(levels) was true), so
+     load() returned 'ok' with an empty profile while a valid backup sat
+     unused. A map counts only when it holds at least one entry, and a
+     levels map counts only when at least one entry is a recognisable
+     per-level record (an object carrying a record field). The same rule
+     covers ach (at least one true entry) and worldBest (at least one
+     null-or-record entry). A genuine save always carries well-shaped
+     numeric core fields anyway, so this tightens only fragments. */
+  /* WS-FIX9 (PP-161, REAUDIT-A F-03): the record test is now
+     PROGRESS-aware, not shape-only. An entry carrying only
+     zero/false/empty values (bestFish 0, completed false,
+     medal 'none', empty secretsFound/foundFish) is a fragment with no
+     progress — it used to count as save-shaped and block a valid
+     backup. A levels entry counts only when it shows progress
+     (bestFish>0, bestTime>0, medal other than 'none',
+     completed===true, non-empty secretsFound/foundFish). */
+  var hasRecordEntry = function (m) {
+    return Object.keys(m).some(function (k) {
+      var e = m[k];
+      if (!e || typeof e !== 'object' || Array.isArray(e)) return false;
+      if (typeof e.bestFish === 'number' && e.bestFish > 0) return true;
+      if (typeof e.bestTime === 'number' && e.bestTime > 0) return true;
+      if (typeof e.medal === 'string' && e.medal !== 'none' && e.medal !== '') return true;
+      if (e.completed === true) return true;
+      if (Array.isArray(e.secretsFound) && e.secretsFound.length > 0) return true;
+      if (Array.isArray(e.foundFish) && e.foundFish.length > 0) return true;
+      return false;
+    });
+  };
+  if (isMap(parsed.levels) && hasRecordEntry(parsed.levels)) return true;
+  if (isMap(parsed.ach) && Object.keys(parsed.ach).some(function (k) { return parsed.ach[k] === true; })) return true;
+  /* WS-FIX9 (PP-161): a worldBest entry counts only when it shows
+     progress (time>0 or fish>0). A null entry is the "no best yet"
+     sentinel and {time:0,fish:0} is a zero record — neither is
+     progress, and both used to count as save-shaped. */
+  if (isMap(parsed.worldBest) && Object.keys(parsed.worldBest).some(function (k) {
+    var e = parsed.worldBest[k];
+    return e && typeof e === 'object' && !Array.isArray(e) &&
+      ((typeof e.time === 'number' && isFinite(e.time) && e.time > 0) ||
+       (typeof e.fish === 'number' && isFinite(e.fish) && e.fish > 0));
+  })) return true;
   var b = isMap(parsed.settings) ? parsed.settings.bindings : undefined;
   if (b && typeof b === 'object' && !Array.isArray(b) && Object.keys(b).length > 0) return true;
   return false;
+}
+
+/* WS-NEW6 (PP-147): the minimum structural requirements, per supported
+ * save schema, that isPlausibleSave() enforces. Documented here so a
+ * future schema change updates the contract in one place:
+ *  - v1 (no/non-numeric schemaVersion): at least one well-shaped numeric
+ *    core field (bestZone[3] / lifetimeFish / wins / bestTime /
+ *    unlockedWorld). v1 never wrote levels/ach/worldBest maps.
+ *  - v2 (schemaVersion 2): the v1 core fields, or a non-empty worldBest
+ *    / ach map, or a settings table with a non-empty bindings object.
+ *  - v3 (schemaVersion 3): the v2 fields, or a non-empty levels map
+ *    holding at least one recognisable per-level record.
+ * A schemaVersion alone never counts, and an empty map never counts —
+ * {"schemaVersion":3,"levels":{}} is not a save under any schema. */
+function minSaveRequirements(version) {
+  if (version === 1) return 'v1: one well-shaped numeric core field (bestZone/lifetimeFish/wins/bestTime/unlockedWorld)';
+  if (version === 2) return 'v2: v1 core field, or non-empty worldBest/ach map, or settings with non-empty bindings';
+  return 'v3: v2 fields, or a non-empty levels map with at least one recognisable per-level record';
 }
 
 /* PP-61/PP-93: the core-shape check shared by the save side and the
@@ -3146,7 +3429,7 @@ function defaultSave() {
     worldBest: { 1: null, 2: null, 3: null },
     levels: {},                    // v3: levelId -> record (see below)
     cosmetics: { owned: ['scarf-red'], equipped: { scarf: 'scarf-red', hat: null, trail: null } },
-    bestRuns: {},                  // v3: levelId -> { time, valid, fish }
+    bestRuns: {},                  // v3: levelId -> { time, valid, fish, fingerprint } (PP-127)
     // PP-72: competitive-record versioning. bestTimeCampaign stamps
     // the campaign the current bestTime was set on ({levels, worlds});
     // a record whose version mismatches the current campaign is
@@ -3154,7 +3437,21 @@ function defaultSave() {
     // the same idea as a `levels` field (see sanitize()).
     bestTimeCampaign: null,
     legacyBestTimes: [],           // [{ time, levels, worlds }] — retired campaign bests
-    legacyWorldBests: []           // [{ world, time, fish, levels }] — retired world bests
+    legacyWorldBests: [],          // [{ world, time, fish, levels }] — retired world bests
+    // PP-127: per-level bests retired when the campaign content
+    // fingerprint changes ({ levelId, time, fish, medal, fingerprint })
+    // — preserved, never compared again, like the other archives.
+    legacyBestRuns: [],             // [{ levelId, time, fish, medal, fingerprint }]
+    // WS-NEW6 (PP-150): migration provenance for per-world bests whose
+    // record carries no stamp of its own ({ world: 'historical-
+    // unversioned' | 'migrated-v1v2' | 'current' }). A world best with
+    // no `levels`/`fingerprint` stamp cannot be proven to belong to
+    // the current campaign, so it is NOT compared by time: winWorld()
+    // treats it as stale, supersedes it on the first current win and
+    // archives it. The record itself keeps its exact {time, fish}
+    // shape (frozen arch-save guarantee) — only this side map names
+    // its provenance.
+    worldBestProvenance: {}
   };
 }
 
@@ -3202,6 +3499,16 @@ function sanitize(data, campaignIndex) {
       typeof e.fish === 'number' && isFinite(e.fish) && e.fish >= 0 &&
       Number.isInteger(e.levels) && e.levels >= 1;
   }).slice(0, 10);
+  // PP-127: per-level bests retired on a content-fingerprint change
+  // are validated the same way (well-shaped entries only) and capped.
+  if (!Array.isArray(data.legacyBestRuns)) data.legacyBestRuns = [];
+  data.legacyBestRuns = data.legacyBestRuns.filter(function (e) {
+    return e && typeof e === 'object' && typeof e.levelId === 'string' && e.levelId.length > 0 &&
+      typeof e.time === 'number' && isFinite(e.time) && e.time > 0 &&
+      typeof e.fish === 'number' && isFinite(e.fish) && e.fish >= 0 &&
+      (e.fingerprint === undefined || e.fingerprint === null || typeof e.fingerprint === 'string') &&
+      (e.medal === undefined || ['none', 'bronze', 'silver', 'gold'].indexOf(e.medal) >= 0);
+  }).slice(0, 50);
   // PP-72 (revised): a bestTime whose campaign version mismatches
   // the current campaign is KEPT, stamp and all — load never retires
   // it. The version-aware comparison in winGame() supersedes it the
@@ -3213,6 +3520,19 @@ function sanitize(data, campaignIndex) {
   // 12-level era, so it is stamped current, not retired.
   // (A v1/v2 bestTime arrives here already stamped {levels:3,
   // worlds:3} by migrate().)
+  // WS-NEW6 (PP-150): that stamp is NO LONGER a silent claim that the
+  // record was set on the current campaign. An unversioned historical
+  // record is stamped with provenance:'historical-unversioned' and the
+  // campaign content fingerprint when the index carries one
+  // (fingerprint:null when it does not — "unknown revision", never a
+  // guess at the current one). winGame() treats any stamped record
+  // whose provenance is present and not 'current' as stale — the first
+  // win on the current campaign supersedes it however slow it is, and
+  // the old record moves to legacyBestTimes with its provenance kept.
+  // A record that ALREADY carries a stamp ({levels, worlds} and
+  // optionally a fingerprint, written by an earlier build) is left
+  // exactly as it is: PP-72 precedent — an unstamped-by-us record
+  // stays comparable by time unless its fingerprint proves otherwise.
   var campLevels = idx ? idx.levels : null;
   var campWorlds = idx ? idx.worlds : null;
   if (data.bestTime > 0) {
@@ -3220,7 +3540,9 @@ function sanitize(data, campaignIndex) {
     if (!meta || typeof meta !== 'object' ||
         !Number.isInteger(meta.levels) || !Number.isInteger(meta.worlds)) {
       if (campLevels !== null && campWorlds !== null) {
-        data.bestTimeCampaign = { levels: campLevels, worlds: campWorlds };
+        data.bestTimeCampaign = { levels: campLevels, worlds: campWorlds,
+          fingerprint: (idx && typeof idx.fingerprint === 'string') ? idx.fingerprint : null,
+          provenance: 'historical-unversioned' };
       }
     }
     // A stamped record from another campaign shape is left exactly
@@ -3239,6 +3561,17 @@ function sanitize(data, campaignIndex) {
   if (!data.worldBest || typeof data.worldBest !== 'object' || Array.isArray(data.worldBest)) {
     data.worldBest = { 1: null, 2: null, 3: null };
   } else {
+    // WS-NEW6 (PP-150): the provenance side map — validated like any
+    // other field (unknown values dropped, never trusted).
+    if (!data.worldBestProvenance || typeof data.worldBestProvenance !== 'object' || Array.isArray(data.worldBestProvenance)) {
+      data.worldBestProvenance = {};
+    } else {
+      Object.keys(data.worldBestProvenance).forEach(function (k) {
+        if (['historical-unversioned', 'migrated-v1v2', 'current'].indexOf(data.worldBestProvenance[k]) < 0) {
+          delete data.worldBestProvenance[k];
+        }
+      });
+    }
     for (var w = 1; w <= 8; w++) {
       var wb = data.worldBest[w];
       if (wb === null || wb === undefined) continue;
@@ -3268,6 +3601,21 @@ function sanitize(data, campaignIndex) {
       // the current era; migrate() stamps v1/v2 records).
       var wbRec = { time: wb.time, fish: clamped };
       if (typeof wb.levels === 'number' && Number.isInteger(wb.levels) && wb.levels >= 1) wbRec.levels = wb.levels;
+      // PP-127: a world best stamped with a content fingerprint keeps
+      // it — the stamp is what tells one campaign's record from
+      // another's; an unstamped record predates fingerprinting.
+      if (typeof wb.fingerprint === 'string') wbRec.fingerprint = wb.fingerprint;
+      // WS-NEW6 (PP-150): a record with no stamp of its own (no
+      // `levels`, no fingerprint) is historical, not current — its
+      // provenance is recorded in the side map, and winWorld() will
+      // not compare it by time. A stamped record speaks for itself,
+      // so any side-map entry for it is dropped. The record's own
+      // {time, fish} shape is never altered.
+      if (wbRec.levels === undefined && wbRec.fingerprint === undefined) {
+        data.worldBestProvenance[w] = 'historical-unversioned';
+      } else {
+        delete data.worldBestProvenance[w];
+      }
       data.worldBest[w] = wbRec;
     }
   }
@@ -3364,6 +3712,9 @@ function sanitize(data, campaignIndex) {
       delete data.bestRuns[id]; fixes.push('bestRun ' + id + ' fish over cap, dropped');
       return;
     }
+    // PP-127: a best run's content fingerprint is a string stamp or
+    // absent (legacy, pre-fingerprinting); anything else is junk.
+    if (run.fingerprint !== undefined && run.fingerprint !== null && typeof run.fingerprint !== 'string') run.fingerprint = null;
     run.valid = true;
   });
   return fixes;
@@ -3389,8 +3740,12 @@ function migrate(parsed, campaignIndex) {
   // comparison in winGame() supersedes it (archiving it then) the
   // first time the current campaign is won, so it can never block a
   // new-campaign best.
+  // WS-NEW6 (PP-150): the stamp carries its migration provenance
+  // ('migrated-v1v2') and fingerprint:null (the pre-fingerprint era
+  // has no content revision to name — never guessed as current), so
+  // the record is never silently read as a current-campaign best.
   if (data.bestTime > 0) {
-    data.bestTimeCampaign = { levels: 3, worlds: 3 };
+    data.bestTimeCampaign = { levels: 3, worlds: 3, fingerprint: null, provenance: 'migrated-v1v2' };
   }
   if (parsed.ach && typeof parsed.ach === 'object') {
     Object.keys(parsed.ach).forEach(function (k) { if (parsed.ach[k] === true) data.ach[k] = true; });
@@ -3531,9 +3886,35 @@ SaveStore.prototype.load = function () {
   return { status: 'ok', data: parsed, fixes: fixes };
 };
 
+/* WS-NEW6 (PP-148): backup recovery distinguishes four backup states,
+ * reported on the result as `backupStatus`:
+ *  - 'missing' — no backup slot at all (the old 'corrupt' outcome).
+ *  - 'corrupt' — the backup exists but does not parse, or parses to a
+ *    shape isRecoverableBackup() refuses (and is not a future schema).
+ *  - 'unsupported-schema' — the backup parses but carries a numeric
+ *    schemaVersion newer than ours; it is never restored and never
+ *    overwritten, and its bytes are preserved like any other corrupt
+ *    primary's.
+ *  - 'temporarily-inaccessible' — reading the backup slot THREW (a
+ *    transient I/O failure). This is NOT corruption: the backup may
+ *    still be perfectly good. load() therefore returns 'read-error'
+ *    (not 'corrupt'), sets readError so save() refuses every write
+ *    while recovery remains possible, and writes NOTHING — a fresh
+ *    profile must never overwrite the primary (and then the backup)
+ *    while the real save may still be recoverable. A later load whose
+ *    read succeeds recovers normally.
+ * Quota failure is a WRITE-side failure, not a recovery state:
+ * save() already returns false and sets saveError (never throwing)
+ * when setItem throws, leaving the primary and the backup untouched. */
 SaveStore.prototype._recover = function (badRaw) {
   var backup = null;
-  try { backup = this.storage.getItem(BACKUP_KEY); } catch (e) { /* fall through */ }
+  try { backup = this.storage.getItem(BACKUP_KEY); }
+  catch (e) {
+    this.saveError = true;
+    this.readError = true;
+    return { status: 'read-error', data: defaultSave(), backupStatus: 'temporarily-inaccessible',
+      fixes: ['backup read failed (transient I/O) — existing save left untouched, recovery still possible'] };
+  }
   if (backup) {
     try {
       var parsed = JSON.parse(backup);
@@ -3554,13 +3935,31 @@ SaveStore.prototype._recover = function (badRaw) {
         if (version <= SCHEMA_VERSION) {
           var data = version < SCHEMA_VERSION ? migrate(parsed, this.campaignIndex) : parsed;
           if (version === SCHEMA_VERSION) sanitize(data, this.campaignIndex);
-          return { status: 'recovered', data: data, fixes: ['primary corrupt, restored backup'] };
+          return { status: 'recovered', data: data, backupStatus: 'recovered', fixes: ['primary corrupt, restored backup'] };
         }
+        return this._corruptOutcome(badRaw, 'unsupported-schema');
       }
-    } catch (e) { /* backup also corrupt */ }
+      /* WS-NEW6 (PP-148): a parseable backup that fails recovery
+         validation is 'corrupt' — unless it is a FUTURE-schema save,
+         which is 'unsupported-schema' (a distinct, diagnosable state,
+         not silent corruption). */
+      var bVersion = parsed && typeof parsed === 'object' ? parsed.schemaVersion : undefined;
+      return this._corruptOutcome(badRaw,
+        (typeof bVersion === 'number' && isFinite(bVersion) && bVersion > SCHEMA_VERSION)
+          ? 'unsupported-schema' : 'corrupt');
+    } catch (e) { /* backup also corrupt */ return this._corruptOutcome(badRaw, 'corrupt'); }
   }
+  return this._corruptOutcome(badRaw, 'missing');
+};
+
+/* The shared 'both slots unreadable' outcome: the bad primary bytes
+ * are preserved under .corrupt for diagnosis (best-effort — a failing
+ * store must not turn diagnosis into a second failure), and the
+ * backupStatus names which backup state led here. */
+SaveStore.prototype._corruptOutcome = function (badRaw, backupStatus) {
   try { this.storage.setItem(CORRUPT_KEY, String(badRaw).slice(0, 100000)); } catch (e) { /* ignore */ }
-  return { status: 'corrupt', data: defaultSave(), fixes: ['primary + backup unreadable, started fresh'] };
+  return { status: 'corrupt', data: defaultSave(), backupStatus: backupStatus,
+    fixes: ['primary + backup unreadable, started fresh'] };
 };
 
 /**
@@ -3624,9 +4023,16 @@ SaveStore.prototype.save = function (data) {
  * PP-50: bestFish, medal and secretsFound are competitive records like
  * bestTime — an invalid run (stalled clock, pause abuse, practice)
  * improves none of them. `completed` stays ungated: the level WAS
- * genuinely completed, only the competitive records are protected. */
+ * genuinely completed, only the competitive records are protected.
+ * PP-127: a run may carry a `fingerprint` (the campaign content
+ * fingerprint it was set on). A best set on different content never
+ * blocks a best on the current content: the first run on the new
+ * content supersedes it however slow it is, and the old best moves
+ * to legacyBestRuns (preserved, never compared) — the PP-72 rule,
+ * extended from counts to content. A best with no fingerprint
+ * predates fingerprinting and stays comparable by time, as before. */
 SaveStore.prototype.recordLevelRun = function (data, levelId, run) {
-  // run: { fish, time, medal, secretsFound, completed, valid }
+  // run: { fish, time, medal, secretsFound, completed, valid, fingerprint? }
   if (!data.levels[levelId]) data.levels[levelId] = defaultLevelRecord();
   var rec = data.levels[levelId];
   // PP-73/PP-80: never record more fish than the level contains
@@ -3637,6 +4043,7 @@ SaveStore.prototype.recordLevelRun = function (data, levelId, run) {
   var cap = idx && idx.levelFish ? idx.levelFish[levelId] : null;
   fish = cap !== null && cap !== undefined ? Math.max(0, Math.min(cap, fish)) : Math.max(0, fish);
   if (run.completed) rec.completed = true;
+  var oldMedal = rec.medal; /* PP-127: the medal the stored best was earned with, for the archive below */
   if (run.valid) {
     if (fish > rec.bestFish) rec.bestFish = fish;
     var rank = { none: 0, bronze: 1, silver: 2, gold: 3 };
@@ -3645,9 +4052,26 @@ SaveStore.prototype.recordLevelRun = function (data, levelId, run) {
       if (rec.secretsFound.indexOf(s) < 0) rec.secretsFound.push(s);
     });
   }
-  if (run.valid && run.time > 0 && (rec.bestTime === 0 || run.time < rec.bestTime)) {
-    rec.bestTime = run.time;
-    data.bestRuns[levelId] = { time: run.time, valid: true, fish: fish };
+  if (run.valid && run.time > 0) {
+    var prevRun = data.bestRuns[levelId];
+    var fp = (typeof run.fingerprint === 'string') ? run.fingerprint : null;
+    // PP-127: content changed since the stored best — supersede it
+    // however slow this run is, archiving the old best with its
+    // fingerprint (and medal: the medal belongs to the content it
+    // was earned on, so the new run's medal replaces it).
+    var fpChanged = !!(prevRun && prevRun.fingerprint && fp && prevRun.fingerprint !== fp);
+    if (fpChanged) {
+      if (!Array.isArray(data.legacyBestRuns)) data.legacyBestRuns = [];
+      data.legacyBestRuns.push({ levelId: levelId, time: prevRun.time, fish: prevRun.fish,
+        medal: oldMedal, fingerprint: prevRun.fingerprint });
+      if (data.legacyBestRuns.length > 50) data.legacyBestRuns = data.legacyBestRuns.slice(-50);
+      rec.bestTime = run.time;
+      rec.medal = run.medal || 'none';
+      data.bestRuns[levelId] = { time: run.time, valid: true, fish: fish, fingerprint: fp };
+    } else if (rec.bestTime === 0 || run.time < rec.bestTime) {
+      rec.bestTime = run.time;
+      data.bestRuns[levelId] = { time: run.time, valid: true, fish: fish, fingerprint: fp };
+    }
   }
   return rec;
 };
@@ -3659,7 +4083,7 @@ if (typeof module !== 'undefined' && module.exports) {
     defaultSave: defaultSave, defaultSettings: defaultSettings,
     defaultLevelRecord: defaultLevelRecord, migrate: migrate, sanitize: sanitize,
     isBackupCandidate: isBackupCandidate, isRecoverableBackup: isRecoverableBackup,
-    isPlausibleSave: isPlausibleSave,
+    isPlausibleSave: isPlausibleSave, minSaveRequirements: minSaveRequirements,
     isValidKeyCode: isValidKeyCode, sanitizeBindings: sanitizeBindings,
     sanitizeBindingTable: sanitizeBindingTable,
     SAVE_RESERVED_BIND_CODES: SAVE_RESERVED_BIND_CODES
@@ -3766,7 +4190,31 @@ function persistSettingsNow(){
   if(!settingsDirty)return;
   settingsDirty=false;
   persist();
+  /* WS-FIX9 (PP-162, REAUDIT-A F-04): a failed flush on a real close
+     used to surface only via the transient error box, which dies
+     with the window — nothing persistent recorded it. Emit a
+     distinctive console error; main.js forwards it to lifecycle.log
+     (the PP-151 diagnostics channel) via the console-message
+     listener, so a lost setting leaves a diagnosable trace. The
+     marker text is the contract between this renderer line and
+     main.js — both are pinned by tests/test-pp162.js. */
+  if(G.saveError){ try{ console.error('[Penguin Peaks] settings-flush-failed: settings write failed on flush (saveError set; see lifecycle.log)'); }catch(e){} }
 }
+/* WS-NEW6 (PP-152): lifecycle flushing. The 250 ms debounce means a
+   settings change can still be pending when the player closes the
+   app — and closing the window kills the renderer before the timer
+   fires, so the change was silently lost. beforeunload (and pagehide,
+   the event Electron fires on window close) flush synchronously:
+   persist() is a synchronous localStorage write, so it completes
+   inside the unload handler. This is the same flush closePanels() /
+   closeAllOverlays() already do for panel closes and restarts — the
+   app-close path was the one gap. If the write itself fails (quota /
+   read-only storage), persist() sets G.saveError and shows the error
+   box, and the in-memory settings still apply for the session; the
+   failure is never silent. A normal close with nothing pending is a
+   no-op (settingsDirty is false). */
+window.addEventListener('beforeunload',function(){ persistSettingsNow(); });
+window.addEventListener('pagehide',function(){ persistSettingsNow(); });
 /* PP-47/PP-48/PP-54/PP-69: collection totals are derived from the level
    data, never capped at 24. worldBestFish(w) is the best collection
    for one world: the sum over that world's levels of the best per
@@ -3996,7 +4444,8 @@ function renderSettingsPanel(){
     '<p style="text-align:center;font-size:12px;color:#cfc4ee">Collection (C), Trophies (T) and Restart (R) are fixed keys.</p>'+
     '<div style="text-align:center"><button class="ghostbtn" id="restoreBindingsBtn">↺ Restore default controls</button></div>'+
     '<div style="text-align:center"><button class="ghostbtn" id="fullscreenBtn">⛶ Fullscreen</button></div>'+
-    '<p style="text-align:center;font-size:12px;color:#cfc4ee">Saves live on this device (localStorage “penguinPeaksSaveV1”; desktop: the app’s userData folder). No account, no network.</p>';
+    '<p style="text-align:center;font-size:12px;color:#cfc4ee">Saves live on this device (localStorage “penguinPeaksSaveV1”; desktop: the app’s userData folder). No account, no network.</p>'+
+    '<p id="versionLine" style="text-align:center;font-size:12px;color:#cfc4ee">Penguin Peaks version '+GAME_VERSION+'</p>';
   var wire=function(id,ev,fn){ var el=document.getElementById(id); if(el)el.addEventListener(ev,fn); };
   ['high','medium','low'].forEach(function(q){
     wire('q-'+q,'click',function(){ saveData.settings.quality=q; persist(); applySettings(); renderSettingsPanel(); /* quality changes the panel's own highlight, so re-render here (a click, not a drag) */ });
@@ -4905,6 +5354,7 @@ function pauseGame(){
   document.getElementById('pauseFish').textContent=objectiveFish()+' / '+objectiveTarget()+(G.mode==='world'?' in this world':' required');
   document.getElementById('pauseTime').textContent=fmtTime(G.time);
   document.getElementById('pauseColl').textContent=totalBest()+'/'+totalFish()+' · '+collPct()+'%';
+  setPauseRestartLabel(); /* PP-139: Restart restarts at the run's start — say where that is. */
   document.getElementById('pauseScreen').classList.remove('hidden');
 }
 function resumeGame(){
@@ -4956,11 +5406,21 @@ function medalLines(scope){
     else if(G.fish>=silverFish)lines.push('Gold medal: '+goldFish+' fish — you collected '+G.fish+'. '+(goldFish-G.fish)+' fish short!');
     else lines.push('Silver medal: '+silverFish+' fish — you collected '+G.fish+'. '+(silverFish-G.fish)+' fish short!');
     /* PP-76: campaign time medals are the gold/silver par sums — the
-       same bar as the Speedy achievement. */
-    var goldT=campaignSpeedyTime(), silverT=campaignSilverTime();
-    if(G.time<=goldT)lines.push('🥇 Gold time: '+fmtTime1(goldT)+' — you finished in '+fmtTime1(G.time)+'!');
-    else if(G.time<=silverT)lines.push('🥈 Silver time: '+fmtTime1(silverT)+' — you finished in '+fmtTime1(G.time)+'. Gold time '+fmtTime1(goldT)+' was '+(G.time-goldT).toFixed(1)+' '+secWord(G.time-goldT)+' away!');
-    else lines.push('Silver time '+fmtTime1(silverT)+' — you finished '+fmtTime1(G.time)+'. '+(G.time-silverT).toFixed(1)+' '+secWord(G.time-silverT)+' short of silver!');
+       same bar as the Speedy achievement.
+       WS-NEW6 (PP-149): time medals are competitive claims, so they
+       follow the ONE eligibility policy (competitiveEligible()): an
+       interrupted run shows NO time medal at all — not a gold next to
+       a disclaimer. The fish lines above are collection progress and
+       stay (a practice run legitimately collects fish); the run's
+       time is shown only as the reason no time medal was awarded. */
+    if(competitiveEligible()){
+      var goldT=campaignSpeedyTime(), silverT=campaignSilverTime();
+      if(G.time<=goldT)lines.push('🥇 Gold time: '+fmtTime1(goldT)+' — you finished in '+fmtTime1(G.time)+'!');
+      else if(G.time<=silverT)lines.push('🥈 Silver time: '+fmtTime1(silverT)+' — you finished in '+fmtTime1(G.time)+'. Gold time '+fmtTime1(goldT)+' was '+(G.time-goldT).toFixed(1)+' '+secWord(G.time-goldT)+' away!');
+      else lines.push('Silver time '+fmtTime1(silverT)+' — you finished '+fmtTime1(G.time)+'. '+(G.time-silverT).toFixed(1)+' '+secWord(G.time-silverT)+' short of silver!');
+    } else {
+      lines.push('⏱ This run was interrupted (a long stall lost game time), so no time medal was awarded and its time was not recorded as a best. You finished in '+fmtTime1(G.time)+'.');
+    }
     return lines;
   }
   /* PP-10: every time line shows the finish in tenths and names the
@@ -4970,9 +5430,16 @@ function medalLines(scope){
   if(G.fish>=GOLD_FISH)lines.push('🥇 Gold medal: all 24 fish collected!');
   else if(G.fish>=SILVER_FISH)lines.push('Gold medal: 24 fish — you collected '+G.fish+'. '+(GOLD_FISH-G.fish)+' fish short!');
   else lines.push('Silver medal: 22 fish — you collected '+G.fish+'. '+(SILVER_FISH-G.fish)+' fish short!');
-  if(G.time<=GOLD_TIME)lines.push('🥇 Gold time: 2:00.0 — you finished in '+fmtTime1(G.time)+'!');
-  else if(G.time<=SILVER_TIME)lines.push('🥈 Silver time: 3:00.0 — you finished in '+fmtTime1(G.time)+'. Gold time 2:00.0 was '+(G.time-GOLD_TIME).toFixed(1)+' '+secWord(G.time-GOLD_TIME)+' away!');
-  else lines.push('Silver time 3:00.0 — you finished '+fmtTime1(G.time)+'. '+(G.time-SILVER_TIME).toFixed(1)+' '+secWord(G.time-SILVER_TIME)+' short of silver!');
+  /* WS-NEW6 (PP-149): same eligibility rule as the campaign branch —
+     an interrupted run earns no time medal, and says why, instead of
+     showing one next to a disclaimer. */
+  if(competitiveEligible()){
+    if(G.time<=GOLD_TIME)lines.push('🥇 Gold time: 2:00.0 — you finished in '+fmtTime1(G.time)+'!');
+    else if(G.time<=SILVER_TIME)lines.push('🥈 Silver time: 3:00.0 — you finished in '+fmtTime1(G.time)+'. Gold time 2:00.0 was '+(G.time-GOLD_TIME).toFixed(1)+' '+secWord(G.time-GOLD_TIME)+' away!');
+    else lines.push('Silver time 3:00.0 — you finished '+fmtTime1(G.time)+'. '+(G.time-SILVER_TIME).toFixed(1)+' '+secWord(G.time-SILVER_TIME)+' short of silver!');
+  } else {
+    lines.push('⏱ This run was interrupted (a long stall lost game time), so no time medal was awarded and its time was not recorded as a best. You finished in '+fmtTime1(G.time)+'.');
+  }
   return lines;
 }
 function fillEndScreen(){
@@ -5004,6 +5471,24 @@ function fillEndScreen(){
    bestTime — it is recorded only when the run is valid (winGame() has
    the same guard). The win itself, the world unlock and the win
    achievement are progression, not records, and stay ungated. */
+/* WS-CX2 (PP-139): the results screen's Play Again button must say
+   WHERE it restarts — and so must the pause screen's Restart button,
+   which calls the same resetGame(true). resetGame(true) restarts at
+   the run's mode/world start: adventure always restarts the WHOLE
+   campaign at W1-L1 (G.world stays 1 in adventure mode — the run IS
+   the campaign), while world mode restarts at that world's first
+   level. The game-over text ("You reached World 5 of 8") reads as if
+   the retry continues from World 5, and a player pausing mid-campaign
+   in World 5 and hitting "Restart (R)" likewise loses the whole run
+   back to World 1 with no warning — so both labels name the
+   destination explicitly instead of leaving the static "Play Again" /
+   "Restart (R)". */
+function restartDestination(){
+  if(G.mode==='world')return 'World '+G.world+', Level 1';
+  return 'Adventure from World 1';
+}
+function setPlayAgainLabel(){ document.getElementById('playAgainBtn').textContent='↻ Play Again — '+restartDestination(); }
+function setPauseRestartLabel(){ document.getElementById('restartBtn2').textContent='↻ Restart (R) — '+restartDestination(); }
 function winWorld(){
   G.state='won'; G.invuln=0; /* PP-41: end the blink — invuln never decays off the playing field */ sfxWin();
   refreshWindGain(); /* PP-113: won — the wind loop goes silent */
@@ -5021,15 +5506,36 @@ function winWorld(){
      first such win supersedes it however slow it is, and the old
      record moves to the legacy archive. A best stamped with the
      current level count (or unstamped, pre-versioning) is beaten only
-     by a faster time, as before. */
+     by a faster time, as before.
+     WS-FIX5 (PP-127): the version is the CONTENT fingerprint as well
+     as the count — a best set on different geometry/physics/rules
+     never blocks a best on the current content, even with the same
+     level count. An unstamped record predates fingerprinting and
+     stays comparable by time (PP-72 precedent); the fingerprint only
+     counts as a mismatch when the stored best HAS one. */
   var curWLevels=worldLevels(w).length;
-  var staleWorldBest=prev&&typeof prev.levels==='number'&&prev.levels!==curWLevels;
-  if(!G.runInvalid&&(!prev||staleWorldBest||G.time<prev.time)){
+  var curWFp=campaignFingerprint();
+  /* WS-NEW6 (PP-150): a world best whose record carries no stamp is
+     historical, not current — its provenance lives in
+     saveData.worldBestProvenance (the record itself keeps its exact
+     {time, fish} shape). Such a record is stale: the first current
+     win supersedes it however slow it is, and it is archived with
+     its provenance kept. A 'current' provenance (or none, for a
+     record stamped by an earlier build) compares by time as before. */
+  var wbProv=(saveData.worldBestProvenance&&saveData.worldBestProvenance[w])||null;
+  var staleWorldBest=!!prev&&((typeof prev.levels==='number'&&prev.levels!==curWLevels)||(typeof prev.fingerprint==='string'&&prev.fingerprint!==curWFp)||(typeof wbProv==='string'&&wbProv!=='current'));
+  if(competitiveEligible()&&(!prev||staleWorldBest||G.time<prev.time)){
     if(staleWorldBest){
-      saveData.legacyWorldBests.push({world:w,time:prev.time,fish:prev.fish,levels:prev.levels});
+      var legacyWB={world:w,time:prev.time,fish:prev.fish,levels:prev.levels};
+      if(typeof prev.fingerprint==='string')legacyWB.fingerprint=prev.fingerprint;
+      if(typeof wbProv==='string')legacyWB.provenance=wbProv;
+      saveData.legacyWorldBests.push(legacyWB);
       if(saveData.legacyWorldBests.length>10)saveData.legacyWorldBests=saveData.legacyWorldBests.slice(-10);
     }
-    saveData.worldBest[w]={time:G.time,fish:wFish,levels:curWLevels};
+    saveData.worldBest[w]={time:G.time,fish:wFish,levels:curWLevels,fingerprint:curWFp};
+    /* The new best carries its own stamp, so any provenance entry
+       for this world is now redundant — drop it. */
+    if(saveData.worldBestProvenance)delete saveData.worldBestProvenance[w];
   }
   /* Clearing a world unlocks the next one in the manifest (the last
      world unlocks nothing — there is no World 7 yet). */
@@ -5038,6 +5544,7 @@ function winWorld(){
      achievement, shared with adventure-mode completions. */
   onWorldComplete(w);
   persist();
+  setPlayAgainLabel(); /* PP-139: Play Again replays this world — say so. */
   document.getElementById('winTitle').textContent='🏆 World '+w+' Complete!';
   document.getElementById('winText').textContent=worldWinText(w)||('Pebbles cleared '+worldName(w)+' — every fish in the world, and the end reached. The full adventure still awaits!');
   var lines=[];
@@ -5059,19 +5566,36 @@ function winGame(){
   /* PP-13: a run interrupted by a long stall (lost sim time) is not a
      valid competitive run — it still wins, but its time earns no best
      and no Speedy achievement. */
-  if(!G.runInvalid){
+  if(competitiveEligible()){
     /* PP-72: the comparison is version-aware. A best stamped with
        another campaign (e.g. a 3-world-era time) never blocks a
        current-campaign win: the first win on the current campaign
        supersedes it however slow it is, and the old record moves to
        the legacy archive (preserved, never compared again). A best
        stamped with the CURRENT campaign is beaten only by a faster
-       time, as before. New bests are stamped with their campaign. */
-    var curCamp={levels:ALL_LEVELS.length,worlds:CAMPAIGN_MANIFEST.worlds.length};
-    var staleBest=saveData.bestTimeCampaign&&(saveData.bestTimeCampaign.levels!==curCamp.levels||saveData.bestTimeCampaign.worlds!==curCamp.worlds);
+       time, as before. New bests are stamped with their campaign.
+       WS-FIX5 (PP-127): the stamp is the content fingerprint as well
+       as the counts — a best set on different geometry/physics/rules
+       never blocks a best on the current content, even with the same
+       24 levels / 8 worlds. An unstamped record predates
+       fingerprinting and stays comparable by time (PP-72 precedent);
+       the fingerprint only counts as a mismatch when the stored best
+       HAS one. */
+    var curCamp={levels:ALL_LEVELS.length,worlds:CAMPAIGN_MANIFEST.worlds.length,fingerprint:campaignFingerprint(),provenance:'current'};
+    /* WS-NEW6 (PP-150): a record whose provenance is present and not
+       'current' (historical-unversioned, migrated-v1v2) was never
+       proven to belong to this campaign, so it is stale exactly like
+       a counts/fingerprint mismatch — superseded however slow this
+       win is, and archived with its provenance kept. A record with
+       NO provenance field predates provenance tracking and stays
+       comparable by time (PP-72 precedent). */
+    var staleBest=saveData.bestTimeCampaign&&((saveData.bestTimeCampaign.levels!==curCamp.levels||saveData.bestTimeCampaign.worlds!==curCamp.worlds)||(typeof saveData.bestTimeCampaign.fingerprint==='string'&&saveData.bestTimeCampaign.fingerprint!==curCamp.fingerprint)||(typeof saveData.bestTimeCampaign.provenance==='string'&&saveData.bestTimeCampaign.provenance!=='current'));
     if(!saveData.bestTime||staleBest||G.time<saveData.bestTime){
       if(staleBest&&saveData.bestTime>0){
-        saveData.legacyBestTimes.push({time:saveData.bestTime,levels:saveData.bestTimeCampaign.levels,worlds:saveData.bestTimeCampaign.worlds});
+        var legacyBT={time:saveData.bestTime,levels:saveData.bestTimeCampaign.levels,worlds:saveData.bestTimeCampaign.worlds};
+        if(typeof saveData.bestTimeCampaign.fingerprint==='string')legacyBT.fingerprint=saveData.bestTimeCampaign.fingerprint;
+        if(typeof saveData.bestTimeCampaign.provenance==='string')legacyBT.provenance=saveData.bestTimeCampaign.provenance;
+        saveData.legacyBestTimes.push(legacyBT);
         if(saveData.legacyBestTimes.length>10)saveData.legacyBestTimes=saveData.legacyBestTimes.slice(-10);
       }
       saveData.bestTime=G.time; /* PP-10: store the precise time, not a rounded one */
@@ -5085,14 +5609,18 @@ function winGame(){
   unlockAch('ACH_FIRST_WIN');
   if(G.hearts>=3)unlockAch('ACH_FULL_HEARTS');
   if(!G.tookDamage)unlockAch('ACH_NO_DAMAGE');
+  setPlayAgainLabel(); /* PP-139: Play Again restarts the adventure from World 1 — say so. */
   document.getElementById('winTitle').textContent='🏆 You Win!';
   /* PP-69: the ending names the campaign-final level from the level
      data (its name and world), never a hardcoded World 6 ending — a
      World 7 final level renames the win text automatically. */
   var finalLv=ALL_LEVELS[ALL_LEVELS.length-1];
   document.getElementById('winText').textContent='Pebbles reached '+(finalLv?finalLv.name:'the final level')+' in '+worldName(finalLv?finalLv.world:CAMPAIGN_MANIFEST.worlds.length)+' — the whole campaign, all '+CAMPAIGN_MANIFEST.worlds.length+' worlds, complete!';
-  document.getElementById('winMedals').innerHTML=medalLines('campaign').map(function(l){ return '<div class="medalLine">'+l+'</div>'; }).join('')+
-    (G.runInvalid?'<div class="medalLine">⏱ This run was interrupted (a long stall lost game time), so its time was not recorded as a best.</div>':'');
+  document.getElementById('winMedals').innerHTML=medalLines('campaign').map(function(l){ return '<div class="medalLine">'+l+'</div>'; }).join('');
+  /* WS-NEW6 (PP-149): the interrupted-run line now comes from
+     medalLines() itself (which suppresses the time medal in the same
+     place) — appending a second disclaimer here used to sit next to
+     a gold-time line the same screen had just awarded. */
   fillEndScreen();
   document.getElementById('winScreen').classList.remove('hidden');
   updateHUD();
@@ -5102,6 +5630,7 @@ function gameOver(){
   refreshWindGain(); /* PP-113: over — the wind loop goes silent */
   document.getElementById('winTitle').textContent='💔 Out of Hearts';
   document.getElementById('winText').textContent='The crabs and the cold got the better of Pebbles this time. Shake off the snow and try again!';
+  setPlayAgainLabel(); /* PP-139: Play Again restarts at the run's start — say where that is. */
   var lines=[];
   var cur=levelById(G.levelId);
   var need=cur?cur.fishRequired:(G.mode==='world'?8:20);
@@ -5155,7 +5684,7 @@ function resetGame(startPlaying){
      half-finished level behind; startGameAtWorld re-applies the world
      theme after this). */
   var first=worldLevels(keepWorld)[0];
-  G.levelId=first.id; G.levelFish={}; G.levelsDone={}; G.levelStartTime=0; G._levelStartById={}; G.levelSecrets=[]; G.teachShown={}; G._gustToastFor=null;
+  G.levelId=first.id; G.levelFish={}; G.levelsDone={}; G.levelStartTime=0; G._levelStartById={}; G._levelElapsedById={}; G.levelSecrets=[]; G.teachShown={}; G._gustToastFor=null;
   /* PP-90: reset the wind zones' transient onset state with the rest
      of the restart. resetGame rewinds G.gameClock to 0 but used to
      leave every zone's _wasActive stale — a zone that was mid-gust at
@@ -5234,12 +5763,7 @@ function respawn(){
 }
 
 /* ============ PHYSICS / UPDATE ============ */
-/* M2 movement tuning: slightly longer coyote time + jump buffer (0.13 ->
-   0.16 s) and stronger air control (10 -> 14) — the audit asked for
-   tuned acceleration, air control, jump arcs and coyote time, and the
-   fixed-timestep physics makes these values frame-rate independent. */
-var SPEED=7.2, GRAV=26, JUMP=10.5;
-var COYOTE_TIME=0.16, JUMP_BUFFER=0.16, AIR_ACCEL=14;
+/* M2 movement tuning constants live above campaignIndex() — see there. */
 function platformAt(x,z,footY){
   /* PP-116 (WS-PERF 2026-12-07): z-band index. The brute-force scan
      over all 234 platforms, 3x per step, was 28% of sim CPU
@@ -5347,6 +5871,14 @@ function step(dt){
 
   if(G.state==='playing'){
     G.time+=dt;
+    /* WS-FIX5 (PP-128): accumulate eligible elapsed time per level
+       for the current attempt — every fixed step played while the
+       run's authority is this level, across band crossings. The
+       shared levelStartTime restarts on band entry while fish
+       persist, so without this the recorded time can shrink to the
+       final stay; completeLevel() records the max of the two. */
+    if(!G._levelElapsedById)G._levelElapsedById={};
+    G._levelElapsedById[G.levelId]=(G._levelElapsedById[G.levelId]||0)+dt;
     /* M2: soundtrack advances on the fixed timestep, only while playing
        (pause silences the melody; the wind loop keeps its gain). */
     G.musicT+=dt;
@@ -5704,7 +6236,7 @@ function step(dt){
                before the goal stays a foundFish only (PP-114). */
             if(G.levelsDone[f.levelId]){
               var pp120Secrets=fLv?(fLv.secrets||[]).filter(function(s){ return G.levelSecrets.indexOf(s.id)>=0; }).map(function(s){ return s.id; }):[];
-              saveStore.recordLevelRun(saveData,f.levelId,{fish:G.levelFish[f.levelId]||0,time:0,medal:'none',secretsFound:pp120Secrets,completed:true,valid:!G.runInvalid});
+              saveStore.recordLevelRun(saveData,f.levelId,{fish:G.levelFish[f.levelId]||0,time:0,medal:'none',secretsFound:pp120Secrets,completed:true,valid:competitiveEligible()});
             }
           }
           /* PP-47/PP-48: the legacy zoneFish/bestZone arrays cover
@@ -6202,7 +6734,7 @@ function waveFlag(flag,t){
    instead of silently slowing the game or letting the player bank free
    speedrun time. The speedrun timer (G.time) advances only inside step(),
    only while playing, so pause / focus loss never count. */
-var FIXED_DT=1/60, MAX_STEPS_PER_FRAME=30;
+/* FIXED_DT / MAX_STEPS_PER_FRAME live above campaignIndex() — see there. */
 function loop(){
   requestAnimationFrame(loop);
   timer.update();
@@ -6235,6 +6767,16 @@ function loop(){
       if(G._acc>=FIXED_DT){ G.stallSeconds=Math.round((G.stallSeconds+G._acc)*1e6)/1e6; if(G.state==='playing')G.runInvalid=true; G._acc=0; }
       G.stepFailures=0;
     }catch(err){
+      /* WS-FIX5 (PP-129): a failing frame must not silently discard
+         time AND leave the run valid. The backlog that never ran is
+         still real elapsed time, so it is accounted in the speedrun
+         clock (G.time) instead of vanishing — and the run is marked
+         invalid for competitive records, so no best/medal/campaign
+         or world best can ever come from an exception-tainted run
+         (win/progression itself is still allowed, as for stalls).
+         The PP-31 halt behaviour below is unchanged: 30 consecutive
+         failures still halt the simulation. */
+      if(G.state==='playing'){ G.time+=G._acc; G.runInvalid=true; }
       G._acc=0;
       G.stepFailures=(G.stepFailures||0)+1;
       if(G.stepFailures>=30){
@@ -6245,7 +6787,14 @@ function loop(){
       }
     }
   }
-  renderer.render(scene,camera);
+  /* WS-FIX5 (PP-129): a renderer failure is an interruption, not an
+     unhandled escape from the loop. Catch it, mark the run invalid
+     for competitive records, and tell the player — the loop keeps
+     running so a transient context loss does not kill the page. */
+  try{ renderer.render(scene,camera); }catch(err){
+    if(G.state==='playing')G.runInvalid=true;
+    try{ errBox.style.display='block'; errBox.textContent='The renderer hit an error and this run will not count for records — reload the page if the picture freezes. ('+err.message+')'; }catch(e){}
+  }
 }
 /* M2: apply the saved settings (renderer quality + keymap) once the
    whole script has run — calling this earlier would be wiped by the
@@ -6288,7 +6837,7 @@ function slideHeldNoPad(){
    point at the generic levelById — the frozen PP-50 repro test calls
    one of them; no game code uses a per-world lookup any more. */
 if(window.__PP_TEST_BUILD__===true){
-window.__game={G:G,keys:keys,fmtTime1:fmtTime1,_input:{activeCodes:input.keyboardCodes,touchHeld:input.touch,gamepadHeld:input.gamepad,recomputeKeys:recomputeKeys,input:input},loadSave:loadSave,clearAllInput:clearAllInput,handleFocusLoss:handleFocusLoss,clearQueuedActions:clearQueuedActions,clearTransientInput:clearTransientInput,startGame:startGame,resetGame:resetGame,checkpoints:checkpoints,fishes:fishes,penguin:penguin,spawnBurst:spawnBurst,save:saveData,ACHIEVEMENTS:ACHIEVEMENTS,unlockAch:unlockAch,openPanel:openPanel,closePanels:closePanels,showTeach:showTeach,medalLines:medalLines,totalBest:totalBest,collPct:collPct,persist:persist,platforms:platforms,enemies:enemies,hazards:hazards,flagPos:flagPos,builtLevels:BUILT_LEVELS,scene:scene,disposeBuiltLevel:disposeBuiltLevel,campaignResources:campaignResources,campaignSpeedyTime:campaignSpeedyTime,campaignSilverTime:campaignSilverTime,onWorldComplete:onWorldComplete,applyStartAbilities:applyStartAbilities,goalCheckpointForLevel:goalCheckpointForLevel,hurtPlayer:hurtPlayer,winGame:winGame,winWorld:winWorld,gameOver:gameOver,landingShadow:landingShadow,objectiveMarker:objectiveMarker,camera:camera,platformAt:platformAt,COYOTE_TIME:COYOTE_TIME,JUMP_BUFFER:JUMP_BUFFER,AIR_ACCEL:AIR_ACCEL,get slideHeld(){ return slideHeldNoPad(); },settings:saveData.settings,setBinding:setBinding,restoreDefaultBindings:restoreDefaultBindings,applySettings:applySettings,startRebind:startRebind,get toneCalls(){ return toneCalls; },get shake(){ return shake; },renderer:renderer,get rebinding(){ return rebindingAction; },pollGamepad:pollGamepad,get gamepadActive(){ return gamepadActive; },get padSlideHeld(){ return input.gamepad.slide; },musicTick:musicTick,MUSIC_NOTES:MUSIC_NOTES,get windGainValue(){ return windGain?windGain.gain.value:null; },startGameAtWorld:startGameAtWorld,renderLevelSelect:renderLevelSelect,get achQueueLen(){ return achToastQueue.length; },get achShowing(){ return achToastShowing; },markCollapsing:markCollapsing,CRACK_TIME:CRACK_TIME,COLLAPSE_RESPAWN:COLLAPSE_RESPAWN,applyTheme:applyTheme,levelById:levelById,w4LevelById:levelById,w5LevelById:levelById,worldLevels:worldLevels,nextLevel:nextLevel,prevLevel:prevLevel,isFinalLevel:isFinalLevel,worldOfLevel:worldOfLevel,completeLevel:completeLevel,medalFor:medalFor,themeFor:themeFor,campaign:CAMPAIGN_MANIFEST,totalFish:totalFish,worldFishTotal:worldFishTotal,worldName:worldName,levelAtZ:levelAtZ,worldBestFish:worldBestFish,objectiveFish:objectiveFish,goalName:goalName,worldWinAch:worldWinAch,worldSecretAch:worldSecretAch,maybeShowTeach:maybeShowTeach,windZones:windZones,windStateAt:windStateAt,windSignal:windSignal,windVisuals:windVisuals,windmillBlades:windmillBlades,addWindZone:addWindZone,runes:runes,addRune:addRune,makeWisp:makeWisp,addPlatform:addPlatform,makeCheckpoint:makeCheckpoint,auroraBands:auroraBands,auroraGroup:auroraGroup,lightRune:lightRune,navList:navList,returnToTitle:returnToTitle,renderIntroText:renderIntroText};
+window.__game={G:G,keys:keys,fmtTime1:fmtTime1,_input:{activeCodes:input.keyboardCodes,touchHeld:input.touch,gamepadHeld:input.gamepad,recomputeKeys:recomputeKeys,input:input},loadSave:loadSave,clearAllInput:clearAllInput,handleFocusLoss:handleFocusLoss,clearQueuedActions:clearQueuedActions,clearTransientInput:clearTransientInput,startGame:startGame,resetGame:resetGame,checkpoints:checkpoints,fishes:fishes,penguin:penguin,spawnBurst:spawnBurst,save:saveData,ACHIEVEMENTS:ACHIEVEMENTS,unlockAch:unlockAch,openPanel:openPanel,closePanels:closePanels,showTeach:showTeach,medalLines:medalLines,totalBest:totalBest,collPct:collPct,persist:persist,platforms:platforms,enemies:enemies,hazards:hazards,flagPos:flagPos,builtLevels:BUILT_LEVELS,scene:scene,disposeBuiltLevel:disposeBuiltLevel,campaignResources:campaignResources,campaignSpeedyTime:campaignSpeedyTime,campaignSilverTime:campaignSilverTime,onWorldComplete:onWorldComplete,applyStartAbilities:applyStartAbilities,goalCheckpointForLevel:goalCheckpointForLevel,hurtPlayer:hurtPlayer,winGame:winGame,winWorld:winWorld,gameOver:gameOver,landingShadow:landingShadow,objectiveMarker:objectiveMarker,camera:camera,platformAt:platformAt,COYOTE_TIME:COYOTE_TIME,JUMP_BUFFER:JUMP_BUFFER,AIR_ACCEL:AIR_ACCEL,get slideHeld(){ return slideHeldNoPad(); },settings:saveData.settings,setBinding:setBinding,restoreDefaultBindings:restoreDefaultBindings,applySettings:applySettings,startRebind:startRebind,get toneCalls(){ return toneCalls; },get shake(){ return shake; },renderer:renderer,get rebinding(){ return rebindingAction; },pollGamepad:pollGamepad,get gamepadActive(){ return gamepadActive; },get padSlideHeld(){ return input.gamepad.slide; },musicTick:musicTick,MUSIC_NOTES:MUSIC_NOTES,get windGainValue(){ return windGain?windGain.gain.value:null; },startGameAtWorld:startGameAtWorld,renderLevelSelect:renderLevelSelect,get achQueueLen(){ return achToastQueue.length; },get achShowing(){ return achToastShowing; },markCollapsing:markCollapsing,CRACK_TIME:CRACK_TIME,COLLAPSE_RESPAWN:COLLAPSE_RESPAWN,applyTheme:applyTheme,levelById:levelById,w4LevelById:levelById,w5LevelById:levelById,worldLevels:worldLevels,nextLevel:nextLevel,prevLevel:prevLevel,isFinalLevel:isFinalLevel,isWorldComplete:isWorldComplete,isCampaignComplete:isCampaignComplete,campaignFingerprint:campaignFingerprint,competitiveEligible:competitiveEligible,worldOfLevel:worldOfLevel,completeLevel:completeLevel,medalFor:medalFor,themeFor:themeFor,campaign:CAMPAIGN_MANIFEST,totalFish:totalFish,worldFishTotal:worldFishTotal,worldName:worldName,levelAtZ:levelAtZ,worldBestFish:worldBestFish,objectiveFish:objectiveFish,goalName:goalName,worldWinAch:worldWinAch,worldSecretAch:worldSecretAch,maybeShowTeach:maybeShowTeach,windZones:windZones,windStateAt:windStateAt,windSignal:windSignal,windVisuals:windVisuals,windmillBlades:windmillBlades,addWindZone:addWindZone,runes:runes,addRune:addRune,makeWisp:makeWisp,addPlatform:addPlatform,makeCheckpoint:makeCheckpoint,auroraBands:auroraBands,auroraGroup:auroraGroup,lightRune:lightRune,navList:navList,returnToTitle:returnToTitle,renderIntroText:renderIntroText};
 }
 })();
 </script>
