@@ -1,0 +1,112 @@
+{
+  "session": "B",
+  "label": "1280x720 default-quality CX inspection + performance probe (VM floors only)",
+  "generatedAt": "2026-12-08T00:27:10.464Z",
+  "method": "real Electron under Xvfb, real CDP clicks/keys; screenshots are diagnostic attachments, not a visual pass",
+  "window": "1280x720",
+  "quality": "high",
+  "renderScale": 1,
+  "results": {
+    "launchMs": 17389,
+    "fpsTitle": {
+      "frames": 4,
+      "fps": 1.08
+    },
+    "titleDom": {
+      "startBtn": {
+        "top": 455,
+        "bottom": 503,
+        "visible": true
+      },
+      "card": {
+        "top": 43,
+        "bottom": 677,
+        "fits": true
+      },
+      "levelButtons": [
+        {
+          "id": "lvlBtn1",
+          "disabled": false,
+          "text": "World 1 — Sunset Shallows"
+        },
+        {
+          "id": "lvlBtn2",
+          "disabled": true,
+          "text": "🔒 World 2 — Crab Crossing"
+        },
+        {
+          "id": "lvlBtn3",
+          "disabled": true,
+          "text": "🔒 World 3 — Flag Peak"
+        },
+        {
+          "id": "lvlBtn4",
+          "disabled": true,
+          "text": "🔒 World 4 — Crystal Caverns"
+        },
+        {
+          "id": "lvlBtn5",
+          "disabled": true,
+          "text": "🔒 World 5 — Blizzard Ridge"
+        },
+        {
+          "id": "lvlBtn6",
+          "disabled": true,
+          "text": "🔒 World 6 — Aurora Isles"
+        },
+        {
+          "id": "lvlBtn7",
+          "disabled": true,
+          "text": "🔒 World 7 — Frozen Kingdom"
+        },
+        {
+          "id": "lvlBtn8",
+          "disabled": true,
+          "text": "🔒 World 8 — The Last Summit"
+        }
+      ],
+      "canvas": true
+    },
+    "settingsDom": {
+      "visible": true,
+      "cardH": 634,
+      "hasQuality": true,
+      "hasRebind": true
+    },
+    "titleToPlayingMs": 520,
+    "afterStart": {
+      "state": "playing",
+      "levelId": "world1-level1"
+    },
+    "fpsGameplay": {
+      "frames": 3,
+      "fps": 0.97
+    },
+    "hudDom": {
+      "objective": "World 1 — Sunset Shallows: collect 8 fish, then reach Checkpoint 1 · 🐟 0/8",
+      "hud": "🐟 0 / 8 requiredCollection 0/207 · 0%\n  LEVEL 1Sunset Shallows\n  \n    ♥♥♥\n    ⏱ 0:01"
+    },
+    "transitions": {
+      "startGameAtWorld1": 3.6,
+      "resetGame": 0.2,
+      "returnToTitle": 3.3,
+      "persist": 0.4,
+      "rendererHeapMB": 26.3
+    },
+    "pauseDom": {
+      "visible": true,
+      "fish": "0 / 8 required",
+      "coll": "0/207 · 0%",
+      "state": "paused"
+    },
+    "collectionDom": {
+      "visible": true,
+      "chars": 863
+    },
+    "achDom": {
+      "visible": true,
+      "summary": "0 of 20 unlocked — saved on this device."
+    }
+  },
+  "errors": []
+}

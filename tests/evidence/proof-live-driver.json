@@ -1,61 +1,103 @@
 {
-  "generatedAt": "2026-12-07T02:22:11.299Z",
+  "generatedAt": "2026-12-08T04:28:10.305Z",
   "method": "real Electron app under Xvfb, real CDP key events, polled __game state; no injected state",
-  "status": "attempted-live-w1l1-failed",
+  "status": "passed-live-w1l1",
   "attempt": {
-    "launchMs": 12473,
+    "launchMs": 4778,
     "pageAppeared": true,
     "afterStartClick": {
       "state": "playing",
       "levelId": "world1-level1"
     },
     "fps": {
-      "frames": 3,
-      "fps": 1
+      "frames": 8,
+      "fps": 2.44
     }
   },
   "world1Level1": {
     "level": "world1-level1",
     "steps": [
       {
+        "leg": "W1 approach W (-2,4)",
+        "ok": true,
+        "note": "arrived",
+        "wallMs": 1424,
+        "fish": "0->0",
+        "hearts": "3->3",
+        "pos": [
+          -1.8,
+          0,
+          3.8
+        ],
+        "state": "playing"
+      },
+      {
         "leg": "W1 spawn fish W (-5,4)",
         "ok": true,
-        "note": "arrived via burst segment",
-        "wallMs": 7808,
+        "note": "fish collected",
+        "wallMs": 2486,
         "fish": "0->1",
         "hearts": "3->3",
         "pos": [
-          -5.09,
+          -5.19,
           0,
-          5.39
+          3.8
+        ],
+        "state": "playing"
+      },
+      {
+        "leg": "W1 approach E (2,0)",
+        "ok": true,
+        "note": "arrived",
+        "wallMs": 2099,
+        "fish": "1->1",
+        "hearts": "3->3",
+        "pos": [
+          2.36,
+          0,
+          -0.36
         ],
         "state": "playing"
       },
       {
         "leg": "W1 spawn fish E (5,0)",
         "ok": true,
-        "note": "arrived via burst segment",
-        "wallMs": 13319,
+        "note": "fish collected",
+        "wallMs": 2192,
         "fish": "1->2",
         "hearts": "3->3",
         "pos": [
-          5.09,
+          5.28,
           0,
-          2.32
+          -0.36
+        ],
+        "state": "playing"
+      },
+      {
+        "leg": "W1 approach N (3,-4)",
+        "ok": true,
+        "note": "arrived",
+        "wallMs": 1199,
+        "fish": "2->2",
+        "hearts": "3->3",
+        "pos": [
+          2.29,
+          0,
+          -3.35
         ],
         "state": "playing"
       },
       {
         "leg": "W1 spawn fish N (0,-4)",
         "ok": true,
-        "note": "arrived",
-        "wallMs": 5782,
+        "note": "fish collected",
+        "wallMs": 2120,
         "fish": "2->3",
         "hearts": "3->3",
         "pos": [
+          -0.63,
           0,
-          0,
-          -3.21
+          -3.35
         ],
         "state": "playing"
       },
@@ -63,49 +105,752 @@
         "leg": "W1 jump to (0,-9.5)",
         "ok": true,
         "note": "landed",
-        "wallMs": 5611,
+        "wallMs": 3376,
         "fish": "3->4",
         "hearts": "3->3",
         "pos": [
+          1.53,
           0,
-          0,
-          -10.08
+          -10.4
         ],
         "state": "playing"
       },
       {
         "leg": "W1 jump to (-3.5,-17)",
-        "ok": false,
-        "note": "no landing (state=playing)",
-        "wallMs": 17490,
-        "fish": "4->4",
-        "hearts": "3->2",
+        "ok": true,
+        "note": "landed",
+        "wallMs": 5100,
+        "fish": "4->5",
+        "hearts": "3->3",
         "pos": [
-          0.75,
-          0,
-          1.25
+          -3.79,
+          0.6,
+          -16.87
+        ],
+        "state": "playing"
+      },
+      {
+        "leg": "W1 jump to (3.5,-24) spike-clear",
+        "ok": true,
+        "note": "landed, fish already taken",
+        "wallMs": 4206,
+        "fish": "5->6",
+        "hearts": "3->3",
+        "pos": [
+          3.35,
+          1.1,
+          -24.01
+        ],
+        "state": "playing"
+      },
+      {
+        "leg": "CP entry jump to (3.5,-28)",
+        "ok": true,
+        "note": "landed",
+        "wallMs": 1500,
+        "fish": "6->6",
+        "hearts": "3->3",
+        "pos": [
+          3.35,
+          1.2,
+          -27.8
+        ],
+        "state": "playing"
+      },
+      {
+        "leg": "W1 CP approach E (2,-34)",
+        "ok": true,
+        "note": "arrived",
+        "wallMs": 1694,
+        "fish": "6->7",
+        "hearts": "3->3",
+        "pos": [
+          3.29,
+          1.2,
+          -33.72
+        ],
+        "state": "playing"
+      },
+      {
+        "leg": "W1 CP approach N (-2,-34)",
+        "ok": true,
+        "note": "arrived",
+        "wallMs": 2006,
+        "fish": "7->7",
+        "hearts": "3->3",
+        "pos": [
+          -0.55,
+          1.2,
+          -33.61
+        ],
+        "state": "playing"
+      },
+      {
+        "leg": "W1 CP island fish (-2,-31)",
+        "ok": true,
+        "note": "fish collected",
+        "wallMs": 2610,
+        "fish": "7->8",
+        "hearts": "3->3",
+        "pos": [
+          -3.03,
+          1.2,
+          -31.13
+        ],
+        "state": "playing"
+      },
+      {
+        "leg": "W1 CP approach E (0,-34)",
+        "ok": true,
+        "note": "arrived",
+        "wallMs": 2090,
+        "fish": "8->8",
+        "hearts": "3->3",
+        "pos": [
+          -0.55,
+          1.2,
+          -33.61
+        ],
+        "state": "playing"
+      },
+      {
+        "leg": "W1 CP island fish (2.5,-34)",
+        "ok": true,
+        "note": "fish already taken",
+        "wallMs": 2,
+        "fish": "8->8",
+        "hearts": "3->3",
+        "pos": [
+          -0.55,
+          1.2,
+          -33.61
+        ],
+        "state": "playing"
+      },
+      {
+        "leg": "W1 goal (3.8,-29)",
+        "ok": true,
+        "note": "doneIf",
+        "wallMs": 1026,
+        "fish": "8->8",
+        "hearts": "3->3",
+        "pos": [
+          2.78,
+          1.2,
+          -30.28
         ],
         "state": "playing"
       }
     ],
-    "ok": false
+    "ok": true,
+    "final": {
+      "state": "playing",
+      "x": 2.78,
+      "y": 1.2,
+      "z": -30.28,
+      "fish": 8,
+      "hearts": 3,
+      "time": 37.48,
+      "levelId": "world1-level2",
+      "level": 1,
+      "grounded": true,
+      "levelFish": {
+        "world1-level1": 8
+      },
+      "levelsDone": {
+        "world1-level1": true
+      },
+      "hasDoubleJump": false,
+      "hasDash": false
+    }
   },
   "errors": [],
+  "maxAttempts": 3,
+  "attempts": [
+    {
+      "attempt": 1,
+      "ok": false,
+      "steps": [
+        {
+          "leg": "W1 approach W (-2,4)",
+          "ok": true,
+          "note": "arrived",
+          "wallMs": 1395,
+          "fish": "0->0",
+          "hearts": "3->3",
+          "pos": [
+            -1.55,
+            0,
+            3.55
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 spawn fish W (-5,4)",
+          "ok": true,
+          "note": "fish collected",
+          "wallMs": 1892,
+          "fish": "0->1",
+          "hearts": "3->3",
+          "pos": [
+            -4.53,
+            0,
+            3.61
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 approach E (2,0)",
+          "ok": true,
+          "note": "arrived",
+          "wallMs": 1981,
+          "fish": "1->1",
+          "hearts": "3->3",
+          "pos": [
+            2.02,
+            0,
+            0.66
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 spawn fish E (5,0)",
+          "ok": true,
+          "note": "fish collected",
+          "wallMs": 2215,
+          "fish": "1->2",
+          "hearts": "3->3",
+          "pos": [
+            5.02,
+            0,
+            0.75
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 approach N (3,-4)",
+          "ok": true,
+          "note": "arrived",
+          "wallMs": 3288,
+          "fish": "2->3",
+          "hearts": "3->3",
+          "pos": [
+            3.86,
+            0,
+            -3.8
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 spawn fish N (0,-4)",
+          "ok": true,
+          "note": "fish already taken",
+          "wallMs": 2,
+          "fish": "3->3",
+          "hearts": "3->3",
+          "pos": [
+            3.86,
+            0,
+            -3.8
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (0,-9.5)",
+          "ok": true,
+          "note": "landed",
+          "wallMs": 4809,
+          "fish": "3->4",
+          "hearts": "3->3",
+          "pos": [
+            -0.29,
+            0,
+            -10.46
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (-3.5,-17)",
+          "ok": true,
+          "note": "landed",
+          "wallMs": 5689,
+          "fish": "4->5",
+          "hearts": "3->3",
+          "pos": [
+            -4.47,
+            0.6,
+            -17.52
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (3.5,-24) spike-clear",
+          "ok": false,
+          "note": "lost a heart during jump",
+          "wallMs": 2942,
+          "fish": "5->5",
+          "hearts": "3->2",
+          "pos": [
+            1.48,
+            1.57,
+            -23.2
+          ],
+          "state": "playing"
+        }
+      ],
+      "finalState": {
+        "state": "playing",
+        "x": 1.48,
+        "y": 1.57,
+        "z": -23.2,
+        "fish": 5,
+        "hearts": 2,
+        "time": 30.23,
+        "levelId": "world1-level1",
+        "level": 1,
+        "grounded": false,
+        "levelFish": {
+          "world1-level1": 5
+        },
+        "levelsDone": {},
+        "hasDoubleJump": false,
+        "hasDash": false
+      }
+    },
+    {
+      "attempt": 2,
+      "ok": false,
+      "steps": [
+        {
+          "leg": "W1 approach W (-2,4)",
+          "ok": true,
+          "note": "arrived",
+          "wallMs": 1402,
+          "fish": "0->0",
+          "hearts": "3->3",
+          "pos": [
+            -1.97,
+            0,
+            3.97
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 spawn fish W (-5,4)",
+          "ok": true,
+          "note": "fish collected",
+          "wallMs": 1722,
+          "fish": "0->1",
+          "hearts": "3->3",
+          "pos": [
+            -4.28,
+            0,
+            3.97
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 approach E (2,0)",
+          "ok": true,
+          "note": "arrived",
+          "wallMs": 1583,
+          "fish": "1->1",
+          "hearts": "3->3",
+          "pos": [
+            0.83,
+            0,
+            -1.14
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 spawn fish E (5,0)",
+          "ok": true,
+          "note": "fish collected",
+          "wallMs": 1903,
+          "fish": "1->2",
+          "hearts": "3->3",
+          "pos": [
+            4.55,
+            0,
+            0.39
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 approach N (3,-4)",
+          "ok": true,
+          "note": "arrived",
+          "wallMs": 1496,
+          "fish": "2->2",
+          "hearts": "3->3",
+          "pos": [
+            3.02,
+            0,
+            -3.81
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 spawn fish N (0,-4)",
+          "ok": true,
+          "note": "fish collected",
+          "wallMs": 2296,
+          "fish": "2->3",
+          "hearts": "3->3",
+          "pos": [
+            -0.51,
+            0,
+            -3.81
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (0,-9.5)",
+          "ok": true,
+          "note": "landed",
+          "wallMs": 2903,
+          "fish": "3->4",
+          "hearts": "3->3",
+          "pos": [
+            -0.29,
+            0,
+            -8.96
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (-3.5,-17)",
+          "ok": true,
+          "note": "landed",
+          "wallMs": 3947,
+          "fish": "4->5",
+          "hearts": "3->3",
+          "pos": [
+            -2.94,
+            0.6,
+            -17.76
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (3.5,-24) spike-clear",
+          "ok": true,
+          "note": "landed, fish already taken",
+          "wallMs": 3452,
+          "fish": "5->6",
+          "hearts": "3->3",
+          "pos": [
+            2.93,
+            1.1,
+            -23.63
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "CP entry jump to (3.5,-28)",
+          "ok": false,
+          "note": "lost a heart during jump",
+          "wallMs": 2311,
+          "fish": "6->6",
+          "hearts": "3->2",
+          "pos": [
+            0,
+            0,
+            2
+          ],
+          "state": "playing"
+        }
+      ],
+      "finalState": {
+        "state": "playing",
+        "x": 0,
+        "y": 0,
+        "z": 2,
+        "fish": 6,
+        "hearts": 2,
+        "time": 23.62,
+        "levelId": "world1-level1",
+        "level": 1,
+        "grounded": true,
+        "levelFish": {
+          "world1-level1": 6
+        },
+        "levelsDone": {},
+        "hasDoubleJump": false,
+        "hasDash": false
+      }
+    },
+    {
+      "attempt": 3,
+      "ok": true,
+      "steps": [
+        {
+          "leg": "W1 approach W (-2,4)",
+          "ok": true,
+          "note": "arrived",
+          "wallMs": 1424,
+          "fish": "0->0",
+          "hearts": "3->3",
+          "pos": [
+            -1.8,
+            0,
+            3.8
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 spawn fish W (-5,4)",
+          "ok": true,
+          "note": "fish collected",
+          "wallMs": 2486,
+          "fish": "0->1",
+          "hearts": "3->3",
+          "pos": [
+            -5.19,
+            0,
+            3.8
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 approach E (2,0)",
+          "ok": true,
+          "note": "arrived",
+          "wallMs": 2099,
+          "fish": "1->1",
+          "hearts": "3->3",
+          "pos": [
+            2.36,
+            0,
+            -0.36
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 spawn fish E (5,0)",
+          "ok": true,
+          "note": "fish collected",
+          "wallMs": 2192,
+          "fish": "1->2",
+          "hearts": "3->3",
+          "pos": [
+            5.28,
+            0,
+            -0.36
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 approach N (3,-4)",
+          "ok": true,
+          "note": "arrived",
+          "wallMs": 1199,
+          "fish": "2->2",
+          "hearts": "3->3",
+          "pos": [
+            2.29,
+            0,
+            -3.35
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 spawn fish N (0,-4)",
+          "ok": true,
+          "note": "fish collected",
+          "wallMs": 2120,
+          "fish": "2->3",
+          "hearts": "3->3",
+          "pos": [
+            -0.63,
+            0,
+            -3.35
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (0,-9.5)",
+          "ok": true,
+          "note": "landed",
+          "wallMs": 3376,
+          "fish": "3->4",
+          "hearts": "3->3",
+          "pos": [
+            1.53,
+            0,
+            -10.4
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (-3.5,-17)",
+          "ok": true,
+          "note": "landed",
+          "wallMs": 5100,
+          "fish": "4->5",
+          "hearts": "3->3",
+          "pos": [
+            -3.79,
+            0.6,
+            -16.87
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 jump to (3.5,-24) spike-clear",
+          "ok": true,
+          "note": "landed, fish already taken",
+          "wallMs": 4206,
+          "fish": "5->6",
+          "hearts": "3->3",
+          "pos": [
+            3.35,
+            1.1,
+            -24.01
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "CP entry jump to (3.5,-28)",
+          "ok": true,
+          "note": "landed",
+          "wallMs": 1500,
+          "fish": "6->6",
+          "hearts": "3->3",
+          "pos": [
+            3.35,
+            1.2,
+            -27.8
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 CP approach E (2,-34)",
+          "ok": true,
+          "note": "arrived",
+          "wallMs": 1694,
+          "fish": "6->7",
+          "hearts": "3->3",
+          "pos": [
+            3.29,
+            1.2,
+            -33.72
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 CP approach N (-2,-34)",
+          "ok": true,
+          "note": "arrived",
+          "wallMs": 2006,
+          "fish": "7->7",
+          "hearts": "3->3",
+          "pos": [
+            -0.55,
+            1.2,
+            -33.61
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 CP island fish (-2,-31)",
+          "ok": true,
+          "note": "fish collected",
+          "wallMs": 2610,
+          "fish": "7->8",
+          "hearts": "3->3",
+          "pos": [
+            -3.03,
+            1.2,
+            -31.13
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 CP approach E (0,-34)",
+          "ok": true,
+          "note": "arrived",
+          "wallMs": 2090,
+          "fish": "8->8",
+          "hearts": "3->3",
+          "pos": [
+            -0.55,
+            1.2,
+            -33.61
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 CP island fish (2.5,-34)",
+          "ok": true,
+          "note": "fish already taken",
+          "wallMs": 2,
+          "fish": "8->8",
+          "hearts": "3->3",
+          "pos": [
+            -0.55,
+            1.2,
+            -33.61
+          ],
+          "state": "playing"
+        },
+        {
+          "leg": "W1 goal (3.8,-29)",
+          "ok": true,
+          "note": "doneIf",
+          "wallMs": 1026,
+          "fish": "8->8",
+          "hearts": "3->3",
+          "pos": [
+            2.78,
+            1.2,
+            -30.28
+          ],
+          "state": "playing"
+        }
+      ],
+      "finalState": {
+        "state": "playing",
+        "x": 2.78,
+        "y": 1.2,
+        "z": -30.28,
+        "fish": 8,
+        "hearts": 3,
+        "time": 37.48,
+        "levelId": "world1-level2",
+        "level": 1,
+        "grounded": true,
+        "levelFish": {
+          "world1-level1": 8
+        },
+        "levelsDone": {
+          "world1-level1": true
+        },
+        "hasDoubleJump": false,
+        "hasDash": false
+      }
+    }
+  ],
+  "attemptsUsed": 3,
+  "passedOnAttempt": 3,
   "finalState": {
     "state": "playing",
-    "x": 0.75,
-    "y": 0,
-    "z": 1.25,
-    "fish": 4,
-    "hearts": 2,
-    "time": 22.9,
-    "levelId": "world1-level1",
+    "x": 2.86,
+    "y": 1.2,
+    "z": -30.2,
+    "fish": 8,
+    "hearts": 3,
+    "time": 39.62,
+    "levelId": "world1-level2",
     "level": 1,
     "grounded": true,
     "levelFish": {
-      "world1-level1": 4
+      "world1-level1": 8
     },
-    "levelsDone": {},
+    "levelsDone": {
+      "world1-level1": true
+    },
     "hasDoubleJump": false,
     "hasDash": false
   }

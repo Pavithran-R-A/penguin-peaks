@@ -11,6 +11,7 @@
         "bottom": 385,
         "visible": true
       },
+      "titleVisible": true,
       "canvas": true,
       "game": true
     },
@@ -28,15 +29,25 @@
       },
       "fish": 1,
       "hearts": 3,
-      "time": 1.9
+      "time": 1.8
+    },
+    "pause640": {
+      "state": "paused",
+      "time": 1.7999999999999985,
+      "pauseVisible": true
+    },
+    "resume640": {
+      "state": "playing",
+      "time": 2.249999999999997,
+      "pauseVisible": false
     },
     "slide640": {
       "sliding": true,
-      "speed": 8.32
+      "speed": 7.98
     },
     "fps640": {
       "frames": 8,
-      "fps": 3.8
+      "fps": 3.2
     },
     "settings720": {
       "visible": true,
@@ -45,14 +56,259 @@
       "hasQuality": true,
       "hasRebind": true
     },
+    "settingsClosed720": {
+      "hidden": true,
+      "state": "playing"
+    },
+    "save720": {
+      "persisted": true,
+      "bytes": 733
+    },
+    "saveReload720": {
+      "present": true,
+      "parses": true,
+      "schemaVersion": 3,
+      "hasSettings": true,
+      "hasLevels": true
+    },
     "fps720": {
-      "frames": 5,
-      "fps": 1.9
+      "frames": 3,
+      "fps": 1.4
     },
     "start1080": {
       "cardFits": true,
       "startVisible": true
     },
-    "errorCount": 0
-  }
+    "errorCount": 0,
+    "assertionsPassed": 19,
+    "assertionsFailed": 0
+  },
+  "assertions": [
+    {
+      "name": "renderer initialised (window.__game present)",
+      "pass": true,
+      "detail": {
+        "cardTop": 24,
+        "cardBottom": 376,
+        "scrollH": 853,
+        "clientH": 348,
+        "startBtn": {
+          "top": 341,
+          "bottom": 385,
+          "visible": true
+        },
+        "titleVisible": true,
+        "canvas": true,
+        "game": true
+      }
+    },
+    {
+      "name": "title screen visible",
+      "pass": true,
+      "detail": {
+        "cardTop": 24,
+        "cardBottom": 376,
+        "scrollH": 853,
+        "clientH": 348,
+        "startBtn": {
+          "top": 341,
+          "bottom": 385,
+          "visible": true
+        },
+        "titleVisible": true,
+        "canvas": true,
+        "game": true
+      }
+    },
+    {
+      "name": "Start button visible and usable",
+      "pass": true,
+      "detail": {
+        "cardTop": 24,
+        "cardBottom": 376,
+        "scrollH": 853,
+        "clientH": 348,
+        "startBtn": {
+          "top": 341,
+          "bottom": 385,
+          "visible": true
+        },
+        "titleVisible": true,
+        "canvas": true,
+        "game": true
+      }
+    },
+    {
+      "name": "game canvas present",
+      "pass": true,
+      "detail": {
+        "cardTop": 24,
+        "cardBottom": 376,
+        "scrollH": 853,
+        "clientH": 348,
+        "startBtn": {
+          "top": 341,
+          "bottom": 385,
+          "visible": true
+        },
+        "titleVisible": true,
+        "canvas": true,
+        "game": true
+      }
+    },
+    {
+      "name": "gameplay state is playing after Start",
+      "pass": true,
+      "detail": {
+        "state": "playing",
+        "pos": {
+          "x": 0,
+          "y": 0,
+          "z": -7.15
+        },
+        "fish": 1,
+        "hearts": 3,
+        "time": 1.8
+      }
+    },
+    {
+      "name": "player actually moved after KeyW input",
+      "pass": true,
+      "detail": {
+        "moved": 9.15,
+        "before": {
+          "state": "playing",
+          "x": 0,
+          "z": 2,
+          "time": 0.49999999999999994
+        },
+        "after": {
+          "x": 0,
+          "y": 0,
+          "z": -7.15
+        }
+      }
+    },
+    {
+      "name": "game clock advanced during play",
+      "pass": true,
+      "detail": {
+        "before": 0.49999999999999994,
+        "after": 1.8
+      }
+    },
+    {
+      "name": "pause shows the pause screen and freezes the state",
+      "pass": true,
+      "detail": {
+        "state": "paused",
+        "time": 1.7999999999999985,
+        "pauseVisible": true
+      }
+    },
+    {
+      "name": "game clock frozen while paused",
+      "pass": true,
+      "detail": {
+        "atPause": 1.7999999999999985,
+        "after1s": 1.7999999999999985
+      }
+    },
+    {
+      "name": "resume returns to playing and hides the pause screen",
+      "pass": true,
+      "detail": {
+        "state": "playing",
+        "time": 2.249999999999997,
+        "pauseVisible": false
+      }
+    },
+    {
+      "name": "game clock advances again after resume",
+      "pass": true,
+      "detail": {
+        "atResume": 2.249999999999997,
+        "after": 3.566666666666659
+      }
+    },
+    {
+      "name": "settings panel opens and is visible",
+      "pass": true,
+      "detail": {
+        "visible": true,
+        "state": "paused",
+        "cardH": 634,
+        "hasQuality": true,
+        "hasRebind": true
+      }
+    },
+    {
+      "name": "settings panel pauses the game",
+      "pass": true,
+      "detail": {
+        "visible": true,
+        "state": "paused",
+        "cardH": 634,
+        "hasQuality": true,
+        "hasRebind": true
+      }
+    },
+    {
+      "name": "settings panel offers quality controls",
+      "pass": true,
+      "detail": {
+        "visible": true,
+        "state": "paused",
+        "cardH": 634,
+        "hasQuality": true,
+        "hasRebind": true
+      }
+    },
+    {
+      "name": "settings panel offers rebind controls",
+      "pass": true,
+      "detail": {
+        "visible": true,
+        "state": "paused",
+        "cardH": 634,
+        "hasQuality": true,
+        "hasRebind": true
+      }
+    },
+    {
+      "name": "closing settings returns to play",
+      "pass": true,
+      "detail": {
+        "hidden": true,
+        "state": "playing"
+      }
+    },
+    {
+      "name": "save creation persisted to localStorage",
+      "pass": true,
+      "detail": {
+        "persisted": true,
+        "bytes": 733
+      }
+    },
+    {
+      "name": "save survives reload and parses as a v3 save",
+      "pass": true,
+      "detail": {
+        "present": true,
+        "parses": true,
+        "schemaVersion": 3,
+        "hasSettings": true,
+        "hasLevels": true
+      }
+    },
+    {
+      "name": "1080p title card fits and Start is visible",
+      "pass": true,
+      "detail": {
+        "cardFits": true,
+        "startVisible": true
+      }
+    }
+  ]
 }

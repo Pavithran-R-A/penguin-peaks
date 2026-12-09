@@ -1,0 +1,67 @@
+{
+  "session": "C",
+  "label": "SETUP-SEEDED legacy v1 save migration (not a customer run)",
+  "generatedAt": "2026-12-08T00:30:23.843Z",
+  "method": "fresh profile; a v1-shaped save is written to localStorage via CDP, then the page is reloaded and the REAL loadSave()/migrate() path runs",
+  "results": {
+    "S5_legacyMigration": {
+      "verdict": "PASS",
+      "detail": {
+        "schemaVersion": 3,
+        "bestZone": [
+          8,
+          0,
+          0
+        ],
+        "lifetimeFish": 8,
+        "levelRecord": {
+          "bestFish": 8,
+          "bestTime": 0,
+          "medal": "none",
+          "secretsFound": [],
+          "completed": false,
+          "foundFish": []
+        },
+        "unlockedWorld": 1,
+        "saveRecovered": false,
+        "saveError": false,
+        "levelButtons": [
+          {
+            "id": "lvlBtn1",
+            "disabled": false
+          },
+          {
+            "id": "lvlBtn2",
+            "disabled": true
+          },
+          {
+            "id": "lvlBtn3",
+            "disabled": true
+          },
+          {
+            "id": "lvlBtn4",
+            "disabled": true
+          },
+          {
+            "id": "lvlBtn5",
+            "disabled": true
+          },
+          {
+            "id": "lvlBtn6",
+            "disabled": true
+          },
+          {
+            "id": "lvlBtn7",
+            "disabled": true
+          },
+          {
+            "id": "lvlBtn8",
+            "disabled": true
+          }
+        ]
+      },
+      "note": "v1 bestZone [8,0,0] must migrate to a v3 per-level record with bestFish 8 and completed FALSE (PP-89: migration never invents completion)."
+    }
+  },
+  "errors": []
+}

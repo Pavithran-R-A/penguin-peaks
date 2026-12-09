@@ -1,0 +1,50 @@
+{
+  "binary": "/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-store/dist/PenguinPeaks-linux-x64/PenguinPeaks",
+  "port": 9345,
+  "profile": "/tmp/pp-pkg-launch-EsLFPS",
+  "checks": {
+    "failures": []
+  },
+  "boot": {
+    "title": "Penguin Peaks — 3D Platformer",
+    "three": "object",
+    "canvas": true,
+    "gameHook": "undefined"
+  },
+  "jump": {
+    "maxVy": 0,
+    "maxY": 1.89,
+    "sawAirborne": true
+  },
+  "before": {
+    "state": "playing",
+    "x": 0,
+    "y": 1.89,
+    "z": 2,
+    "vy": -2.5,
+    "grounded": false,
+    "time": 1
+  },
+  "afterMove": {
+    "state": "playing",
+    "x": 0,
+    "y": 0,
+    "z": -1.21,
+    "vy": 0,
+    "grounded": true,
+    "time": 1.5
+  },
+  "saved": {
+    "present": true,
+    "bytes": 708,
+    "parses": true,
+    "schemaVersion": 3
+  },
+  "reloadedSave": {
+    "present": true,
+    "parses": true,
+    "schemaVersion": 3
+  },
+  "consoleErrors": [],
+  "cleanExit": true
+}
