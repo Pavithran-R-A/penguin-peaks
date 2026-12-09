@@ -14,7 +14,7 @@
  * requires only the runtime-internal 'electron' + builtin 'path'; the
  * game loads only app/assets/three.min.js).
  *
- * Root cause: electron-packager's prune keeps production dependencies
+ * Root cause: @electron/packager's prune keeps production dependencies
  * of the root — `electron` is a production dependency, so galactus
  * keeps its whole subtree. PACKAGING_POLICY.md claimed node_modules/
  * ships empty, and scripts/verify-package.cjs only denylisted
@@ -28,8 +28,13 @@
  *
  * Fix: node_modules is excluded from the pack outright (--ignore), and
  * verify-package.cjs enforces an allowlist: the asar may contain ONLY
- * the 5 shipping files (plus directory entries). Any node_modules
- * file, .map file or stray file now fails verification.
+ * the 6 shipping files (PP-136 added THIRD_PARTY_NOTICES.md to the
+ * set) plus directory entries. Any node_modules file, .map file or
+ * stray file now fails verification.
+ * NOTE (PP-134, WS-FIX6): this test drives the verifier with
+ * --static-only. Its fixtures are synthetic asars with no packaged
+ * binary, so they cannot pass the launch acceptance step — that step
+ * is covered by tests/test-pp134.js on a real probe pack instead.
  * Run: node tests/test-pp122.js — EXPECTED: PASS on fixed source.
  * Wired into tests/run-all.js (WS-PROD).
  */
@@ -66,7 +71,9 @@ async function fixtureApp(files) {
   return appDir;
 }
 function verify(appDir) {
-  return spawnSync('node', [path.join(repo, 'scripts', 'verify-package.cjs'), appDir],
+  /* PP-134: --static-only — fixtures have no packaged binary, so the
+     launch step cannot run on them; it is covered by test-pp134.js. */
+  return spawnSync('node', [path.join(repo, 'scripts', 'verify-package.cjs'), '--static-only', appDir],
     { encoding: 'utf8' });
 }
 function gameStub() {
@@ -75,12 +82,19 @@ function gameStub() {
   return 'Penguin Peaks window.__game\n' + 'x'.repeat(60000);
 }
 function cleanFiles() {
+  /* PP-134/PP-136: the fixture claims the CURRENT tree's build
+     identity (package.json version + HEAD) and ships the real
+     notices file, so the identity + license checks exercise the
+     same agreement a real pack must carry. */
+  let headSha = 'unknown';
+  try { headSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim(); } catch (e) { /* stays unknown */ }
   return {
     'main.js': "'use strict';\n",
-    'package.json': JSON.stringify({ name: 'penguin-peaks', version: '1.1.0', main: 'main.js' }),
-    'build-info.json': JSON.stringify({ version: '1.1.0' }),
+    'package.json': JSON.stringify({ name: pkg.name, version: pkg.version, main: 'main.js' }),
+    'build-info.json': JSON.stringify({ name: pkg.name, version: pkg.version, gitSha: headSha }),
     'app/index.html': gameStub(),
     'app/assets/three.min.js': '// three r186 stub\n',
+    'THIRD_PARTY_NOTICES.md': fs.readFileSync(path.join(repo, 'THIRD_PARTY_NOTICES.md'), 'utf8'),
   };
 }
 
@@ -114,7 +128,7 @@ async function main() {
       'verifier PASSED an asar shipping a .map source map (stdout: ' + r.stdout + ')');
   });
 
-  await check('verify-package accepts the clean 5-file shipping set', async () => {
+  await check('verify-package accepts the clean 6-file shipping set', async () => {
     const appDir = await fixtureApp(cleanFiles());
     const r = verify(appDir);
     assert.equal(r.status, 0, 'verifier rejected the clean shipping set: ' + r.stdout + r.stderr);

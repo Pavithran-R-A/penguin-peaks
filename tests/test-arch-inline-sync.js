@@ -29,32 +29,68 @@ const MODULES = [
  * fetch() cannot work from both app/index.html and the root web-demo
  * copy, and the harness has no fetch). Each block is `var LEVEL_WORLDn
  * = <exact file bytes>;` — the check below compares the extracted bytes
- * with the file, so the game can never drift from src/levels/*.json. */
-const LEVELS = [
-  { file: 'world1-level1.json', varName: 'LEVEL_WORLD1_1' },
-  { file: 'world1-level2.json', varName: 'LEVEL_WORLD1_2' },
-  { file: 'world1-level3.json', varName: 'LEVEL_WORLD1_3' },
-  { file: 'world2-level1.json', varName: 'LEVEL_WORLD2_1' },
-  { file: 'world2-level2.json', varName: 'LEVEL_WORLD2_2' },
-  { file: 'world2-level3.json', varName: 'LEVEL_WORLD2_3' },
-  { file: 'world3-level1.json', varName: 'LEVEL_WORLD3_1' },
-  { file: 'world3-level2.json', varName: 'LEVEL_WORLD3_2' },
-  { file: 'world3-level3.json', varName: 'LEVEL_WORLD3_3' },
-  { file: 'world4-level1.json', varName: 'LEVEL_WORLD4_1' },
-  { file: 'world4-level2.json', varName: 'LEVEL_WORLD4_2' },
-  { file: 'world4-level3.json', varName: 'LEVEL_WORLD4_3' },
-  { file: 'world5-level1-first-gust.json', varName: 'LEVEL_WORLD5_1' },
-  { file: 'world5-level2-shelter-run.json', varName: 'LEVEL_WORLD5_2' },
-  { file: 'world5-level3-whiteout-pass.json', varName: 'LEVEL_WORLD5_3' },
-  { file: 'world6-level1-first-light.json', varName: 'LEVEL_WORLD6_1' },
-  { file: 'world6-level2-rune-garden.json', varName: 'LEVEL_WORLD6_2' },
-  { file: 'world6-level3-the-long-night.json', varName: 'LEVEL_WORLD6_3' },
-  // PP-57: the campaign manifest is inlined too — the game builds its
-  // level registry from it, so the inline copy must match the file.
-  { file: 'manifest.json', varName: 'CAMPAIGN_MANIFEST' },
-];
+ * with the file, so the game can never drift from src/levels/*.json.
+ *
+ * WS-NEW6 (PP-153): the level list used to be a HAND-WRITTEN literal
+ * that omitted Worlds 7–8 — a stale duplicate of the authoritative
+ * manifest that could silently stop covering new worlds. It is now
+ * DERIVED: the level ids come from scripts/release-spec.json (the
+ * release specification, separately controlled from the manifest it
+ * validates), the filenames + inline var names come from
+ * src/levels/manifest.json (the campaign manifest, in manifest
+ * order), and the three sources are cross-checked against each other
+ * below — every level, the manifest and the generated runtime
+ * registry (CAMPAIGN_MANIFEST inlined in the game) must agree, or
+ * the check fails. No hand-written level list remains in this file. */
+const releaseSpec = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'scripts', 'release-spec.json'), 'utf8'));
+const campaignManifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'levels', 'manifest.json'), 'utf8'));
+/* Manifest order: world id -> [filenames in order]; the inline var
+ * name for the j-th level of world w is LEVEL_WORLD{w}_{j+1}. */
+const manifestOrder = [];
+campaignManifest.worlds.forEach(function (w) {
+  w.levels.forEach(function (file, j) {
+    manifestOrder.push({ file: file, varName: 'LEVEL_WORLD' + w.id + '_' + (j + 1) });
+  });
+});
+/* Release-spec order: the authoritative level-id list, flattened. */
+const specLevelIds = [];
+(releaseSpec.worlds || []).forEach(function (w) { (w.levels || []).forEach(function (id) { specLevelIds.push(id); }); });
+const LEVELS = manifestOrder.map(function (entry) {
+  return { file: entry.file, varName: entry.varName };
+});
+/* The manifest itself is inlined too (var CAMPAIGN_MANIFEST) — the
+   game builds its level registry from it, so the inline copy must
+   match the file. */
+LEVELS.push({ file: 'manifest.json', varName: 'CAMPAIGN_MANIFEST' });
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'app', 'index.html'), 'utf8');
+
+/* WS-NEW6 (PP-153): cross-check the three authoritative sources
+ * BEFORE the byte comparisons — release-spec level ids, manifest
+ * filenames, and the inline var names must all describe the same
+ * 24 levels in the same order, or a drift in any one of them fails
+ * the check instead of silently narrowing coverage. */
+check('release-spec, manifest and inline registry describe the same 24 levels in the same order', () => {
+  const manifestIds = manifestOrder.map((e) => e.file.replace(/\.json$/, ''));
+  assert.strictEqual(specLevelIds.length, releaseSpec.requiredLevels || 24,
+    'release-spec lists ' + specLevelIds.length + ' levels, requiredLevels is ' + releaseSpec.requiredLevels);
+  assert.deepStrictEqual(manifestIds, specLevelIds,
+    'manifest filenames do not match release-spec level ids in order');
+  assert.strictEqual(new Set(specLevelIds).size, specLevelIds.length, 'duplicate level id in release-spec');
+  assert.strictEqual(new Set(LEVELS.map((l) => l.varName)).size, LEVELS.length, 'duplicate inline var name');
+  assert.strictEqual(manifestOrder.length, 24, 'manifest must list 24 levels, lists ' + manifestOrder.length);
+});
+check('release-spec totals match the manifest (8 worlds / 24 levels / 207 fish)', () => {
+  assert.strictEqual(releaseSpec.requiredWorlds, 8, 'requiredWorlds is not 8');
+  assert.strictEqual(releaseSpec.requiredLevels, 24, 'requiredLevels is not 24');
+  let fish = 0;
+  manifestOrder.forEach((e) => {
+    if (e.file === 'manifest.json') return;
+    const lv = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'src', 'levels', e.file), 'utf8'));
+    fish += (lv.fish || []).length;
+  });
+  assert.strictEqual(fish, releaseSpec.totalFish, 'level-file fish total ' + fish + ' != release-spec totalFish ' + releaseSpec.totalFish);
+});
 for (const m of MODULES) {
   check('inline ' + m.file + ' matches src/' + m.file + ' byte-for-byte', () => {
     const bi = html.indexOf(m.begin);

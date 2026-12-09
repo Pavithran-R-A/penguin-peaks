@@ -4,9 +4,13 @@
  * (no schemaVersion / settings / unlockedWorld) migrates by keeping its
  * progress and taking defaults for the new fields. Build identity:
  * build-info.json (version + git SHA + branch + timestamp) and exe
- * version-string metadata in the pack script. Save location is explicit
+ * metadata in the pack script. Save location is explicit
  * (localStorage key in the browser; Electron userData folder on desktop,
  * logged at startup).
+ * PP-163 (WS-FIX9B): the build-info check regenerates the file to
+ * prove the generator stamps version + HEAD, then restores it in a
+ * finally — the file must be byte-identical after this test (see the
+ * check below).
  */
 const assert = require('node:assert/strict');
 const { loadGame } = require('./harness');
@@ -52,21 +56,43 @@ check('malformed schemaVersion does not break load', () => {
 
 check('build-info.json matches package version and current git HEAD', () => {
   const repo = path.join(__dirname, '..');
-  execSync('node scripts/build-info.js', { cwd: repo, encoding: 'utf8' });
-  const info = JSON.parse(fs.readFileSync(path.join(repo, 'build-info.json'), 'utf8'));
-  const pkg = JSON.parse(fs.readFileSync(path.join(repo, 'package.json'), 'utf8'));
-  const head = execSync('git rev-parse HEAD', { cwd: repo, encoding: 'utf8' }).trim();
-  assert.equal(info.version, pkg.version, 'build-info version != package.json version');
-  assert.equal(info.gitSha, head, 'build-info SHA != current HEAD');
-  assert.ok(info.builtAt, 'build-info has no timestamp');
+  const buildInfoPath = path.join(repo, 'build-info.json');
+  /* PP-163 (WS-FIX9B): snapshot the file first and restore it in a
+     finally — the generator still runs (this check proves it stamps
+     version + HEAD), but the regenerated file must not survive the
+     test. The old code left the HEAD-stamped file in the tree, so
+     every full-suite run clobbered the frozen snapshot: by the time
+     pp154 ran, build-info.json stamped HEAD (e8b130c) instead of the
+     committed freeze (58af755), and all five headline-doc checks
+     failed (coordinator re-run on e8b130c: 144/145, pp154 only).
+     Worse, pp134's own restore then snapshotted the clobber instead
+     of the committed file, so its backstop restored nothing. A
+     failed restore must never be silent. */
+  const buildInfoBefore = fs.readFileSync(buildInfoPath);
+  try {
+    execSync('node scripts/build-info.js', { cwd: repo, encoding: 'utf8' });
+    const info = JSON.parse(fs.readFileSync(buildInfoPath, 'utf8'));
+    const pkg = JSON.parse(fs.readFileSync(path.join(repo, 'package.json'), 'utf8'));
+    const head = execSync('git rev-parse HEAD', { cwd: repo, encoding: 'utf8' }).trim();
+    assert.equal(info.version, pkg.version, 'build-info version != package.json version');
+    assert.equal(info.gitSha, head, 'build-info SHA != current HEAD');
+    assert.ok(info.builtAt, 'build-info has no timestamp');
+  } finally {
+    try { fs.writeFileSync(buildInfoPath, buildInfoBefore); }
+    catch (e) { console.log('  WARN build-info.json restore failed (tree left dirty — restore by hand): ' + e.message); }
+  }
 });
 
-check('package.json: v1.1.0 with exe version-string metadata in pack:win32', () => {
+check('package.json: v1.1.0 with exe metadata in pack:win32', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
   assert.equal(pkg.version, '1.1.0', 'package version is not 1.1.0');
-  assert.ok(pkg.scripts['pack:win32'].indexOf('--version-string.ProductName') >= 0,
+  /* WS-SEC2 (PP-130): @electron/packager 20 dropped --version-string.*;
+     ProductName is now stamped via --win32metadata.ProductName and
+     LegalCopyright via --app-copyright (verified on the probe exe). */
+  assert.ok(pkg.scripts['pack:win32'].indexOf('--win32metadata.ProductName') >= 0,
     'pack script has no ProductName version string');
-  assert.ok(pkg.scripts['pack:win32'].indexOf('LegalCopyright') >= 0,
+  assert.ok(pkg.scripts['pack:win32'].indexOf('LegalCopyright') >= 0 ||
+    pkg.scripts['pack:win32'].indexOf('--app-copyright') >= 0,
     'pack script has no LegalCopyright version string');
   assert.ok(pkg.scripts['build:info'], 'no build:info script');
 });

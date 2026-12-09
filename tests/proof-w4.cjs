@@ -872,7 +872,16 @@ function l1Legs(d) {
     () => d.jumpTo({ x: -1, z: -438 }, { x: -2, z: -443.5 }, 'single', 'L1 #1->#2 crab platform'),
     () => { d.brake(); return { ok: true, leg: 'L1 brake on #2', note: 'stopped' }; },
     () => {
-      d.waitCrabCond('world4-level1', 0, (p, vx) => p.x < -5.0 && vx < 0, 20, -2, -444);
+      /* PP-132 (WS-FIX6 2026-12-07): the wait MUST stage on the
+         platform's NORTH edge (-442.8), 2.2 u clear of the crab's
+         patrol line (z=-445, hit radius 1.05). The old stage
+         (-2,-444) sat 1.0 u off the line and only 1.28 u from the
+         crab's east extreme (-2.8,-445), so steering drift during
+         the wait walked the penguin into a hit — proven by the
+         zero-run legs (hearts 3->2 inside this wait, pos
+         (-1.79,6,-443.87)). Platform #2 spans z -447.5..-442.5,
+         so -442.8 is 0.3 inside its north edge. */
+      d.waitCrabCond('world4-level1', 0, (p, vx) => p.x < -5.0 && vx < 0, 20, -2, -442.8);
       const a = d.walkTo(-4, -444.3, 'L1 fish #2 dart in', 25, { arrive: 0.3, deadband: 0.05 });
       if (!a.ok) return a;
       return d.walkTo(-2, -444, 'L1 fish #2 dart out', 25, { arrive: 0.3, deadband: 0.05 });

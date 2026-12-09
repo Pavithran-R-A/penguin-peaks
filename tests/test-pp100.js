@@ -8,9 +8,11 @@
  * below (tests/ 21 MB, docs/, scripts/, .github/, root md files) all
  * ship to the customer, and the game source sits readable on disk.
  * CORRECTION (SECURITY_REPORT.md SEC-08, verified against the
- * installed electron-packager 17.1.2 source): `prune` defaults to
- * true, so devDependencies ARE pruned — no --prune gap exists; the
- * gaps are asar, ignore, fuses and the policy itself. The CI packaging step asserts
+ * installed @electron/packager 20.3.1 source — WS-SEC2, PP-130
+ * migrated electron-packager 17.1.2 to the maintained
+ * @electron/packager; `prune` still defaults to true): `prune`
+ * defaults to true, so devDependencies ARE pruned — no --prune gap
+ * exists; the gaps are asar, ignore, fuses and the policy itself. The CI packaging step asserts
  * only that the exe + game files exist (ci.yml header note 4: "It
  * does NOT assert asar / fuse flips / exclusion of tests+docs+
  * scripts: pack:win32 does not enable asar or exclusions yet (SEC-08,
