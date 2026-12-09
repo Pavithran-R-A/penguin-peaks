@@ -18,7 +18,9 @@
  * Fix acceptance: sanitize()+migrate() validate worldBest[1..8] with
  * per-world fish caps (8/8/8/25/26, future worlds from level data);
  * malformed entries reset to null; unknown level ids are dropped or
- * flagged.
+ * flagged. (REVAL2, WS-FIX6: the orphan stand-in world1-level3 is a
+ * real level in the 24-level campaign — the test now uses
+ * world2-level9, which does not exist.)
  */
 const assert = require('node:assert/strict');
 const { SaveStore, defaultSave, sanitize } = require('../src/saveStore');
@@ -77,12 +79,15 @@ check('load() rejects a hand-edited worldBest[4] with impossible fish/time', () 
 check('sanitize() drops per-level records under level ids that do not exist', () => {
   const data = defaultSave();
   data.levels['world9-level9'] = { bestFish: 9, bestTime: 1, medal: 'gold', secretsFound: [], completed: true };
-  data.levels['world1-level3'] = { bestFish: 8, bestTime: 1, medal: 'gold', secretsFound: [], completed: true };
+  /* REVAL2 (WS-FIX6): world1-level3 is a REAL level now (24-level
+     campaign) — the orphan stand-in is world2-level9, which does
+     not exist (world 2 has 3 levels). */
+  data.levels['world2-level9'] = { bestFish: 8, bestTime: 1, medal: 'gold', secretsFound: [], completed: true };
   sanitize(data);
   assert.strictEqual(data.levels['world9-level9'], undefined,
     'orphan record world9-level9 kept: ' + JSON.stringify(data.levels['world9-level9']));
-  assert.strictEqual(data.levels['world1-level3'], undefined,
-    'orphan record world1-level3 (no such level) kept: ' + JSON.stringify(data.levels['world1-level3']));
+  assert.strictEqual(data.levels['world2-level9'], undefined,
+    'orphan record world2-level9 (no such level) kept: ' + JSON.stringify(data.levels['world2-level9']));
 });
 
 console.log(failures ? ('PP-52 REPRODUCED: ' + failures + ' check(s) failing — defect present') : 'PP-52 NOT REPRODUCED');

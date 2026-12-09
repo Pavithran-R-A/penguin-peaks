@@ -10,6 +10,11 @@
  * unlocks a world's win achievement — called from completeLevel()
  * when an adventure run crosses a world boundary (including the
  * final level, before winGame()) and from winWorld().
+ * WS-FIX5 (PP-126): a world completes only when EVERY mandatory
+ * level in it is genuinely complete — completing a world's final
+ * level alone no longer completes the world. Checks 1-2 below were
+ * therefore re-based on legitimate setups (all three W4 levels /
+ * all 24 levels but the final one); the assertions are unchanged.
  * Usage: node tests/test-pp74.js (wired into run-all.js as pp74).
  */
 const assert = require('node:assert/strict');
@@ -35,9 +40,20 @@ check('adventure: completing World 4\'s final level unlocks ACH_CRYSTAL_HEART', 
   const h = loadGame({ save: unlockedSave() });
   const g = h.game, G = g.G;
   g.startGame();
-  G.levelId = 'world4-level3';
+  /* WS-FIX5 (PP-126): the world completes only when all three of
+     its levels are genuinely complete — completing the final level
+     alone must NOT unlock the achievement (test-pp126 pins that).
+     Complete W4-L1 and W4-L2 first, then the final level. */
+  G.levelId = 'world4-level1';
+  G.levelFish = { 'world4-level1': 7 };
+  G.levelStartTime = 0; G.time = 40; G.levelsDone = {};
+  g.completeLevel();
+  assert.equal(G.levelId, 'world4-level2', 'run did not chain into W4-L2');
+  G.levelFish = { 'world4-level2': 7 };
+  g.completeLevel();
+  assert.equal(G.levelId, 'world4-level3', 'run did not chain into W4-L3');
   G.levelFish = { 'world4-level3': 7 };
-  G.levelStartTime = 0; G.time = 60; G.levelsDone = {};
+  G.time = 60;
   g.completeLevel();
   assert.equal(g.save.ach.ACH_CRYSTAL_HEART, true,
     'adventure completion of World 4 did not unlock ACH_CRYSTAL_HEART');
@@ -48,9 +64,17 @@ check('adventure: completing the campaign\'s final level unlocks the final world
   const h = loadGame({ save: unlockedSave() });
   const g = h.game, G = g.G;
   g.startGame();
+  /* WS-FIX5 (PP-125): the campaign wins only when every mandatory
+     level is genuinely complete — completing the final level alone
+     must NOT win (test-pp125 pins that). The other 23 levels were
+     completed earlier in this run; the final level is the last one. */
+  const IDS = [];
+  g.campaign.worlds.forEach((w) => w.levels.forEach((f) => IDS.push(f.replace(/\.json$/, ''))));
+  G.levelsDone = {};
+  IDS.slice(0, -1).forEach((id) => { G.levelsDone[id] = true; });
   G.levelId = 'world8-level3-the-summit';
   G.levelFish = { 'world8-level3-the-summit': 8 };
-  G.levelStartTime = 0; G.time = 300; G.levelsDone = {};
+  G.levelStartTime = 0; G.time = 300;
   g.completeLevel();
   assert.equal(G.state, 'won', 'setup: final level did not win the campaign');
   assert.equal(g.save.ach.ACH_LAST_SUMMIT, true,
