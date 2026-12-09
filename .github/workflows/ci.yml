@@ -18,9 +18,7 @@
 #   1. `npm audit` has never run successfully in this sandbox (the
 #      registry audit endpoint returns 403 policy_denied — PP-37 /
 #      RC-09); the step is expected to work on the GitHub runner,
-#      where the registry is reachable. The first real run may fail
-#      on pre-existing advisories — that is the step working, and
-#      the advisories must then be triaged, not silenced.
+#      where the registry is reachable.
 #      WS-CI (2026-12-06) triaged the full lockfile against the OSV
 #      API (npm audit unreachable here): cross-spawn 7.0.6 had 3
 #      High/Critical advisories, fixed by the 7.1.2 lockfile bump in
@@ -33,7 +31,10 @@
 #      real signal, not to be silenced. glob 7.2.3 has 1 Medium
 #      advisory (GHSA-c6wh-w8c3-cv3g, fixed only in glob 14) — below
 #      the --audit-level=high bar, and not fixable within the 7.x
-#      line @electron/asar requires. Electron 45.6.1 (latest stable)
+#      line @electron/asar requires. Mitigation (AUDIT-A F-04,
+#      WS-FIX8 2026-12-08): the package verifier asserts the exact
+#      6-file asar set (scripts/verify-package.cjs), so a bypassed
+#      glob ignore cannot smuggle a file into the shipped asar. Electron 45.6.1 (latest stable)
 #      and every other lockfile package: no applying advisories
 #      (OSV querybatch returns 200+ non-applying hits — its version
 #      matching is loose; every hit was re-checked against the
@@ -42,6 +43,27 @@
 #      All six applying advisories are dev-only build tooling
 #      (electron-packager tree); none ships in the game. See
 #      DEFECT_REGISTER.md PP-82/PP-83 section + PP_CI_PUSH_MANIFEST.md.
+#      WS-SEC2 (2026-12-07, PP-130): the extract-zip pair is REMOVED,
+#      not worked around — electron-packager 17.1.2 (deprecated) is
+#      replaced by the maintained @electron/packager 20.3.1, which
+#      extracts with @electron-internal/extract-zip 1.0.10 (no OSV
+#      advisories for 1.0.10 or 1.0.11) instead of extract-zip 2.0.1.
+#      Verified in a scratch install AND in the regenerated
+#      lockfile: no `node_modules/extract-zip` entry, `npm ls
+#      extract-zip` empty, full OSV querybatch sweep of the new
+#      66-package lockfile returns exactly ONE applying advisory —
+#      glob 7.2.3 GHSA-c6wh-w8c3-cv3g, Medium, below the audit bar
+#      (fixable only in glob 14; @electron/asar 3.4.1, kept as the
+#      direct CJS-compatible dep for scripts/tests, requires glob
+#      7.x). So `npm audit --audit-level=high` is now EXPECTED TO
+#      PASS on the runner — but that is a prediction, not a claim:
+#      green CI is only established by an actual runner execution:
+#      run 47818765855 HAS executed (2026-12-07) and the audit step
+#      fails on the extract-zip pair (PP-130) — overall CI is red on
+#      the security audit, not on billing. The audit step still fails
+#      the job on any high/critical advisory; triage real findings,
+#      never silence the step. See SECURITY_REPORT.md
+#      (PP-130 addendum) + tests/test-pp130.js.
 #   2. Windows packaging runs on a `windows-latest` job, NOT on
 #      Linux: `npm run pack:win32` was run locally on Linux and
 #      FAILS without Wine ("Wrapper command 'wine64' not found") —
@@ -51,9 +73,21 @@
 #      2026-12-05, both with and without the flags. On Windows no
 #      Wine is needed, so the pack job runs there. The Windows job
 #      itself is validated for YAML + step/command correctness only
-#      (no Windows machine is available locally); its first real run
-#      is its validation — and no run will happen until the billing
-#      block lifts.
+#      (no Windows machine is available locally). WS-FIX6 NOTE
+#      (2026-12-07, PP-137): the job HAS now run — GitHub Actions
+#      run 47818765855 executed (regression + architecture +
+#      Windows packaging passed, artifact uploaded); overall CI
+#      fails on the security audit (PP-130), not on billing. The
+#      "no run until the billing block lifts" claim above is
+#      superseded.
+#      WS-SEC2 NOTE (2026-12-07): the Wine claim above predates the
+#      @electron/packager 20 migration. v20 stamps Windows metadata
+#      with pure-JS `resedit` (no rcedit/Wine) and takes the metadata
+#      as `--win32metadata.*` / `--app-copyright` (see package.json
+#      pack:win32), so a Linux win32 probe pack MAY now work without
+#      Wine — the WS-SEC2 Linux probe-pack result is recorded in
+#      SECURITY_REPORT.md. The package-win job stays on Windows
+#      regardless: the shipped artifact must be built where it runs.
 #   3. The smoke step now asserts BOOT + ZERO CONSOLE ERRORS (PP-83,
 #      WS-CI 2026-12-06): it runs `node tests/live-electron-check.cjs`,
 #      the real Electron app under Xvfb across three viewports with a
@@ -70,18 +104,31 @@
 #      `ERROR:CONSOLE(...)`, so that pattern can never match; only
 #      the CDP consoleAPICalled feed (which live-electron-check
 #      uses) distinguishes console errors.
+#      WS-SEC2 (2026-12-07, PP-131): the smoke probe ALSO asserts a
+#      real save operation — `persist()` writes
+#      `penguinPeaksSaveV1` to localStorage, then the page reloads
+#      and the save is still present and loads (720p viewport). A
+#      smoke run that never touches save persistence cannot catch a
+#      broken save path.
 #   4. Packaging verification asserts the packaged exe, the asar and
 #      the exclusions (PP-100, WS-F93 2026-12-06): `pack:win32` now
 #      enables `--asar` + the `--ignore` list (SEC-08 CLOSED) and
 #      flips the production fuses (SEC-05 CLOSED). The verification
 #      step checks `resources/app.asar` exists (no loose
-#      `resources/app/`), runs `scripts/verify-package.cjs` (inspects
-#      the actual asar contents: shipping set only, no
-#      tests/docs/scripts/src) and `scripts/flip-fuses.mjs --check`
-#      (read-back of the five production fuses). The first real run
-#      of this job is still its Windows validation (header note 2);
-#      the mechanism was proven on a Linux probe pack 2026-12-06
-#      (see docs/release/PACKAGING_POLICY.md).
+#      `resources/app/`), runs `scripts/verify-package.cjs` — static
+#      checks (6-file allowlist incl. THIRD_PARTY_NOTICES.md, PP-136;
+#      build identity read from the asar, PP-134; full Three.js MIT
+#      text in the notices file) PLUS packaged launch acceptance
+#      (PP-134, WS-FIX6: the packaged binary boots, the renderer
+#      initialises, real input moves the penguin and advances
+#      G.time, a real jump fires, a v3 save is created and survives
+#      a reload, no critical errors, clean exit) — and
+#      `scripts/flip-fuses.mjs --check` (read-back of the four
+#      production fuses). This job HAS now run on Windows (run
+#      47818765855, header note 2); the launch acceptance here is
+#      the authoritative Windows check. The mechanism was proven on
+#      a Linux probe pack 2026-12-06 (see
+#      docs/release/PACKAGING_POLICY.md).
 #   5. PP-82 (WS-CI 2026-12-06): the Windows job retains a
 #      downloadable build artifact — the packaged
 #      PenguinPeaks-win32-x64 tree + SHA-256 checksums for every
@@ -90,6 +137,18 @@
 #      retention, fails if no files found). Validated for YAML +
 #      step/command correctness only (no Windows machine locally);
 #      the first real run is the validation.
+#   6. PP-131 (WS-SEC2 2026-12-07): the audit, smoke, test and
+#      packaging jobs are SEPARATE jobs with no `needs` between
+#      them, so a security failure can no longer skip the smoke
+#      run (CI run 47818765855: the audit step failed inside the
+#      single Linux job, so the smoke step never executed and no
+#      application diagnostics were collected). A `release-gate`
+#      job `needs` all four jobs with `if: always()` and fails the
+#      aggregate when ANY required job failed — the gate still fails
+#      when security fails, it just fails AFTER the independent
+#      diagnostics have been collected. Mark `release-gate` (not the
+#      individual jobs) as the required status check in branch
+#      protection; that is an owner-side setting, not a file change.
 name: CI
 
 on:
@@ -113,29 +172,60 @@ jobs:
         run: node tests/run-all.js
       - name: Architecture prototype suite
         run: node tests/run-arch.js
-      - name: Security audit (fail on high-or-worse advisories)
-        # Never ran in the sandbox (registry 403 — see header note 1).
-        # Fails the job on any high/critical advisory; triage real
-        # findings, never silence the step. Known remaining failure
-        # as of 2026-12-06: extract-zip 2.0.1, 2 High advisories,
-        # no patched version published yet (see header note 1).
-        run: npm audit --audit-level=high
       - name: Production build info
         # Regenerates build-info.json from this exact commit (PP-58):
         # provenance is stamped at packaging time, never hand-edited.
         run: npm run build:info
-      - name: Application smoke test (Electron boot + zero console errors)
-        # Console-clean smoke test (PP-83): the real Electron app must
-        # launch under Xvfb, initialise the renderer, play (start,
-        # move, slide, settings) and finish with ZERO console errors.
-        # live-electron-check.cjs spawns xvfb-run itself and sets
-        # PP_SOFTWARE_RENDERING=1; it exits 1 on any console error.
-        # Needs global WebSocket — hence Node 22 (see header note 3).
+
+  security-audit:
+    # PP-131: its own job — a failing audit must not skip the smoke
+    # run, and must still fail the aggregate release gate (see
+    # release-gate below). Never disable this step, never lower the
+    # level, never silence a finding.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies from the lockfile
+        run: npm ci
+      - name: Security audit (fail on high-or-worse advisories)
+        # Never ran in the sandbox (registry 403 — see header note 1).
+        # Fails the job on any high/critical advisory; triage real
+        # findings, never silence the step. Expected to PASS since the
+        # PP-130 migration removed extract-zip 2.0.1 from the tree
+        # (see header note 1) — but only a real runner execution
+        # proves that; no green CI is claimed until one runs.
+        run: npm audit --audit-level=high
+
+  smoke:
+    # PP-131: its own job with NO needs on security-audit, so it runs
+    # (and reports) even when the audit job fails. Console-clean
+    # smoke test (PP-83) + save persist/reload probe (PP-131): the
+    # real Electron app must launch under Xvfb, initialise the
+    # renderer, play (start, move, slide, settings), persist a save
+    # and reload it, and finish with ZERO console errors.
+    # live-electron-check.cjs spawns xvfb-run itself and sets
+    # PP_SOFTWARE_RENDERING=1; it exits 1 on any console error.
+    # Needs global WebSocket — hence Node 22 (see header note 3).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies from the lockfile
+        run: npm ci
+      - name: Application smoke test (Electron boot + zero console errors + save persist/reload)
         run: node tests/live-electron-check.cjs
 
   package-win:
-    # Windows packaging runs on Windows (see header note 2): the
-    # win32 pack needs Wine on Linux and fails there without it.
+    # Windows packaging runs on Windows (see header note 2), so no
+    # Wine is needed here. (The Wine need applies only to running
+    # pack:win32 on Linux under the old rcedit step; since
+    # @electron/packager v20 the stamping is pure-JS resedit and a
+    # Linux win32 probe pack works without Wine — WS-SEC2.)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -147,17 +237,21 @@ jobs:
       - name: Production build info
         run: npm run build:info
       - name: Production build (Windows package)
-        # Full pack:win32 with version-string stamping — native on
+        # Full pack:win32 with win32metadata stamping — native on
         # Windows, no Wine needed. Validated for YAML + command
         # correctness only (header note 2); the first real run is
         # the validation.
         run: npm run pack:win32
       - name: Packaging verification
-        # PP-100: asserts the packaged output exists, the game ships
-        # inside app.asar (no loose resources/app/), the asar holds
-        # only the shipping set, and the production fuses read back
-        # flipped. verify-package.cjs + flip-fuses.mjs --check exit
-        # non-zero on any violation, failing the job.
+        # PP-100/PP-134/PP-136: asserts the packaged output exists,
+        # the game ships inside app.asar (no loose resources/app/),
+        # the asar holds only the 6-file shipping set, the build
+        # identity matches the candidate, the notices file carries
+        # the full Three.js MIT text — and launches the packaged
+        # binary for acceptance (boot + renderer + movement + input
+        # + save + clean exit). verify-package.cjs +
+        # flip-fuses.mjs --check exit non-zero on any violation,
+        # failing the job.
         shell: pwsh
         run: |
           if (-not (Test-Path dist/PenguinPeaks-win32-x64/PenguinPeaks.exe)) { throw "PenguinPeaks.exe missing from dist/" }
@@ -166,6 +260,22 @@ jobs:
           node scripts/verify-package.cjs dist/PenguinPeaks-win32-x64
           node scripts/flip-fuses.mjs --check dist/PenguinPeaks-win32-x64/PenguinPeaks.exe
           Get-ChildItem dist/ | Format-Table Name
+      - name: Read back EXE version metadata (PP-138)
+        # WS-STORE (§11): the pack stamps FileVersion/ProductVersion
+        # from --app-version / --build-version, but no CI step ever
+        # READ the values back from the Windows artifact — the
+        # read-back was previously a manual owner action (OWNER_ACTIONS
+        # #1) and a one-off Linux probe (objcopy .rsrc dump, 1.1.0.0 —
+        # see PACKAGING_POLICY.md). This step asserts FileVersion /
+        # ProductVersion are 1.1.0.0 on every Windows build; the owner
+        # still confirms this step passed on the frozen candidate run.
+        shell: pwsh
+        run: |
+          $vi = (Get-Item dist/PenguinPeaks-win32-x64/PenguinPeaks.exe).VersionInfo
+          "FileVersion=$($vi.FileVersion) ProductVersion=$($vi.ProductVersion) ProductName=$($vi.ProductName) FileDescription=$($vi.FileDescription) CompanyName=$($vi.CompanyName) LegalCopyright=$($vi.LegalCopyright)"
+          if ($vi.FileVersion -ne "1.1.0.0") { throw "FileVersion is $($vi.FileVersion), expected 1.1.0.0" }
+          if ($vi.ProductVersion -ne "1.1.0.0") { throw "ProductVersion is $($vi.ProductVersion), expected 1.1.0.0" }
+          if ($vi.ProductName -ne "Penguin Peaks") { throw "ProductName is $($vi.ProductName), expected Penguin Peaks" }
       - name: Generate SHA-256 checksums (PP-82)
         # One SHA-256 line per packaged file (relative paths), so a
         # downloaded artifact can be verified file by file. Written
@@ -195,3 +305,24 @@ jobs:
             build-info.json
           retention-days: 90
           if-no-files-found: error
+
+  release-gate:
+    # PP-131: the aggregate release gate. `if: always()` so it runs
+    # even when a required job failed; it then fails the aggregate
+    # unless EVERY required job succeeded. A security failure still
+    # fails the gate — it just no longer prevents the smoke job (or
+    # any other independent job) from running and reporting first.
+    # Mark THIS job as the required status check in branch
+    # protection (owner-side setting).
+    needs: [test, security-audit, smoke, package-win]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Aggregate release gate (fail if any required job failed)
+        run: |
+          echo "test=${{ needs.test.result }} security-audit=${{ needs.security-audit.result }} smoke=${{ needs.smoke.result }} package-win=${{ needs.package-win.result }}"
+          if [ "${{ needs.test.result }}" != "success" ] || [ "${{ needs.security-audit.result }}" != "success" ] || [ "${{ needs.smoke.result }}" != "success" ] || [ "${{ needs.package-win.result }}" != "success" ]; then
+            echo "RELEASE GATE FAILED: at least one required job did not succeed (see results above)."
+            exit 1
+          fi
+          echo "RELEASE GATE PASSED: all required jobs succeeded."
