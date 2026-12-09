@@ -146,10 +146,69 @@ function isPlausibleSave(parsed) {
       Math.floor(parsed.unlockedWorld) === parsed.unlockedWorld &&
       parsed.unlockedWorld >= 1 && parsed.unlockedWorld <= 8) return true;
   var isMap = function (v) { return v && typeof v === 'object' && !Array.isArray(v); };
-  if (isMap(parsed.ach) || isMap(parsed.worldBest) || isMap(parsed.levels)) return true;
+  /* WS-NEW6 (PP-147): an EMPTY map is not save-shaped. {"schemaVersion":3,
+     "levels":{}} used to count as plausible (isMap(levels) was true), so
+     load() returned 'ok' with an empty profile while a valid backup sat
+     unused. A map counts only when it holds at least one entry, and a
+     levels map counts only when at least one entry is a recognisable
+     per-level record (an object carrying a record field). The same rule
+     covers ach (at least one true entry) and worldBest (at least one
+     null-or-record entry). A genuine save always carries well-shaped
+     numeric core fields anyway, so this tightens only fragments. */
+  /* WS-FIX9 (PP-161, REAUDIT-A F-03): the record test is now
+     PROGRESS-aware, not shape-only. An entry carrying only
+     zero/false/empty values (bestFish 0, completed false,
+     medal 'none', empty secretsFound/foundFish) is a fragment with no
+     progress — it used to count as save-shaped and block a valid
+     backup. A levels entry counts only when it shows progress
+     (bestFish>0, bestTime>0, medal other than 'none',
+     completed===true, non-empty secretsFound/foundFish). */
+  var hasRecordEntry = function (m) {
+    return Object.keys(m).some(function (k) {
+      var e = m[k];
+      if (!e || typeof e !== 'object' || Array.isArray(e)) return false;
+      if (typeof e.bestFish === 'number' && e.bestFish > 0) return true;
+      if (typeof e.bestTime === 'number' && e.bestTime > 0) return true;
+      if (typeof e.medal === 'string' && e.medal !== 'none' && e.medal !== '') return true;
+      if (e.completed === true) return true;
+      if (Array.isArray(e.secretsFound) && e.secretsFound.length > 0) return true;
+      if (Array.isArray(e.foundFish) && e.foundFish.length > 0) return true;
+      return false;
+    });
+  };
+  if (isMap(parsed.levels) && hasRecordEntry(parsed.levels)) return true;
+  if (isMap(parsed.ach) && Object.keys(parsed.ach).some(function (k) { return parsed.ach[k] === true; })) return true;
+  /* WS-FIX9 (PP-161): a worldBest entry counts only when it shows
+     progress (time>0 or fish>0). A null entry is the "no best yet"
+     sentinel and {time:0,fish:0} is a zero record — neither is
+     progress, and both used to count as save-shaped. */
+  if (isMap(parsed.worldBest) && Object.keys(parsed.worldBest).some(function (k) {
+    var e = parsed.worldBest[k];
+    return e && typeof e === 'object' && !Array.isArray(e) &&
+      ((typeof e.time === 'number' && isFinite(e.time) && e.time > 0) ||
+       (typeof e.fish === 'number' && isFinite(e.fish) && e.fish > 0));
+  })) return true;
   var b = isMap(parsed.settings) ? parsed.settings.bindings : undefined;
   if (b && typeof b === 'object' && !Array.isArray(b) && Object.keys(b).length > 0) return true;
   return false;
+}
+
+/* WS-NEW6 (PP-147): the minimum structural requirements, per supported
+ * save schema, that isPlausibleSave() enforces. Documented here so a
+ * future schema change updates the contract in one place:
+ *  - v1 (no/non-numeric schemaVersion): at least one well-shaped numeric
+ *    core field (bestZone[3] / lifetimeFish / wins / bestTime /
+ *    unlockedWorld). v1 never wrote levels/ach/worldBest maps.
+ *  - v2 (schemaVersion 2): the v1 core fields, or a non-empty worldBest
+ *    / ach map, or a settings table with a non-empty bindings object.
+ *  - v3 (schemaVersion 3): the v2 fields, or a non-empty levels map
+ *    holding at least one recognisable per-level record.
+ * A schemaVersion alone never counts, and an empty map never counts —
+ * {"schemaVersion":3,"levels":{}} is not a save under any schema. */
+function minSaveRequirements(version) {
+  if (version === 1) return 'v1: one well-shaped numeric core field (bestZone/lifetimeFish/wins/bestTime/unlockedWorld)';
+  if (version === 2) return 'v2: v1 core field, or non-empty worldBest/ach map, or settings with non-empty bindings';
+  return 'v3: v2 fields, or a non-empty levels map with at least one recognisable per-level record';
 }
 
 /* PP-61/PP-93: the core-shape check shared by the save side and the
@@ -322,7 +381,7 @@ function defaultSave() {
     worldBest: { 1: null, 2: null, 3: null },
     levels: {},                    // v3: levelId -> record (see below)
     cosmetics: { owned: ['scarf-red'], equipped: { scarf: 'scarf-red', hat: null, trail: null } },
-    bestRuns: {},                  // v3: levelId -> { time, valid, fish }
+    bestRuns: {},                  // v3: levelId -> { time, valid, fish, fingerprint } (PP-127)
     // PP-72: competitive-record versioning. bestTimeCampaign stamps
     // the campaign the current bestTime was set on ({levels, worlds});
     // a record whose version mismatches the current campaign is
@@ -330,7 +389,21 @@ function defaultSave() {
     // the same idea as a `levels` field (see sanitize()).
     bestTimeCampaign: null,
     legacyBestTimes: [],           // [{ time, levels, worlds }] — retired campaign bests
-    legacyWorldBests: []           // [{ world, time, fish, levels }] — retired world bests
+    legacyWorldBests: [],          // [{ world, time, fish, levels }] — retired world bests
+    // PP-127: per-level bests retired when the campaign content
+    // fingerprint changes ({ levelId, time, fish, medal, fingerprint })
+    // — preserved, never compared again, like the other archives.
+    legacyBestRuns: [],             // [{ levelId, time, fish, medal, fingerprint }]
+    // WS-NEW6 (PP-150): migration provenance for per-world bests whose
+    // record carries no stamp of its own ({ world: 'historical-
+    // unversioned' | 'migrated-v1v2' | 'current' }). A world best with
+    // no `levels`/`fingerprint` stamp cannot be proven to belong to
+    // the current campaign, so it is NOT compared by time: winWorld()
+    // treats it as stale, supersedes it on the first current win and
+    // archives it. The record itself keeps its exact {time, fish}
+    // shape (frozen arch-save guarantee) — only this side map names
+    // its provenance.
+    worldBestProvenance: {}
   };
 }
 
@@ -378,6 +451,16 @@ function sanitize(data, campaignIndex) {
       typeof e.fish === 'number' && isFinite(e.fish) && e.fish >= 0 &&
       Number.isInteger(e.levels) && e.levels >= 1;
   }).slice(0, 10);
+  // PP-127: per-level bests retired on a content-fingerprint change
+  // are validated the same way (well-shaped entries only) and capped.
+  if (!Array.isArray(data.legacyBestRuns)) data.legacyBestRuns = [];
+  data.legacyBestRuns = data.legacyBestRuns.filter(function (e) {
+    return e && typeof e === 'object' && typeof e.levelId === 'string' && e.levelId.length > 0 &&
+      typeof e.time === 'number' && isFinite(e.time) && e.time > 0 &&
+      typeof e.fish === 'number' && isFinite(e.fish) && e.fish >= 0 &&
+      (e.fingerprint === undefined || e.fingerprint === null || typeof e.fingerprint === 'string') &&
+      (e.medal === undefined || ['none', 'bronze', 'silver', 'gold'].indexOf(e.medal) >= 0);
+  }).slice(0, 50);
   // PP-72 (revised): a bestTime whose campaign version mismatches
   // the current campaign is KEPT, stamp and all — load never retires
   // it. The version-aware comparison in winGame() supersedes it the
@@ -389,6 +472,19 @@ function sanitize(data, campaignIndex) {
   // 12-level era, so it is stamped current, not retired.
   // (A v1/v2 bestTime arrives here already stamped {levels:3,
   // worlds:3} by migrate().)
+  // WS-NEW6 (PP-150): that stamp is NO LONGER a silent claim that the
+  // record was set on the current campaign. An unversioned historical
+  // record is stamped with provenance:'historical-unversioned' and the
+  // campaign content fingerprint when the index carries one
+  // (fingerprint:null when it does not — "unknown revision", never a
+  // guess at the current one). winGame() treats any stamped record
+  // whose provenance is present and not 'current' as stale — the first
+  // win on the current campaign supersedes it however slow it is, and
+  // the old record moves to legacyBestTimes with its provenance kept.
+  // A record that ALREADY carries a stamp ({levels, worlds} and
+  // optionally a fingerprint, written by an earlier build) is left
+  // exactly as it is: PP-72 precedent — an unstamped-by-us record
+  // stays comparable by time unless its fingerprint proves otherwise.
   var campLevels = idx ? idx.levels : null;
   var campWorlds = idx ? idx.worlds : null;
   if (data.bestTime > 0) {
@@ -396,7 +492,9 @@ function sanitize(data, campaignIndex) {
     if (!meta || typeof meta !== 'object' ||
         !Number.isInteger(meta.levels) || !Number.isInteger(meta.worlds)) {
       if (campLevels !== null && campWorlds !== null) {
-        data.bestTimeCampaign = { levels: campLevels, worlds: campWorlds };
+        data.bestTimeCampaign = { levels: campLevels, worlds: campWorlds,
+          fingerprint: (idx && typeof idx.fingerprint === 'string') ? idx.fingerprint : null,
+          provenance: 'historical-unversioned' };
       }
     }
     // A stamped record from another campaign shape is left exactly
@@ -415,6 +513,17 @@ function sanitize(data, campaignIndex) {
   if (!data.worldBest || typeof data.worldBest !== 'object' || Array.isArray(data.worldBest)) {
     data.worldBest = { 1: null, 2: null, 3: null };
   } else {
+    // WS-NEW6 (PP-150): the provenance side map — validated like any
+    // other field (unknown values dropped, never trusted).
+    if (!data.worldBestProvenance || typeof data.worldBestProvenance !== 'object' || Array.isArray(data.worldBestProvenance)) {
+      data.worldBestProvenance = {};
+    } else {
+      Object.keys(data.worldBestProvenance).forEach(function (k) {
+        if (['historical-unversioned', 'migrated-v1v2', 'current'].indexOf(data.worldBestProvenance[k]) < 0) {
+          delete data.worldBestProvenance[k];
+        }
+      });
+    }
     for (var w = 1; w <= 8; w++) {
       var wb = data.worldBest[w];
       if (wb === null || wb === undefined) continue;
@@ -444,6 +553,21 @@ function sanitize(data, campaignIndex) {
       // the current era; migrate() stamps v1/v2 records).
       var wbRec = { time: wb.time, fish: clamped };
       if (typeof wb.levels === 'number' && Number.isInteger(wb.levels) && wb.levels >= 1) wbRec.levels = wb.levels;
+      // PP-127: a world best stamped with a content fingerprint keeps
+      // it — the stamp is what tells one campaign's record from
+      // another's; an unstamped record predates fingerprinting.
+      if (typeof wb.fingerprint === 'string') wbRec.fingerprint = wb.fingerprint;
+      // WS-NEW6 (PP-150): a record with no stamp of its own (no
+      // `levels`, no fingerprint) is historical, not current — its
+      // provenance is recorded in the side map, and winWorld() will
+      // not compare it by time. A stamped record speaks for itself,
+      // so any side-map entry for it is dropped. The record's own
+      // {time, fish} shape is never altered.
+      if (wbRec.levels === undefined && wbRec.fingerprint === undefined) {
+        data.worldBestProvenance[w] = 'historical-unversioned';
+      } else {
+        delete data.worldBestProvenance[w];
+      }
       data.worldBest[w] = wbRec;
     }
   }
@@ -540,6 +664,9 @@ function sanitize(data, campaignIndex) {
       delete data.bestRuns[id]; fixes.push('bestRun ' + id + ' fish over cap, dropped');
       return;
     }
+    // PP-127: a best run's content fingerprint is a string stamp or
+    // absent (legacy, pre-fingerprinting); anything else is junk.
+    if (run.fingerprint !== undefined && run.fingerprint !== null && typeof run.fingerprint !== 'string') run.fingerprint = null;
     run.valid = true;
   });
   return fixes;
@@ -565,8 +692,12 @@ function migrate(parsed, campaignIndex) {
   // comparison in winGame() supersedes it (archiving it then) the
   // first time the current campaign is won, so it can never block a
   // new-campaign best.
+  // WS-NEW6 (PP-150): the stamp carries its migration provenance
+  // ('migrated-v1v2') and fingerprint:null (the pre-fingerprint era
+  // has no content revision to name — never guessed as current), so
+  // the record is never silently read as a current-campaign best.
   if (data.bestTime > 0) {
-    data.bestTimeCampaign = { levels: 3, worlds: 3 };
+    data.bestTimeCampaign = { levels: 3, worlds: 3, fingerprint: null, provenance: 'migrated-v1v2' };
   }
   if (parsed.ach && typeof parsed.ach === 'object') {
     Object.keys(parsed.ach).forEach(function (k) { if (parsed.ach[k] === true) data.ach[k] = true; });
@@ -707,9 +838,35 @@ SaveStore.prototype.load = function () {
   return { status: 'ok', data: parsed, fixes: fixes };
 };
 
+/* WS-NEW6 (PP-148): backup recovery distinguishes four backup states,
+ * reported on the result as `backupStatus`:
+ *  - 'missing' — no backup slot at all (the old 'corrupt' outcome).
+ *  - 'corrupt' — the backup exists but does not parse, or parses to a
+ *    shape isRecoverableBackup() refuses (and is not a future schema).
+ *  - 'unsupported-schema' — the backup parses but carries a numeric
+ *    schemaVersion newer than ours; it is never restored and never
+ *    overwritten, and its bytes are preserved like any other corrupt
+ *    primary's.
+ *  - 'temporarily-inaccessible' — reading the backup slot THREW (a
+ *    transient I/O failure). This is NOT corruption: the backup may
+ *    still be perfectly good. load() therefore returns 'read-error'
+ *    (not 'corrupt'), sets readError so save() refuses every write
+ *    while recovery remains possible, and writes NOTHING — a fresh
+ *    profile must never overwrite the primary (and then the backup)
+ *    while the real save may still be recoverable. A later load whose
+ *    read succeeds recovers normally.
+ * Quota failure is a WRITE-side failure, not a recovery state:
+ * save() already returns false and sets saveError (never throwing)
+ * when setItem throws, leaving the primary and the backup untouched. */
 SaveStore.prototype._recover = function (badRaw) {
   var backup = null;
-  try { backup = this.storage.getItem(BACKUP_KEY); } catch (e) { /* fall through */ }
+  try { backup = this.storage.getItem(BACKUP_KEY); }
+  catch (e) {
+    this.saveError = true;
+    this.readError = true;
+    return { status: 'read-error', data: defaultSave(), backupStatus: 'temporarily-inaccessible',
+      fixes: ['backup read failed (transient I/O) — existing save left untouched, recovery still possible'] };
+  }
   if (backup) {
     try {
       var parsed = JSON.parse(backup);
@@ -730,13 +887,31 @@ SaveStore.prototype._recover = function (badRaw) {
         if (version <= SCHEMA_VERSION) {
           var data = version < SCHEMA_VERSION ? migrate(parsed, this.campaignIndex) : parsed;
           if (version === SCHEMA_VERSION) sanitize(data, this.campaignIndex);
-          return { status: 'recovered', data: data, fixes: ['primary corrupt, restored backup'] };
+          return { status: 'recovered', data: data, backupStatus: 'recovered', fixes: ['primary corrupt, restored backup'] };
         }
+        return this._corruptOutcome(badRaw, 'unsupported-schema');
       }
-    } catch (e) { /* backup also corrupt */ }
+      /* WS-NEW6 (PP-148): a parseable backup that fails recovery
+         validation is 'corrupt' — unless it is a FUTURE-schema save,
+         which is 'unsupported-schema' (a distinct, diagnosable state,
+         not silent corruption). */
+      var bVersion = parsed && typeof parsed === 'object' ? parsed.schemaVersion : undefined;
+      return this._corruptOutcome(badRaw,
+        (typeof bVersion === 'number' && isFinite(bVersion) && bVersion > SCHEMA_VERSION)
+          ? 'unsupported-schema' : 'corrupt');
+    } catch (e) { /* backup also corrupt */ return this._corruptOutcome(badRaw, 'corrupt'); }
   }
+  return this._corruptOutcome(badRaw, 'missing');
+};
+
+/* The shared 'both slots unreadable' outcome: the bad primary bytes
+ * are preserved under .corrupt for diagnosis (best-effort — a failing
+ * store must not turn diagnosis into a second failure), and the
+ * backupStatus names which backup state led here. */
+SaveStore.prototype._corruptOutcome = function (badRaw, backupStatus) {
   try { this.storage.setItem(CORRUPT_KEY, String(badRaw).slice(0, 100000)); } catch (e) { /* ignore */ }
-  return { status: 'corrupt', data: defaultSave(), fixes: ['primary + backup unreadable, started fresh'] };
+  return { status: 'corrupt', data: defaultSave(), backupStatus: backupStatus,
+    fixes: ['primary + backup unreadable, started fresh'] };
 };
 
 /**
@@ -800,9 +975,16 @@ SaveStore.prototype.save = function (data) {
  * PP-50: bestFish, medal and secretsFound are competitive records like
  * bestTime — an invalid run (stalled clock, pause abuse, practice)
  * improves none of them. `completed` stays ungated: the level WAS
- * genuinely completed, only the competitive records are protected. */
+ * genuinely completed, only the competitive records are protected.
+ * PP-127: a run may carry a `fingerprint` (the campaign content
+ * fingerprint it was set on). A best set on different content never
+ * blocks a best on the current content: the first run on the new
+ * content supersedes it however slow it is, and the old best moves
+ * to legacyBestRuns (preserved, never compared) — the PP-72 rule,
+ * extended from counts to content. A best with no fingerprint
+ * predates fingerprinting and stays comparable by time, as before. */
 SaveStore.prototype.recordLevelRun = function (data, levelId, run) {
-  // run: { fish, time, medal, secretsFound, completed, valid }
+  // run: { fish, time, medal, secretsFound, completed, valid, fingerprint? }
   if (!data.levels[levelId]) data.levels[levelId] = defaultLevelRecord();
   var rec = data.levels[levelId];
   // PP-73/PP-80: never record more fish than the level contains
@@ -813,6 +995,7 @@ SaveStore.prototype.recordLevelRun = function (data, levelId, run) {
   var cap = idx && idx.levelFish ? idx.levelFish[levelId] : null;
   fish = cap !== null && cap !== undefined ? Math.max(0, Math.min(cap, fish)) : Math.max(0, fish);
   if (run.completed) rec.completed = true;
+  var oldMedal = rec.medal; /* PP-127: the medal the stored best was earned with, for the archive below */
   if (run.valid) {
     if (fish > rec.bestFish) rec.bestFish = fish;
     var rank = { none: 0, bronze: 1, silver: 2, gold: 3 };
@@ -821,9 +1004,26 @@ SaveStore.prototype.recordLevelRun = function (data, levelId, run) {
       if (rec.secretsFound.indexOf(s) < 0) rec.secretsFound.push(s);
     });
   }
-  if (run.valid && run.time > 0 && (rec.bestTime === 0 || run.time < rec.bestTime)) {
-    rec.bestTime = run.time;
-    data.bestRuns[levelId] = { time: run.time, valid: true, fish: fish };
+  if (run.valid && run.time > 0) {
+    var prevRun = data.bestRuns[levelId];
+    var fp = (typeof run.fingerprint === 'string') ? run.fingerprint : null;
+    // PP-127: content changed since the stored best — supersede it
+    // however slow this run is, archiving the old best with its
+    // fingerprint (and medal: the medal belongs to the content it
+    // was earned on, so the new run's medal replaces it).
+    var fpChanged = !!(prevRun && prevRun.fingerprint && fp && prevRun.fingerprint !== fp);
+    if (fpChanged) {
+      if (!Array.isArray(data.legacyBestRuns)) data.legacyBestRuns = [];
+      data.legacyBestRuns.push({ levelId: levelId, time: prevRun.time, fish: prevRun.fish,
+        medal: oldMedal, fingerprint: prevRun.fingerprint });
+      if (data.legacyBestRuns.length > 50) data.legacyBestRuns = data.legacyBestRuns.slice(-50);
+      rec.bestTime = run.time;
+      rec.medal = run.medal || 'none';
+      data.bestRuns[levelId] = { time: run.time, valid: true, fish: fish, fingerprint: fp };
+    } else if (rec.bestTime === 0 || run.time < rec.bestTime) {
+      rec.bestTime = run.time;
+      data.bestRuns[levelId] = { time: run.time, valid: true, fish: fish, fingerprint: fp };
+    }
   }
   return rec;
 };
@@ -835,7 +1035,7 @@ if (typeof module !== 'undefined' && module.exports) {
     defaultSave: defaultSave, defaultSettings: defaultSettings,
     defaultLevelRecord: defaultLevelRecord, migrate: migrate, sanitize: sanitize,
     isBackupCandidate: isBackupCandidate, isRecoverableBackup: isRecoverableBackup,
-    isPlausibleSave: isPlausibleSave,
+    isPlausibleSave: isPlausibleSave, minSaveRequirements: minSaveRequirements,
     isValidKeyCode: isValidKeyCode, sanitizeBindings: sanitizeBindings,
     sanitizeBindingTable: sanitizeBindingTable,
     SAVE_RESERVED_BIND_CODES: SAVE_RESERVED_BIND_CODES
