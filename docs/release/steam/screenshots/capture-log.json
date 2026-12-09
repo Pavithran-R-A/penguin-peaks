@@ -1,0 +1,69 @@
+{
+  "generatedAt": "2026-12-08T00:19:23.432Z",
+  "width": 1279,
+  "height": 719,
+  "source": "live Electron build, repo tip (see gitSha in build-info.json)",
+  "migration": {
+    "saveSchemaVersion": 3,
+    "bestZone": [
+      8,
+      6,
+      0
+    ],
+    "lifetimeFish": 42,
+    "unlockedWorld": 3,
+    "storedSchemaVersionOnLoad": 2,
+    "storedBytes": 534,
+    "afterPersist": {
+      "storedSchemaVersionAfterPersist": 3,
+      "storedBytes": 1004
+    }
+  },
+  "shots": [
+    {
+      "file": "01-title-screen.png",
+      "bytes": 246166,
+      "what": "Title screen, fresh profile (new-customer first sight)"
+    },
+    {
+      "file": "02-world1-sunset-shallows.png",
+      "bytes": 214762,
+      "what": "World 1 (Sunset Shallows) gameplay after a real Start click + real KeyW walk; penguin mid-level, fish and stepping stones ahead"
+    },
+    {
+      "file": "03-world2-crab-crossing.png",
+      "bytes": 161748,
+      "what": "World 2 (Crab Crossing): moving platform and crab patrol, fish above the drifting platform",
+      "levelId": "world2-level2"
+    },
+    {
+      "file": "04-world4-crystal-caverns.png",
+      "bytes": 153569,
+      "what": "World 4 (Crystal Caverns): slippery ice platforms and crystal formations — RETAKE 2026-12-08, east-offset viewpoint (2.5, 5.6, -437); first take hid the penguin behind a foreground crystal",
+      "levelId": "world4-level1"
+    },
+    {
+      "file": "05-world6-aurora-isles.png",
+      "bytes": 133110,
+      "what": "World 6 (Aurora Isles): aurora-lit ice islands, rune ledges ahead",
+      "levelId": "world6-level1-first-light"
+    },
+    {
+      "file": "06-world8-the-last-summit.png",
+      "bytes": 177033,
+      "what": "World 8 (The Last Summit): final climb toward the summit flag",
+      "levelId": "world8-level3-the-summit"
+    }
+  ],
+  "errors": [],
+  "cleanExit": true,
+  "retake04": {
+    "generatedAt": "2026-12-08T00:25:49.338Z",
+    "reason": "first take hid the penguin behind a foreground crystal",
+    "viewpoint": [
+      2.5,
+      5.6,
+      -437
+    ]
+  }
+}
