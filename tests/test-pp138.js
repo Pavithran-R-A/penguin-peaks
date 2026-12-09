@@ -42,8 +42,21 @@
  * Mechanism correction (WS-FIX6, verified in @electron/packager
  * 20.3.1 source): --version-string.FileVersion is NOT a v20 flag
  * (rcedit-era, silently ignored). The real mechanism is
- * --app-version (productVersion) and --build-version
- * (fileVersion), both set to the package.json version.
+ * --app-version (productVersion, the package.json version,
+ * "1.1.0") and --build-version (fileVersion, the same number in
+ * 4-part Windows form, "1.1.0.0"). The 4-part form matters: the
+ * Dec-7 Linux probe showed a 3-part --build-version stamps binary
+ * FILEVERSION/PRODUCTVERSION DWORDs 1.1.0.0 but string values
+ * "1.1.0", and the Windows CI read-back (PP-138) compares the
+ * strings, so it failed on run #97 (2026-12-09). Note the split:
+ * --build-version="1.1.0.0" fixes the FileVersion string only —
+ * the packager ties the ProductVersion string to --app-version,
+ * which must stay the semver "1.1.0" (the packaged package.json
+ * version and app.getVersion() must match repo package.json).
+ * The ProductVersion string is therefore set to "1.1.0.0" by the
+ * post-pack step scripts/fix-exe-version-strings.mjs (same
+ * `resedit` library the packager uses); the read-back gate itself
+ * is NOT relaxed.
  *
  * Icon (WS-FIX6): no icon files exist and real icon art is an
  * owner/design decision — NO placeholder art is generated. Check
@@ -101,10 +114,25 @@ check('the icon gap is recorded as an explicit owner action (no placeholder art 
 });
 
 check('the pack sets explicit FileVersion / ProductVersion strings (v20 mechanism: --app-version / --build-version)', () => {
-  assert.ok(/--app-version=["']?1\.1\.0["']?/.test(packScript) && /--build-version=["']?1\.1\.0["']?/.test(packScript),
-    'BUG REPRODUCED: pack:win32 does not pass --app-version and --build-version matching package.json "version" (' + pkg.version + ') — the stamped exe version is only ever derived implicitly and never verified against the artifact. NOTE: --version-string.FileVersion is NOT a v20 flag (silently ignored) — do not re-add it; --app-version/--build-version is the mechanism.');
+  assert.ok(/--app-version=["']?1\.1\.0["']?/.test(packScript) && /--build-version=["']?1\.1\.0\.0["']?/.test(packScript),
+    'BUG REPRODUCED: pack:win32 does not pass --app-version "1.1.0" and --build-version "1.1.0.0" — the build version must be the 4-part Windows form or the CI read-back fails (a 3-part build-version stamps string "1.1.0" even though the binary DWORDs are 1.1.0.0; CI run #97, 2026-12-09). NOTE: --version-string.FileVersion is NOT a v20 flag (silently ignored) — do not re-add it; --app-version/--build-version is the mechanism.');
   assert.ok(!/--version-string\.FileVersion/.test(packScript) && !/--version-string\.ProductVersion/.test(packScript),
     'pack:win32 still passes --version-string.FileVersion/ProductVersion — that flag is silently ignored by @electron/packager v20 and would mask the real mechanism');
+});
+
+check('the pack rewrites the ProductVersion string to 4-part form post-pack (PP-138 follow-up, run #97)', () => {
+  /* --build-version fixes the FileVersion string only; the
+     packager ties the ProductVersion string to --app-version,
+     which must stay semver "1.1.0". The post-pack step sets the
+     ProductVersion string to "1.1.0.0" (same resedit library the
+     packager uses). Without this step the CI read-back fails on
+     ProductVersion right after FileVersion passes. */
+  assert.ok(fs.existsSync(path.join(repo, 'scripts', 'fix-exe-version-strings.mjs')),
+    'BUG REPRODUCED: scripts/fix-exe-version-strings.mjs is missing — nothing sets the ProductVersion string to 1.1.0.0');
+  assert.ok(/node scripts\/fix-exe-version-strings\.mjs dist\/PenguinPeaks-win32-x64\/PenguinPeaks\.exe/.test(packScript),
+    'BUG REPRODUCED: pack:win32 does not run scripts/fix-exe-version-strings.mjs on the packaged exe — the ProductVersion string stays "1.1.0" and the CI read-back fails');
+  assert.ok(packScript.indexOf('fix-exe-version-strings.mjs') < packScript.indexOf('flip-fuses.mjs'),
+    'pack:win32 runs the version-string fix AFTER flip-fuses — the fix must run between electron-packager and flip-fuses (fuses are flipped last)');
 });
 
 check('a commercial version policy reconciles the version number (no invented number)', () => {
