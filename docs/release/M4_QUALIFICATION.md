@@ -13,8 +13,11 @@ campaign has since grown to 6 worlds / 12 levels / 99 fish at `96c4bb7`
 updated below to `96c4bb7`; passages that record what WS-M4QUAL
 observed on its own tip keep their original numbers and are labelled
 with the tip. The inline game file is now 4,401 lines (was 3,526 at
-`01811af`). CI status is unchanged: **no GitHub Actions run has ever
-executed** (billing block, PP-38).
+`01811af`). **CI status (WS-FIX6 update, 2026-12-07, PP-137):**
+GitHub Actions run 47818765855 HAS executed (regression +
+architecture + Windows packaging passed); overall CI fails on the
+security audit (extract-zip CVEs, PP-130), not on billing. At
+`01811af` no run had executed (allowance exhausted, PP-38).
 
 **Headline:** the four adopted modules (level format, level loader,
 input, save) ARE integrated into the production app and proven in the

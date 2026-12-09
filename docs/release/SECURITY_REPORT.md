@@ -84,10 +84,157 @@ Linux probe pack (`tests/prod-pack-probe.cjs`) and public sources
   blocking findings are all closed or explicitly dispositioned with
   recorded rationale (SEC-04, SEC-10); the remaining open items are
   `npm audit` outside the sandbox (PP-37/RC-09) and the first real
-  Windows `dist/` + boot confirmation (CI `package-win`, billing
-  block pending). Whether the gate is MET is the coordinator's call
+  Windows `dist/` + boot confirmation from the CI artifact (run
+  47818765855, Windows packaging passed, artifact uploaded; the
+  `dist/` listing is still owed as evidence). Whether the gate is MET is the coordinator's call
   against §24, not this workstream's — this report records the
   evidence.
+
+## Addendum — PP-130/PP-131 (WS-SEC2, 2026-12-07, base `ef33348`, suite 114/114 green at base)
+
+### PP-130 — extract-zip 2.0.1 High advisories: REMOVED by migration
+
+- **Advisories (re-checked 2026-12-07, OSV API + npm registry):**
+  GHSA-7pqw-9j4j-h8q3 / CVE-2026-19693 (symlink archive entries →
+  arbitrary file writes, CVSS 8.1) and GHSA-jmr9-qjv8-65gv /
+  CVE-2026-56876 (unvalidated symlink path traversal, CVSS 8.1).
+  Both OSV ranges end at `last_affected: 2.0.1`, no fixed version;
+  `npm view extract-zip version` still returns **2.0.1** and the
+  version list still ends at 2.0.1 — no patched release exists.
+  The GitHub advisory pages confirm the same (fetched 2026-12-07).
+- **Paths (base lockfile):** exactly one — `electron-packager`
+  17.1.2 (deprecated) → `extract-zip ^2.0.0` → 2.0.1. The runtime
+  chain never contained it: `electron` 45.6.1 depends on
+  `@electron-internal/extract-zip ^1.0.1` (locked 1.0.10).
+- **`npm audit` locally:** re-attempted 2026-12-07, still fails
+  with `403 policy_denied` on
+  `POST /-/npm/v1/security/audits/quick`
+  (`zz_managed_internal_spaces_package_registries`) — a sandbox
+  registry-access block, recorded honestly, NOT a vulnerability
+  finding and NOT evidence of a clean audit.
+- **Remediation — migration to `@electron/packager` 20.3.1:**
+  the maintained successor (electron-packager is deprecated on npm:
+  "Please use @electron/packager moving forward"). Its declared
+  dependencies (verified via `npm view @electron/packager@20.3.1
+  dependencies`) contain NO `extract-zip`; extraction is via
+  `@electron-internal/extract-zip ^1.0.1`. OSV returns **no
+  advisories** for `@electron-internal/extract-zip` 1.0.10 or 1.0.11,
+  nor for `@electron/packager` 20.3.1 itself. Verified in a scratch
+  install (`@electron/packager@20.3.1` + `electron@45.6.1`):
+  `npm ls extract-zip` empty; only
+  `@electron-internal/extract-zip@1.0.11` present. The regenerated
+  lockfile (66 packages) contains **no** `node_modules/extract-zip`
+  entry and no `extract-zip-2.0.1.tgz` resolution. Full OSV
+  querybatch sweep of the new lockfile: exactly **one** applying
+  advisory — glob 7.2.3 GHSA-c6wh-w8c3-cv3g, Medium (CVSS 4.0),
+  fixed only in glob 14. It is below the `--audit-level=high` bar
+  and is NOT fixable within glob 7.x, which `@electron/asar` 3.4.1
+  requires — same disposition as the 2026-12-06 triage, carried
+  forward deliberately. (Note on method: OSV querybatch returns
+  minimal vuln entries without `affected` ranges; presence in the
+  result IS the range match — an earlier sweep script that
+  re-checked ranges on the minimal response wrongly reported 0
+  and was corrected before recording this count.)
+- **Companion changes required by the migration (all verified
+  against the 20.3.1 package source):** `pack:win32` metadata
+  flags `--version-string.*` → `--win32metadata.*` plus
+  `--app-copyright` (v20 dropped `--version-string`; LegalCopyright
+  is fed from `--app-copyright`, ProductName/FileDescription/
+  CompanyName from `--win32metadata.*`; the binary name stays
+  `electron-packager`). `@electron/asar` stays a direct 3.4.1
+  devDependency: v4 is `"type": "module"` (ESM-only) and
+  `scripts/verify-package.cjs` + `tests/test-pp122.js` use
+  `require('@electron/asar')` — the packager's own asar 4.3.4 nests
+  under it and is used by the packager itself. Alternatives
+  rejected: waiting for a patched extract-zip (none exists, no ETA);
+  an npm `overrides` fork (no reviewed compatible patched fork
+  exists); disabling/suppressing the audit (forbidden).
+- **Packaging verification on the migrated tip:** Linux win32 probe
+  pack attempted 2026-12-07 (see PACKAGING_POLICY.md for the
+  outcome; first attempt failed on tmpfs exhaustion, not on the
+  packager — `/tmp` is a 512 MB tmpfs and the template extraction
+  needs more; retried with TMPDIR on the home volume). The Windows
+  CI `package-win` job is unchanged in purpose and still the
+  authoritative Windows build.
+- **Residual risk (formal assessment):** with extract-zip gone, the
+  only applying advisory in the tree is the glob Medium above.
+  Its exploitability in this repo is negligible: glob runs only
+  inside `@electron/asar` during packaging, over ignore patterns
+  that are constants in `package.json` (no untrusted input, no
+  network, no shipped code path). The replacement extractor
+  (`@electron-internal/extract-zip`, Electron's own fork) has no
+  known advisories as of 2026-12-07, but it is a fork of the same
+  lineage — if a future advisory lands on it, the same OSV sweep
+  must be re-run at release time; the sweep commands are recorded
+  in `tests/test-pp130.js`'s header and in this section. The
+  build-time archive-extraction threat (a malicious Electron
+  release zip) is mitigated by `@electron/get` checksum
+  verification (`sumchecker`) of the downloaded zip before
+  extraction, unchanged by this migration. **What would unblock
+  green CI:** nothing further is needed from upstream — the
+  vulnerable package is out of the tree. Green CI now requires the `npm audit --audit-level=high` step to
+  pass on the final candidate — run 47818765855 executed and CI
+  fails on that step (extract-zip CVEs, PP-130); the audit step
+  itself is unchanged and still fails on any High/Critical.
+- **Gate status:** PP-130 RESOLVED (defect) / BLOCKED (gate) — the
+  defect is fixed in source; the gate stays red until a real CI run
+  executes green. No audit output was fabricated; no finding was
+  suppressed; no exit status was manipulated.
+
+### PP-131 — smoke job separated from the audit job
+
+- **Problem:** CI run 47818765855 — the audit step failed inside the
+  single Linux job, so the smoke step never ran and the run
+  collected no application diagnostics.
+- **Fix:** `test`, `security-audit`, `smoke` and `package-win` are
+  now separate jobs with no `needs` between them; `release-gate`
+  needs all four with `if: always()` and exits 1 unless every
+  required job succeeded. The gate still fails when security fails.
+  The smoke script (`tests/live-electron-check.cjs`) now also
+  asserts a real save operation in the 720p viewport: `persist()`
+  writes `penguinPeaksSaveV1`, the page reloads, and the save is
+  still present and parses as JSON. Verified: YAML parses (5 jobs);
+  `tests/test-pp131.js` asserts the separation + gate semantics +
+  that the audit step was not weakened; live-electron-check re-run
+  on the migrated tip **exit 0, errorCount 0**
+  (`tests/evidence/m2-live-electron.json`): gameplay 640x400
+  playing (fish 0, hearts 3), slide speed 7.2, settings 720p
+  visible, `save720` persisted (688 bytes), `saveReload720`
+  present + parses, start 1080p fits. FPS samples 1.0 / 0.7 are
+  SwiftShader-under-load floors, NOT hardware performance claims.
+- **Flakes found and fixed while re-running the smoke check
+  (recorded honestly, not hidden):** the first two re-runs on this
+  tip were inconclusive under extreme VM load (load avg up to
+  19.77, other workstreams running): run 1 — the Electron page
+  never appeared within the 30 s launch poll; run 2 — the gameplay
+  eval threw `window.__game` undefined after the Start click. An
+  instrumented probe then proved the game itself stays playing
+  with `__game` present for 40 s after Start — the failure was the
+  harness's fixed waits against a script that takes 10-30 s to
+  (re-)evaluate under load. Fix, same pattern WS-CI used at launch:
+  a `waitForGame()` poll (up to 60 s) after each Start click, plus
+  per-viewport progress logging so an interrupted run leaves a
+  trail. Run 3 then ended with exit 0 reported by the shell but an
+  empty log and no report file — inconclusive, cause not
+  established, NOT counted as a pass; run 4 (above) is the clean
+  evidence. The smoke check is timing-sensitive under load by
+  construction; on the GitHub runner it runs without the competing
+  workstreams.
+- **Owner-side follow-up (not a file change):** mark
+  `release-gate` as the required status check in branch
+  protection.
+
+### Dependency table — update (2026-12-07, WS-SEC2)
+
+| Dependency | Version (declared → installed) | Advisory status (checked 2026-12-07) |
+|------------|-------------------------------|----------------------------------------|
+| `@electron/packager` | `^20.3.1` → **20.3.1** | No applying advisories (OSV). Maintained successor to deprecated electron-packager; extracts via @electron-internal/extract-zip. |
+| `electron-packager` | REMOVED | Was 17.1.2 (deprecated); sole introducer of extract-zip 2.0.1. |
+| `extract-zip` | REMOVED from tree | Was 2.0.1, 2 High advisories (GHSA-7pqw-9j4j-h8q3, GHSA-jmr9-qjv8-65gv), no patched version. No longer present (lockfile + installed tree + `npm ls`). |
+| `@electron-internal/extract-zip` | `^1.0.1` → **1.0.10** (lockfile) | No OSV advisories for 1.0.10 or 1.0.11. |
+| `@electron/asar` (direct, for scripts/tests) | `^3.4.1` → **3.4.1** | No applying advisories; kept at 3.x because v4 is ESM-only and CJS scripts require() it. Brings glob 7.2.3 (1 Medium, below audit bar — see below). |
+| `glob` | 7.2.3 (via @electron/asar 3.4.1) | **1 Medium:** GHSA-c6wh-w8c3-cv3g, fixed only in glob 14. Below the `--audit-level=high` bar; packaging-only use over constant ignore patterns. Residual, dispositioned. |
+| `electron` | `^45.6.1` → **45.6.1** | No applying advisories. Unchanged. |
 
 ## Findings
 
@@ -101,7 +248,7 @@ Linux probe pack (`tests/prod-pack-probe.cjs`) and public sources
 | SEC-06 | Medium | `app/index.html:1733` | **PP-26 — `window.__game` ships in the production build.** No production/test build flag exists; there is no build step at all (`app/index.html` is shipped as-is, see SEC-08). The hook exposes the live game state and full control: `G`, `save` (the live `saveData` object), `winGame()`, `gameOver()`, `unlockAch()`, `setBinding()`, `startGameAtWorld()`, `hurtPlayer()`, `persist()`, `loadSave()`, `platforms`, `enemies`, `penguin`, `renderer`, `camera`. Anyone who can run JS in the renderer can grant wins/achievements and rewrite saves. **Honest scope:** this is a local cheat surface, NOT a remote exploit — `devTools: false` (`main.js:85`), no menu, no IPC, sandboxed renderer with no Node access. The only in-app way to execute renderer JS is the SEC-01 injection or launching the binary with a CDP port (local user action; the test drivers do exactly this). Tests depend on it (`tests/harness.js:309-310` requires `__game`; `tests/test-pp10.js:70,78` calls `winGame()` directly), so the fix must keep a test-build path. | Add a build flag (e.g. `PP_TEST_BUILD=1` env at packaging, or a `window.__PP_TEST__` gate stripped by a pack-time transform) so the shipped build omits `__game` while test builds keep it. Do not just delete it — the regression suite needs it. | WS-B (PP-26) | CLOSED (WS-B; see the re-verification section) |
 | SEC-07 | Low | `main.js` (handler absent) | **No permission-request handler** (checklist #5). The docs state Electron **auto-approves all permission requests by default** unless a handler is set. No permission-requesting API is used anywhere (`getUserMedia`/`geolocation`/`Notification`/`requestPermission`: zero hits in `main.js` + `app/index.html`), so nothing can be requested today; this is defense-in-depth for a future/compromised renderer. | Add `session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(false))` after `app.whenReady()`. One line, zero behaviour change today. | WS-B | CLOSED (WS-B; see the re-verification section) |
 | SEC-08 | Low | `package.json:10` (`pack:win32`); `.gitignore` | **Pack script ships test/dev artefacts and uses no asar.** Verified against the installed electron-packager 17.1.2 source: `prune` defaults to `true` (`src/platform.js:19-21`, `src/cli.js:34`), so devDependencies are pruned — good. But `DEFAULT_IGNORES` (`src/copy-filter.js:10-16`) exclude only `package-lock.json`, `.git`, `node_modules/.bin`, `.o/.obj` and junk files; the pack script adds no `--ignore`. So a naive `npm run pack:win32` copies `tests/` (harness + drivers that document exactly how to drive `__game`), `docs/`, `AUDIT_*.md`, `VERIFICATION.md`, `STATUS.md`, `scripts/`, the root web-demo `index.html` + duplicate `assets/three.min.js` into `resources/app`. And `asar` defaults to `false` (`src/common.js:41-52`), so the shipped game source is plain editable files — a user or local process can edit `app/index.html` and the game runs the modified code, which also makes SEC-06 unstrippable by packaging alone. **Not verified by an actual pack run** (not this workstream's scope; WS-Q owns packaging) — confirm on the first real `dist/` listing. | Add `--asar --ignore="^(/(tests|docs|scripts|src|assets|node_modules|\\.github|dist)|/(index\\.html|AUDIT_.*|VERIFICATION\\.md|STATUS\\.md|README\\.md|THIRD_PARTY_NOTICES\\.md|\\.gitignore))"` (or equivalent) to `pack:win32`, and verify the `dist/` contents on the first packaging run. Enforce an asar ALLOWLIST in `verify-package.cjs` — a denylist misses `node_modules/` (PP-122). | Phase Q (packaging) | CLOSED 2026-12-06 (WS-F93, PP-100); REVISED 2026-12-07 (WS-PROD, PP-122 — `node_modules` excluded outright, allowlist enforced) |
-| SEC-09 | Low | `package.json:3`, `package-lock.json` | **Electron one patch behind latest.** Pinned `^45.5.0`, installed `45.5.0` (2026-11-24, Chromium 156.0.8078.109, Node 24.22.3). Latest stable in the 45 line is **45.6.1** (2026-12-03, Chromium 156.0.8078.129). 45.x is supported until 2027-04-27. No known advisories found for 45.5.0 (Vulert lists 45.5.0 as unaffected; the Oct-2026 Electron GHSA batch — e.g. GHSA-2P8C-GR87-2676, GHSA-3QXV-5XGR-Q7W9, GHSA-997Q-GVVC-JWMX, GHSA-X562-297C-G43G — affects pre-45.0.0-alpha / early-45 ranges and is fixed before 45.5.0). The `^` range means a fresh install already resolves to 45.6.x; the lockfile pins 45.5.0. | Bump to `45.6.1` (or latest 45.x at release time), re-run the full suite + a live Electron win, then re-pin the lockfile. Do not jump major versions without the breaking-changes review. | WS-B / coordinator at release time | CLOSED 2026-12-07 (WS-PROD) — 45.6.1 installed + pinned (`package.json` `^45.6.1`, lockfile 45.6.1), verified latest stable 45.x (endoflife.date + npm, 2026-12-07); suite 109/109 green + live probe boots on it. 46.0.0 stable due 2027-01-05; re-check at release time. |
+| SEC-09 | Low | `package.json:3`, `package-lock.json` | **Electron current.** Pinned `^45.6.1`, installed `45.6.1` (Chromium 156.0.8078.129, Node 24.22.3), latest stable in the 45 line (2026-12-07). 45.x is supported until 2027-04-27. History: the finding was filed when the pin was 45.5.0 (2026-11-24, Chromium 156.0.8078.109); no known advisories were found for 45.5.0 (Vulert lists it as unaffected; the Oct-2026 Electron GHSA batch — e.g. GHSA-2P8C-GR87-2676, GHSA-3QXV-5XGR-Q7W9, GHSA-997Q-GVVC-JWMX, GHSA-X562-297C-G43G — affects pre-45.0.0-alpha / early-45 ranges and is fixed before 45.5.0). The `^` range means a fresh install already resolves to 45.6.x. | Done — bumped to `45.6.1` and re-pinned (PP-37 CLOSED 2026-12-07); re-run the full suite + a live Electron win at release time. Do not jump major versions without the breaking-changes review. | WS-B / coordinator at release time | CLOSED 2026-12-07 (WS-PROD) — 45.6.1 installed + pinned (`package.json` `^45.6.1`, lockfile 45.6.1), verified latest stable 45.x (endoflife.date + npm, 2026-12-07); suite 109/109 green + live probe boots on it. 46.0.0 stable due 2027-01-05; re-check at release time. |
 | SEC-10 | Low | `app/assets/three.min.js`, `assets/three.min.js` | **Three.js r186 is one minor behind latest (r187, 2026-10-30) and the bundle includes unused addons.** `Wd="186"` confirmed in the minified source; both copies are byte-identical (md5 `64991b18d67d8173ca63b69723a61016`, 865,452 bytes). Known three.js CVEs predate r186 by years (CVE-2020-28496 ReDoS fixed in 0.125.0; CVE-2022-0177 was rejected and in any case fixed in 0.137.0); no advisories found for r186. The bundle also ships addons the game never uses (`OrbitControls`, `GLTFLoader`, `EffectComposer`, `RoomEnvironment`, `CSS2DRenderer`, …) — dead code in the shipped file. THIRD_PARTY_NOTICES.md is accurate except for one detail: it says the MIT licence is in "the license header inside `three.min.js`" — there is no header comment (file starts with the minified IIFE); the licence lives in a `/*! Bundled license information … SPDX-License-Identifier: MIT */` trailer at the end of the file. | Rebuild from three r187 (or latest) at release time and re-run the suite; prefer a bundle with only the modules used, or accept the dead code and note it. Fix the one inaccurate sentence in THIRD_PARTY_NOTICES.md (licence is in the file trailer, not a header). | WS-B (docs fix) | DISPOSITIONED 2026-12-07 (WS-PROD) — r186 KEPT for this build: no advisories for r186; r187 (latest, 2026-10-30) removes code deprecated in r177 and changes environment lighting/viewport/shader APIs, so rebuilding the UMD bundle needs the migration guide + full re-verification. The THIRD_PARTY_NOTICES.md licence-pointer fix is DONE. Rebuild decision is a release-time item, not a production-pack item. |
 
 ## Post-audit resolutions (2026-12-06, WS-F93, PP-100)
@@ -124,9 +271,10 @@ Linux probe pack (`tests/prod-pack-probe.cjs`) and public sources
   `scripts/verify-package.cjs` (inspects the actual asar contents).
   Proven on a Linux probe pack: `resources/app.asar` (8 entries, the
   shipping set only), no loose `resources/app/`, zero non-shipping
-  entries. The first real Windows `dist/` listing is still owed (CI
-  `package-win` run, billing block pending) — the Linux probe proves
-  the mechanism, not the Windows binary.
+  entries. The first real Windows `dist/` listing is still owed as evidence
+  from the CI artifact (run 47818765855, Windows packaging passed,
+  artifact uploaded) — the Linux probe proves the mechanism, not
+  the Windows binary.
 
 ## Post-audit resolutions (2026-12-07, WS-PROD, PP-122/PP-123)
 
@@ -308,9 +456,11 @@ evidence: `tests/evidence/prod-pack-probe.json`.
   script (`package.json:10`) passes no `--remote-debugging-port` or
   debug flags. The CDP-based test drivers launch the app themselves with
   debugging enabled; that is a test-launch property, not a shipped one.
-- No CI pipeline exists in the repo (no GitHub Actions), so there is no
-  automated gate that would catch a debug hook or a vulnerable dependency
-  slipping into a release candidate.
+- The CI pipeline (`.github/workflows/ci.yml`) exists and has executed
+  (run 47818765855); the automated gate fails on the security audit
+  (PP-130), so a debug hook or a vulnerable dependency slipping into
+  a release candidate is still caught by the gate — the gate is red,
+  not absent.
 
 ## Limitations of this audit
 
@@ -356,5 +506,6 @@ evidence: `tests/evidence/prod-pack-probe.json`.
    excluded, fuses read back as flipped.~~ **PARTIALLY DONE** — Linux
    probe pack verified (asar 1,307,917 B / 7 entries, allowlist
    PASSED, 4 fuses read back, binary boots). **Windows `dist/`
-   listing + boot still owed** (first real CI `package-win` run,
-   billing block pending).
+   listing + boot still owed** (the CI `package-win` step HAS run —
+   run 47818765855, artifact uploaded; the listing is still owed
+   as evidence from that artifact).

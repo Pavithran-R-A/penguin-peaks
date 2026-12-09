@@ -12,32 +12,85 @@ its evidence. A tick means evidence exists in the repo at `fadec89`
 of a plan. Overall verdict today: **PARTIALLY QUALIFIED — REQUIRED
 WORK REMAINS** (mission §27) — see `REQUIREMENTS_TRACEABILITY.md`.
 
-**Currency note (WS-PPFIX-DOCS, 2026-12-05, PP-59):** this checklist
+**Currency note (WS-FIX10, 2026-12-08, PP-164):** current evidence.
+Suite **145/145** test files on the frozen candidate `cd85fdb50586fa7e0f8b25717b4c739bd7e7d9f2` — 145/145.
+Full-suite acceptance run on this snapshot tip is recorded in
+`PP_FIX10_PUSH_MANIFEST.md` in the audit dir (targeted verification on the
+fix tip: pp157 / pp158 ALL CHECKS PASSED — see DEFECT_REGISTER.md
+PP-164). Prior: 145/145 ALL GREEN in ONE clean run on the WS-FIX9B snapshot tip
+(see `PP_FIX9B_MANIFEST.md` in the audit dir). Campaign
+**8 worlds / 24 levels / 207 fish**, `validate-levels.js` 24/24 valid,
+`validate-release.js` RELEASE GATE: PASS, `run-arch.js` 9/9. The NEW6
+wave (PP-146..PP-153) is recorded in TEST_MATRIX §2t and CHANGELOG.
+GitHub Actions run **47818765855** HAS executed — but on the OLD
+single-job workflow, before the 5-job split; no CI run has executed on
+the current workflow and no artifact exists for `cd85fdb50586fa7e0f8b25717b4c739bd7e7d9f2` (PP-142). The
+headline suite count + freeze SHA are pinned by `tests/test-pp154.js`
+(PP-154): the test fails if the docs name a stale freeze or a stale
+count — re-base the docs in the same wave as any freeze; after a
+coordinator snapshot regenerates `build-info.json`, this test fails
+until the docs are re-based to the newly stamped tip. The currency
+notes below are superseded history: they record what was true at their
+tip, marked SUPERSEDED.
+WS-FIX9B tip suite result: 145/145 ALL GREEN in ONE clean run on the WS-FIX9B snapshot tip (see `PP_FIX9B_MANIFEST.md` in the audit dir).
+
+**Currency note (SUPERSEDED — WS-FIX8, 2026-12-08, PP-143/PP-145):** superseded by the WS-FIX10 note above; the suite counts below are history.
+Suite **130/130** test files on the frozen candidate `c2ac486` — 130/130
+holds across a suite run + standalone pp134 re-run in this environment
+(AUDIT-A: 130/130 clean on 2026-12-08; AUDIT-B: 129/130 in a single run
+with a pp134 transient, standalone pp134 re-run ALL CHECKS PASSED) until
+PP-145 lands a clean single run; the WS-FIX8 tip adds `pp127pin` (131
+files). Campaign **8 worlds / 24 levels / 207 fish**,
+`validate-levels.js` 24/24 valid, `validate-release.js` RELEASE
+GATE: PASS, `run-arch.js` 9/9. GitHub Actions run **47818765855**
+HAS executed — but on the OLD single-job workflow, before the 5-job
+split; no CI run has executed on the current workflow and no artifact
+exists for `c2ac486` (PP-142). The currency notes below are superseded
+history: they record what was true at their tip, marked SUPERSEDED.
+WS-FIX8 tip suite result: 131/131 ALL GREEN in ONE clean run on the WS-FIX8 tip (log `tests/logs/run-all-2026-12-08T05-58-35-616Z.log`; 989 PASS lines; the 15 FAIL lines in the log are the pp133/pp134 negative-control outputs — sabotaged packs correctly rejected). The pp134-re-run qualifier is now LIFTED: PP-145 landed the clean single run.
+
+**Currency note (SUPERSEDED — WS-FIX6, 2026-12-07, PP-137):** superseded by the WS-FIX8 note above; the suite counts below are history. Suite **123/123** test files ALL GREEN (log `tests/logs/run-all-2026-12-07T20-21-28-470Z.log`), campaign **8 worlds / 24 levels / 207 fish**,
+`validate-levels.js` 24/24 valid, `validate-release.js` RELEASE
+GATE: PASS, `run-arch.js` 9/9. GitHub Actions run **47818765855**
+HAS executed: the regression, architecture and Windows packaging
+steps passed and the win32 artifact was uploaded; overall CI fails
+on the **security audit** (extract-zip CVEs, PP-130), not on
+billing. The PP-84 gate PASSES. Windows CI (`windows-latest`)
+runs `pack:win32` natively, so exe version stamping needs no Wine
+install — the owner action is now verifying stamping on the CI
+artifact. The currency notes below are superseded history: they
+record what was true at their tip, marked SUPERSEDED.
+
+**Currency note (SUPERSEDED — WS-PPFIX-DOCS, 2026-12-05, PP-59):** this checklist
 was written at `07b7662` and went stale at the M4QUAL integration +
 W5/W6 landings. Suite counts (§1), campaign state (§2) and the
-defect-register row (§6) are now re-based to `96c4bb7` (69/69, 6 worlds
-/ 12 levels / 99 fish). Items that record a dated verification on an
-earlier tip keep their original commit/date. CI status is unchanged:
-**no GitHub Actions run has ever executed** (billing block, PP-38);
-the CI gate stays BLOCKED, never "green".
+defect-register row (§6) were re-based to `96c4bb7` (69/69, 6 worlds
+/ 12 levels / 99 fish) — superseded by the WS-FIX6 note above.
+Items that record a dated verification on an
+earlier tip keep their original commit/date. CI status at that time:
+the gate was BLOCKED because the Actions allowance was exhausted
+(PP-38); superseded 2026-12-07 by run 47818765855 — see the
+WS-FIX6 note above.
 
-**Currency note (coordinator, 2026-12-06, PP-70):** the fix wave moved
+**Currency note (SUPERSEDED — coordinator, 2026-12-06, PP-70):** the fix wave moved
 the suite 69/69 → 71/71 (new `pp63` + `pp55runtime` tests) and renamed
 the level files, and this checklist was never re-based. Suite counts
-(§1) and campaign state (§2) are now re-based to `fadec89` (71/71, 6
-worlds / 12 levels / 99 fish). The System 1 citation in §2 is marked
+(§1) and campaign state (§2) were re-based to `fadec89` (71/71, 6
+worlds / 12 levels / 99 fish) — superseded by the WS-FIX6 note
+above. The System 1 citation in §2 is marked
 STALE BY DESIGN (PP-53) and the W6 placeholder-par wording is corrected
 — see those rows. Nothing else in this doc changed its meaning.
 
-**Currency note (WS-CAMP123, 2026-12-07):** the Worlds 1–3 expansion
-landed (6 new levels, annex north of World 6). Campaign state (§2) is
-now re-based to the `ws-camp123` tip (6 worlds / 18 levels / 153
-fish); the §2 row below is updated. Suite counts (§1): final
+**Currency note (SUPERSEDED — WS-CAMP123, 2026-12-07):** the Worlds 1–3 expansion
+landed (6 new levels, annex north of World 6). Campaign state (§2) was
+re-based to the `ws-camp123` tip (6 worlds / 18 levels / 153
+fish) — superseded by the WS-FIX6 note above; the §2 row below is updated. Suite counts (§1): final
 full-suite run on that tip 2026-12-07 IST — **94/94 test files ALL
 GREEN** (log `tests/logs/run-all-2026-12-06T21-34-51-489Z.log`),
 arch prototype **9/9 green**, `validate-levels.js` 18/18 valid. The
-PP-84 gate still FAILS by design (18/24 levels, 6/8 worlds — Worlds
-7–8 pending with WS-CAMP78).
+PP-84 gate at that tip FAILED by design (18/24 levels, 6/8 worlds —
+Worlds 7–8 had not yet landed; WS-CAMP78/78B has since completed
+them and the gate PASSES — see the WS-FIX6 note above).
 
 **Currency note (WS-FIX4, 2026-12-07):** the frozen candidate is
 `8f6f3a1` (mission branch `release/penguin-peaks-commercial-v1`):
@@ -68,29 +121,41 @@ PASS. Per-item evidence and the commit are recorded in
   CI) closed in M4: `.github/workflows/ci.yml` landed (`0736fcd`,
   merged `24dd07a`); revalidated by WS-M3REVAL 2026-12-05
   (`tests/test-pp38.js` green, workflow validated locally). The CI
-  *gate* stays BLOCKED on the exhausted Actions allowance — see the CI
-  row below. DONE as a defect.
+  *gate* now fails on the security audit (PP-130), not on the
+  allowance — see the CI row below and the WS-FIX6 note above.
+  DONE as a defect.
 - [x] **Original regression tests all passing** — `node tests/run-all.js`
-  71/71 green at `fadec89`, run by the coordinator 2026-12-06 (log
+  **123/123 green at the WS-FIX6 tip**, run by WS-FIX6 2026-12-07 (log
+  `tests/logs/run-all-2026-12-07T20-21-28-470Z.log`; 941 PASS lines, 0 FAIL). Earlier runs are history:
+  71/71 green at `fadec89` (log
   `tests/logs/run-all-2026-12-05T19-16-34-293Z.log`; 460 PASS lines,
   0 FAIL; independently re-run by WS-AUDIT on `4b55530`: 71/71 ALL
-  GREEN). **Update (WS-FIX4, 2026-12-07): 114/114 green at the frozen
-  candidate `8f6f3a1`** (671 PASS / 0 FAIL) **and 114/114 ALL GREEN on
-  the fixed tip** (log `tests/logs/run-all-2026-12-07T11-01-40-844Z.log`).
+  GREEN) and 114/114 green at the frozen candidate `8f6f3a1`
+  (WS-FIX4, 2026-12-07, 671 PASS / 0 FAIL, log
+  `tests/logs/run-all-2026-12-07T11-01-40-844Z.log`).
+  **Update (WS-FIX8, 2026-12-08, PP-143/PP-145): 130/130 on the
+  frozen candidate `c2ac486`** — 130/130 holds across a suite run +
+  standalone pp134 re-run in this environment (AUDIT-A: 130/130
+  clean; AUDIT-B: 129/130 single run, pp134 transient, standalone
+  re-run ALL CHECKS PASSED) until PP-145 lands a clean single run.
+  WS-FIX8 tip suite result: 131/131 ALL GREEN in ONE clean run on the WS-FIX8 tip (log `tests/logs/run-all-2026-12-08T05-58-35-616Z.log`; 989 PASS lines; the 15 FAIL lines in the log are the pp133/pp134 negative-control outputs — sabotaged packs correctly rejected). The pp134-re-run qualifier is now LIFTED: PP-145 landed the clean single run.
   DONE at this tip.
 - [x] **New regression tests all passing** — arch prototype 8 files green
   (`node tests/run-arch.js`, `ALL ARCH PROTOTYPE TESTS GREEN (8 files)`,
   re-run by WS-PPFIX-DOCS 2026-12-05 at `96c4bb7`); World 4 levels
-  green within the 71/71 run; pp37/38/39 wired into `run-all.js`.
+  green within the 123/123 run; pp37/38/39 wired into `run-all.js`.
   **Update (WS-FIX4, 2026-12-07): arch prototype is 9 files green**
   (WS-ARCH2 extended `run-arch.js` to all 9); Worlds 1–8 green
   within the 114/114 run. DONE at this tip.
 - [ ] **CI passing on exact release commit** — workflow
   `.github/workflows/ci.yml` exists on the mission branch and is
   validated locally (YAML parses; `npm ci` + validate-levels +
-  `run-all.js` + `run-arch.js`; a failing test fails the step), but no
-  Actions run has ever executed: the account's Actions allowance is
-  exhausted (billing block — do NOT touch billing). BLOCKED.
+  `run-all.js` + `run-arch.js`; a failing test fails the step).
+  GitHub Actions run **47818765855** HAS executed: the regression,
+  architecture and Windows packaging steps passed and the win32
+  artifact was uploaded. Overall CI still fails — on the **security
+  audit** (extract-zip CVEs, PP-130), not on billing. OPEN until the
+  audit gate is green on the release commit.
 
 ## 2. Campaign (§9 Phase F; GDD §4/§12)
 
@@ -108,7 +173,7 @@ PASS. Per-item evidence and the commit are recorded in
   DONE as data; per-world runtime acceptance is the rows below.
 - [x] **World 4 levels 1–3 as schema-v1 data, wired into the shipped
   game** — `src/levels/world4-level*.json`, check A green
-  (`tests/test-world4-levels.js` within the 71/71 run); loader +
+  (`tests/test-world4-levels.js` within the 123/123 run); loader +
   inlining proven by WS-M4QUAL (`M4_QUALIFICATION.md`); deterministic
   gameplay proof (category (a)) `tests/proof-w4.cjs` — 9/9 sections,
   5/5 chained completionist runs 25/25 fish. DONE (no longer
@@ -142,7 +207,7 @@ PASS. Per-item evidence and the commit are recorded in
   etc. no longer exist); all 12 level files valid
   (`node scripts/validate-levels.js`, re-run 2026-12-05 by
   WS-PPFIX-DOCS); arch4 JSON-vs-former-world cross-check green in
-  the 71/71 run. DONE.
+  the 123/123 run. DONE.
 - [x] **Every level completion verified** — Worlds 1–3:
   deterministic gameplay proof (category (a): System 1, 24/24
   on 3 seeds, plus `tests/proof-w123.cjs` 18/18 gold); World 4:
@@ -244,26 +309,35 @@ PASS. Per-item evidence and the commit are recorded in
   PASSED, 4 fuses read back, packed binary boots and the live probe
   is green (see `PACKAGING_POLICY.md`). DONE for the mechanism.
   **Windows execution (category (d)) is still owed** — no Windows
-  machine available locally; first real CI `package-win` run
-  (billing block pending) must confirm the win32 `dist/` listing,
-  the allowlist pass and the game booting with the four-fuse policy
+  machine available locally; the CI `package-win` step HAS run
+  (run 47818765855, Windows packaging passed, artifact uploaded)
+  and the win32 `dist/` listing is still owed as evidence from
+  that artifact: confirm the listing, the allowlist pass and the
+  game booting with the four-fuse policy
   (PP-123 re-check). PARTIALLY OPEN.
 - [ ] **Real Windows launch** — owner-only. OWNER-GATED
   (`OWNER_ACTIONS.md` #2).
 - [ ] **Clean-machine installation** — no evidence. OPEN.
-- [ ] **MSIX / Microsoft Store package** — not started; needs owner
-  Partner Center account. The pack itself is ready to be the MSIX
-  input (minimal asar, version-stamped metadata, unsigned `dist/`
-  tree) — but MSIX conversion, signing and Store submission are
-  owner-gated, and there is NO app icon in the repo (the pack ships
+- [ ] **MSIX / Microsoft Store package** — preparation DONE
+  (WS-STORE 2026-12-08): manifest template, MSIX config, privacy
+  policy + support drafts, descriptions, screenshots, age-rating
+  prep, WACK instructions, save-compatibility note — all in
+  `docs/release/store/`. What remains needs the owner Partner
+  Center account: identity values, the `.msix` build itself,
+  signing, WACK run, submission. No icon art exists (pack ships
   Electron's default icon; real icon art is an owner/design
-  decision). OWNER-GATED (`OWNER_ACTIONS.md` #9).
-- [ ] **Steam preparation** — not started; needs owner Steam partner
-  account. What exists today: a minimal, offline, launchable
-  Electron build (Linux probe) with version metadata; what does NOT
-  exist: any Steamworks integration, Steam Cloud, achievements,
-  Input or Deck claims (none are made), capsule art, or a Steam
-  package. OWNER-GATED (`OWNER_ACTIONS.md` #8).
+  decision). OWNER-GATED (`OWNER_ACTIONS.md` #9, #13).
+- [ ] **Steam preparation** — preparation DONE (WS-STORE 2026-12-08):
+  SteamPipe app/depot templates, launch config, system
+  requirements, descriptions, 6 genuine screenshots, trailer
+  plan, language/controller/accessibility declarations, content
+  survey + AI disclosure, reviewer instructions, release notes,
+  owner upload checklist — all in `docs/release/steam/`. What
+  remains needs the owner Steam partner account: app creation,
+  $100 Direct fee, build upload, submission. No Steamworks
+  integration, Steam Cloud, achievements, Input or Deck claims
+  (none are made); no capsule art (owner action 16). OWNER-GATED
+  (`OWNER_ACTIONS.md` #8, #12).
 - [ ] **Build hashes** — `build-info.json` is tracked and regenerated
   from the exact clean release tip on release commits (PP-58
   procedure in `scripts/build-info.js`) and fresh at packaging time
@@ -271,8 +345,25 @@ PASS. Per-item evidence and the commit are recorded in
   commit; the unavoidable 1-commit lag (a file cannot contain its
   own commit's SHA) is documented in the procedure. No
   release-candidate hash recorded yet. OPEN.
-- [ ] **Wine install approval (exe version stamping)** — owner-only.
-  OWNER-GATED (`OWNER_ACTIONS.md` #1).
+- [ ] **Verify exe version stamping on the CI artifact** — the
+  `package-win` job now reads the version resource back from the
+  Windows artifact and fails unless FileVersion/ProductVersion are
+  exactly `1.1.0.0` (WS-STORE 2026-12-08, `.github/workflows/
+  ci.yml`). What remains is the owner confirming the step passed on
+  the frozen candidate run + spot-checking Properties → Details
+  (OWNER_ACTIONS.md #1). OWNER-GATED (confirmation only).
+- [x] **Windows customer-ready distribution record** — `docs/release/
+  WINDOWS_DISTRIBUTION.md` (WS-STORE 2026-12-08): all §11 items
+  evidenced per item (launch acceptance, clean-machine notes,
+  metadata, portable, offline, save, upgrade, uninstall, allowlist,
+  notices, checksums, provenance, retention). DONE.
+- [x] **Consolidated owner acceptance guide** — `docs/release/
+  OWNER_ACCEPTANCE_GUIDE.md` (WS-STORE 2026-12-08, brief §14): one
+  document covering build download + SHA verification, portable
+  launch, first-launch checklist, save/reopen, upgrade, full
+  campaign playtest, graphics/performance, gamepad, phone touch,
+  audio, accessibility, Steam + Partner Center requirements,
+  submission approvals, and the reporting template. DONE.
 
 ## 6. Documentation & delivery (§25 ledger; §26 items 10–20)
 
@@ -296,13 +387,20 @@ PASS. Per-item evidence and the commit are recorded in
   (this workstream). DONE.
 - [x] **Changelog** — `CHANGELOG.md` (this workstream). DONE.
 - [x] **Owner-only action checklist** — `OWNER_ACTIONS.md`. DONE.
-- [ ] **Store listing materials** — not started (Phase R/S). OPEN.
+- [x] **Store listing materials** — Steam + Microsoft Store kits
+  prepared (WS-STORE 2026-12-08): `docs/release/steam/` +
+  `docs/release/store/` (descriptions, templates, checklists,
+  screenshots). Owner account actions remain. DONE (engineering).
 - [ ] **Original artwork / promotional assets** — in-game art is
-  code-modelled; no capsule/trailer/promo assets exist. OPEN.
-- [ ] **Release notes** — not written (no release candidate yet). OPEN.
-- [ ] **Known limitations** — scattered across docs (this checklist,
-  `REQUIREMENTS_TRACEABILITY.md` §4, `PERFORMANCE_REPORT.md` §2);
-  no single consolidated release-notes limitations section yet. OPEN.
+  code-modelled; 6 genuine gameplay screenshots captured
+  (WS-STORE 2026-12-08, `docs/release/steam/screenshots/`). No
+  capsule/library/hero/icon/trailer art exists — owner/design
+  action 16. OPEN.
+- [x] **Release notes** — `docs/release/steam/release-notes-1.1.0.md`
+  (WS-STORE 2026-12-08), with a Known limitations section. DONE.
+- [x] **Known limitations** — consolidated in the release notes
+  (`docs/release/steam/release-notes-1.1.0.md`) and the owner
+  acceptance guide §1/§16. DONE.
 - [ ] **Final independent release verdict** — Phase T not run; verdict
   today is PARTIALLY QUALIFIED — REQUIRED WORK REMAINS. OPEN.
 - [ ] **Final publish/submit approval** — owner-only; no submission

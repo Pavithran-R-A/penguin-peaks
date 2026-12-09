@@ -5,20 +5,66 @@
 `96c4bb7` by WS-PPFIX-DOCS 2026-12-05 (PP-59) and to `fadec89` by the
 coordinator 2026-12-06 (PP-70 — see currency note below)
 
-**Currency note (WS-PPFIX-DOCS, 2026-12-05, PP-59):** this doc was
-written at `07b7662` and went stale at the M4QUAL integration + W5/W6
-landings. The suite rows in §1 are now re-based to `96c4bb7` (69/69,
-6 worlds / 12 levels / 99 fish). Rows in §2–§8 that record a dated
-verification on an earlier tip keep their original commit/date — they
-are historical evidence, not current-state claims. CI status is
-unchanged and honest throughout: **no GitHub Actions run has ever
-executed** (billing block, PP-38); "CI green on the release commit"
-appears only as a gate name/aspiration, never as a claim.
+**Currency note (WS-FIX10, 2026-12-08, PP-164):** current evidence.
+Suite **145/145** test files on the frozen candidate `cd85fdb50586fa7e0f8b25717b4c739bd7e7d9f2` — 145/145.
+Full-suite acceptance run on this snapshot tip is recorded in
+`PP_FIX10_PUSH_MANIFEST.md` in the audit dir (targeted verification on the
+fix tip: pp157 / pp158 ALL CHECKS PASSED — see DEFECT_REGISTER.md
+PP-164). Prior: 145/145 ALL GREEN in ONE clean run on the WS-FIX9B snapshot tip
+(see `PP_FIX9B_MANIFEST.md` in the audit dir). Campaign
+**8 worlds / 24 levels / 207 fish**, `validate-release.js` RELEASE
+GATE: PASS. The NEW6 wave (PP-146..PP-153) is recorded in TEST_MATRIX
+§2t and CHANGELOG. GitHub Actions run **47818765855** HAS executed — but on
+the OLD single-job workflow, before the 5-job split; no CI run has
+executed on the current workflow and no artifact exists for `cd85fdb50586fa7e0f8b25717b4c739bd7e7d9f2`
+(PP-142). The PP-84 gate PASSES. The §1 suite row is re-based to the
+frozen candidate below. The headline suite count + freeze SHA are
+pinned by `tests/test-pp154.js` (PP-154). The currency notes below are
+superseded history: they record what was true at their tip, marked
+SUPERSEDED. WS-FIX10 tip suite result: full-suite acceptance run on the snapshot tip is recorded in `PP_FIX10_PUSH_MANIFEST.md` (audit dir). Prior WS-FIX9B tip suite result: full-suite acceptance run on the snapshot tip is recorded in `PP_FIX9B_MANIFEST.md` (audit dir).
 
-**Currency note (coordinator, 2026-12-06, PP-70):** the fix wave moved
+**Currency note (SUPERSEDED — WS-FIX8, 2026-12-08, PP-143/PP-145):** superseded by the WS-FIX9 note above; the suite counts below are history.
+Suite **130/130** test files on the frozen candidate `c2ac486` — 130/130
+holds across a suite run + standalone pp134 re-run in this environment
+(AUDIT-A: 130/130 clean on 2026-12-08; AUDIT-B: 129/130 in a single run
+with a pp134 transient, standalone pp134 re-run ALL CHECKS PASSED) until
+PP-145 lands a clean single run; the WS-FIX8 tip adds `pp127pin` (131
+files). Campaign **8 worlds / 24 levels / 207 fish**,
+`validate-release.js` RELEASE GATE: PASS. GitHub Actions run
+**47818765855** HAS executed — but on the OLD single-job workflow,
+before the 5-job split; no CI run has executed on the current workflow
+and no artifact exists for `c2ac486` (PP-142). The PP-84 gate PASSES.
+The §1 suite row is re-based to the frozen candidate below. The currency
+notes below are superseded history: they record what was true at their
+tip, marked SUPERSEDED. WS-FIX8 tip suite result: 131/131 ALL GREEN in ONE clean run on the WS-FIX8 tip (log `tests/logs/run-all-2026-12-08T05-58-35-616Z.log`; 989 PASS lines; the 15 FAIL lines in the log are the pp133/pp134 negative-control outputs — sabotaged packs correctly rejected). The pp134-re-run qualifier is now LIFTED: PP-145 landed the clean single run.
+
+**Currency note (SUPERSEDED — WS-FIX6, 2026-12-07, PP-137):** superseded by the WS-FIX8 note above; the suite counts below are history. Suite **123/123** test files ALL GREEN (log `tests/logs/run-all-2026-12-07T20-21-28-470Z.log`), campaign **8 worlds / 24 levels / 207 fish**,
+`validate-release.js` RELEASE GATE: PASS. GitHub Actions run
+**47818765855** HAS executed: the regression, architecture and
+Windows packaging steps passed and the win32 artifact was
+uploaded; overall CI fails on the **security audit** (extract-zip
+CVEs, PP-130), not on billing. The PP-84 gate PASSES. The §1 suite
+row is re-based to the WS-FIX6 tip below. The currency notes below
+are superseded history: they record what was true at their tip,
+marked SUPERSEDED.
+
+**Currency note (SUPERSEDED — WS-PPFIX-DOCS, 2026-12-05, PP-59):** this doc was
+written at `07b7662` and went stale at the M4QUAL integration + W5/W6
+landings. The suite rows in §1 were re-based to `96c4bb7` (69/69,
+6 worlds / 12 levels / 99 fish) — superseded by the WS-FIX6 note
+above. Rows in §2–§8 that record a dated
+verification on an earlier tip keep their original commit/date — they
+are historical evidence, not current-state claims. CI status at that
+time: the gate was BLOCKED because the Actions allowance was
+exhausted (PP-38); "CI green on the release commit"
+appears only as a gate name/aspiration, never as a claim. Superseded
+2026-12-07 by run 47818765855 — see the WS-FIX6 note above.
+
+**Currency note (SUPERSEDED — coordinator, 2026-12-06, PP-70):** the fix wave moved
 the suite 69/69 → 71/71 (new `pp63` + `pp55runtime` tests) and renamed
 the level files, and this doc was never re-based. The suite rows in §1
-are now re-based to `fadec89` (71/71, 6 worlds / 12 levels / 99 fish).
+were re-based to `fadec89` (71/71, 6 worlds / 12 levels / 99 fish) —
+superseded by the WS-FIX6 note above.
 The System 1 row in §2 is marked STALE BY DESIGN (PP-53): the prover
 fails on the current tip and a full-campaign-route successor is owed;
 do not run that row as a current claim.
@@ -63,11 +109,11 @@ its evidence actually supports.
 
 | Claim | Command | Expected output | Evidence location | Status at `fadec89` |
 |---|---|---|---|---|
-| Full regression suite green | `node tests/run-all.js` | Exit 0; `114/114 test files passed`, `ALL GREEN` | `tests/logs/run-all-<timestamp>.log` | **VERIFIED** — frozen candidate `8f6f3a1`: exit 0, 114/114, 671 PASS lines, 0 FAIL (WS-FIX4 base verification 2026-12-07) **and fixed tip: exit 0, 114/114 ALL GREEN** (log `tests/logs/run-all-2026-12-07T11-01-40-844Z.log`, 2026-12-07). Prior: coordinator run 2026-12-06 at `fadec89`: exit 0, 71/71, 460 PASS lines, 0 FAIL; log `tests/logs/run-all-2026-12-05T19-16-34-293Z.log` (independently re-run by WS-AUDIT on `4b55530`: 71/71 ALL GREEN; prior: WS-PPFIX-DOCS run at `96c4bb7`, 69/69, 449 PASS lines, 0 FAIL) |
+| Full regression suite green | `node tests/run-all.js` | Exit 0; `145/145 test files passed`, `ALL GREEN` | `tests/logs/run-all-<timestamp>.log` | **VERIFIED** — frozen candidate `cd85fdb50586fa7e0f8b25717b4c739bd7e7d9f2` (WS-FIX10 fix tip): full-suite acceptance run on this snapshot tip is recorded in `PP_FIX10_PUSH_MANIFEST.md` in the audit dir. Prior: frozen candidate `784f5df531d179830c187b46f637068ab08b9dce` (WS-FIX9B fix tip): 145/145 ALL GREEN in ONE clean run on the WS-FIX9B snapshot tip (see `PP_FIX9B_MANIFEST.md` in the audit dir). Prior: frozen candidate `58af755d8fb6bc84d99abac708b12e0c96a66fec`: 145/145 ALL GREEN in ONE clean run on the WS-FIX9 tip (log `tests/logs/run-all-2026-12-08T11-56-16-526Z.log`). Prior: frozen candidate `c2ac486`: 130/130 holds across a suite run + standalone pp134 re-run (AUDIT-A: exit 0, 130/130 clean, 826 PASS lines, 0 FAIL, 2026-12-08; AUDIT-B: 129/130 in a single run, pp134 transient, standalone pp134 re-run ALL CHECKS PASSED) — the pp134-re-run qualifier applies until PP-145 lands a clean single run. WS-FIX8 tip suite result: 131/131 ALL GREEN in ONE clean run on the WS-FIX8 tip (log `tests/logs/run-all-2026-12-08T05-58-35-616Z.log`; 989 PASS lines; the 15 FAIL lines in the log are the pp133/pp134 negative-control outputs — sabotaged packs correctly rejected). The pp134-re-run qualifier is now LIFTED: PP-145 landed the clean single run. Prior: WS-FIX6 tip, 123/123 green (log `tests/logs/run-all-2026-12-07T20-21-28-470Z.log`; 941 PASS lines, 0 FAIL); frozen candidate `8f6f3a1`: exit 0, 114/114, 671 PASS lines, 0 FAIL (WS-FIX4 base verification 2026-12-07) **and fixed tip: exit 0, 114/114 ALL GREEN** (log `tests/logs/run-all-2026-12-07T11-01-40-844Z.log`, 2026-12-07). Prior: coordinator run 2026-12-06 at `fadec89`: exit 0, 71/71, 460 PASS lines, 0 FAIL; log `tests/logs/run-all-2026-12-05T19-16-34-293Z.log` (independently re-run by WS-AUDIT on `4b55530`: 71/71 ALL GREEN; prior: WS-PPFIX-DOCS run at `96c4bb7`, 69/69, 449 PASS lines, 0 FAIL) |
 | Arch prototype tests green | `node tests/run-arch.js` | Exit 0; `ALL ARCH PROTOTYPE TESTS GREEN (9 files)` | stdout (no log file is written) | **VERIFIED** — frozen candidate `8f6f3a1`: exit 0, 9 files green (WS-FIX4 base verification 2026-12-07). Prior: WS-PPFIX-DOCS run 2026-12-05 at `96c4bb7`: exit 0, 8 files green (was 3 files / 40 checks at `07b7662`; extended to 8 files by WS-M4QUAL, to 9 by WS-ARCH2, see `M4_QUALIFICATION.md` §9) |
 | `npm test` runs the suite | `npm test` | Same as `node tests/run-all.js` (`package.json` script `test`) | `tests/logs/` | **VERIFIED** — `npm test` is defined as `node tests/run-all.js`; WS-P39 ran the underlying command directly |
 | PP-37 Electron currency | `node tests/test-pp37.js` | Exit 0; `ALL CHECKS PASSED` | stdout | **VERIFIED** — WS-M3REVAL 2026-12-05 at `01811af`: lockfile Electron 45.6.1, still the latest stable (`npm view electron version` → 45.6.1; 46.0.0 alpha, stable 2027-01-05) |
-| PP-38 CI exists | `node tests/test-pp38.js` | Exit 0; `ALL CHECKS PASSED` | stdout | **VERIFIED** — WS-M3REVAL 2026-12-05 at `01811af`: `.github/workflows/ci.yml` exists and runs `node tests/run-all.js`; workflow validated locally (see `M3_REVALIDATION.md` PP-38). No Actions run has executed (allowance exhausted — BLOCKED, not a test failure) |
+| PP-38 CI exists | `node tests/test-pp38.js` | Exit 0; `ALL CHECKS PASSED` | stdout | **VERIFIED** — WS-M3REVAL 2026-12-05 at `01811af`: `.github/workflows/ci.yml` exists and runs `node tests/run-all.js`; workflow validated locally (see `M3_REVALIDATION.md` PP-38). **Update (WS-FIX6, 2026-12-07, PP-137):** Actions run 47818765855 HAS executed (regression + architecture + Windows packaging passed); overall CI fails on the security audit (PP-130), not on billing. At `01811af` no run had executed (allowance exhausted — BLOCKED, not a test failure) |
 | PP-39 ledger complete | `node tests/test-pp39.js` | Exit 0; `ALL CHECKS PASSED` | stdout | **VERIFIED after this workstream** — see `TEST_MATRIX.md` §5 for the observed output |
 
 ## 2. Completability (Phase D)
@@ -103,7 +149,7 @@ its evidence actually supports.
 | Claim | Command / procedure | Expected output | Evidence location | Status |
 |---|---|---|---|---|
 | `pack:win32` runs `build:info` first | `node tests/test-pp34.js` | `PP-34: ALL PASS` | stdout / run-all log | **VERIFIED in harness** — WS-P39 run-all run |
-| Packaged `dist/` contents correct (asar on; tests/docs/scripts excluded; fuses flipped) | `npm run pack:win32`, then list `dist/` and run `npx @electron/fuses read` | asar present; no `tests/`/`docs/`/`scripts/` in `resources/app`; fuses `RunAsNode`/`nodeOptions`/`nodeCliInspect` off; `GrantFileProtocolExtraPrivileges` NOT flipped (PP-123) | `dist/` listing (to be recorded) | **VERIFIED for the mechanism** — WS-PROD 2026-12-07 Linux probe pack with the identical `pack:win32` flags: asar 1,307,917 bytes / 7 entries (exactly the 5 shipping files), `verify-package.cjs` PASSED, `flip-fuses.mjs --check` PASSED (4 fuses), packed binary boots, live probe green (see `PACKAGING_POLICY.md`; artifact tarball + SHA-256 under `~/workspace/penguin-peaks-audit/pp-pack-probe/ws-prod/`). WS-FIX4 builds a fresh probe pack from the fixed tip (see `PP_FIX4_PUSH_MANIFEST.md`). The Windows `dist/` listing is still owed (CI `package-win`, billing block pending) — no Windows claim is made. CI now has a build + pack + packaging-verification step (PP-60, `.github/workflows/ci.yml`), but no Actions run has ever executed (BLOCKED), so the step is validated locally only — it does not verify this row |
+| Packaged `dist/` contents correct (asar on; tests/docs/scripts excluded; fuses flipped) | `npm run pack:win32`, then list `dist/` and run `npx @electron/fuses read` | asar present; no `tests/`/`docs/`/`scripts/` in `resources/app`; fuses `RunAsNode`/`nodeOptions`/`nodeCliInspect` off; `GrantFileProtocolExtraPrivileges` NOT flipped (PP-123) | `dist/` listing (to be recorded) | **VERIFIED for the mechanism** — WS-PROD 2026-12-07 Linux probe pack with the identical `pack:win32` flags: asar 1,307,917 bytes / 7 entries (exactly the 5 shipping files), `verify-package.cjs` PASSED, `flip-fuses.mjs --check` PASSED (4 fuses), packed binary boots, live probe green (see `PACKAGING_POLICY.md`; artifact tarball + SHA-256 under `~/workspace/penguin-peaks-audit/pp-pack-probe/ws-prod/`). WS-FIX4 builds a fresh probe pack from the fixed tip (see `PP_FIX4_PUSH_MANIFEST.md`). The Windows `dist/` listing is still owed as evidence from the CI artifact (run 47818765855, Windows packaging passed, artifact uploaded) — no Windows claim is made from the Linux probe. CI now has a build + pack + packaging-verification step (PP-60, `.github/workflows/ci.yml`), which HAS run; the packaging-verification step now includes launch acceptance (PP-134, WS-FIX6), so the Windows artifact's launch acceptance is the authoritative Windows check — it does not verify this row from the Linux probe |
 | Windows `.exe` runs on real Windows (category (d)) | Owner hardware run | Install, launch, gameplay, save, uninstall | Owner evidence (to be recorded) | **NOT VERIFIED — OWNER-GATED** |
 
 ## 6. Performance (Phase K)

@@ -1,7 +1,9 @@
 # Penguin Peaks — Minimal-File Distribution Policy (PP-100)
 
 **Status:** in force from 2026-12-06 (WS-F93, PP-100); revised
-2026-12-07 (WS-PROD, PP-122/PP-123). Closes SEC-05 (revised — see
+2026-12-07 (WS-PROD, PP-122/PP-123; WS-SEC2, PP-130); revised
+2026-12-07 (WS-FIX6, PP-134/PP-136/PP-138 — 6-file shipping set,
+launch acceptance, explicit version flags). Closes SEC-05 (revised — see
 fuses) and SEC-08 (`docs/release/SECURITY_REPORT.md`).
 **Scope:** the production Windows package built by `npm run pack:win32`
 (`dist/PenguinPeaks-win32-x64/`). The Linux probe pack below is the same
@@ -20,6 +22,7 @@ Electron runtime. Inside the asar, exactly:
 | `build-info.json` | Build provenance (exact source commit, PP-58) |
 | `app/index.html` | The whole game (level data + save module inlined) |
 | `app/assets/three.min.js` | The only subresource the game loads |
+| `THIRD_PARTY_NOTICES.md` | The full Three.js MIT license text (PP-136): the vendored bundle carries only the SPDX copyright line, so this file is the document that satisfies the MIT notice condition in the distribution. It ships at the asar root. |
 | `node_modules/` | Ships NOTHING. The `--ignore` list excludes it outright (PP-122) — `main.js` requires only the runtime-internal `electron` and builtin `path`, so no npm package is needed at runtime. Older packs may contain an empty `node_modules/` directory entry; that is harmless. |
 
 Nothing else. In particular the game source is **not** loose editable
@@ -36,30 +39,47 @@ files: `resources/app/` does not exist.
 | `assets/` (root) | Web-demo duplicate of `three.min.js`; the game loads `app/assets/three.min.js` only |
 | `.github/` | CI workflow (runs on the runner, not in the game) |
 | `index.html` (root) | The web-demo copy of the game (same bytes as `app/index.html`); the desktop app loads `app/index.html` |
-| Root `*.md` (`README.md`, `AUDIT_*.md`, `VERIFICATION.md`, `STATUS.md`, `THIRD_PARTY_NOTICES.md`) | Docs, not game files |
-| `.gitignore`, `package-lock.json`, `.git` | Build/repo metadata (lockfile + `.git` are also in electron-packager's `DEFAULT_IGNORES`) |
+| Root `*.md` (`README.md`, `AUDIT_*.md`, `VERIFICATION.md`, `STATUS.md`) | Docs, not game files — except `THIRD_PARTY_NOTICES.md`, which DOES ship (PP-136, see the table above) |
+| `.gitignore`, `package-lock.json`, `.git` | Build/repo metadata (lockfile + `.git` are also in @electron/packager's `DEFAULT_IGNORES`) |
 | `dist/` | Previous build output (also excluded by the packager's out-dir handling) |
-| `node_modules/` | **PP-122:** the `electron` npm package's production dependencies (`@electron/get` + `undici` + `semver` + `sumchecker` + `@types/node`, `@electron-internal/extract-zip` with multi-platform native binaries) are installer tooling, not game code — and they carry `.js.map` source maps, `.d.ts` files and READMEs. Prune does NOT remove them: electron-packager's prune keeps every production dependency of the root, and `electron` is one. Excluded outright by `--ignore`, enforced by the asar allowlist (below). |
+| `node_modules/` | **PP-122:** the `electron` npm package's production dependencies (`@electron/get` + `undici` + `semver` + `sumchecker` + `@types/node`, `@electron-internal/extract-zip` with multi-platform native binaries) are installer tooling, not game code — and they carry `.js.map` source maps, `.d.ts` files and READMEs. Prune does NOT remove them: @electron/packager's prune keeps every production dependency of the root, and `electron` is one. Excluded outright by `--ignore`, enforced by the asar allowlist (below). |
 
 ## Mechanism
 
 `pack:win32` (in `package.json`) runs:
 
 1. `npm run build:info` — stamps `build-info.json` from the exact commit.
-2. `electron-packager` with:
+2. `@electron/packager` (20.3.1 since WS-SEC2, PP-130 — the deprecated
+   `electron-packager` 17.1.2 was removed because it was the sole
+   introducer of the vulnerable `extract-zip` 2.0.1; see
+   SECURITY_REPORT.md) with:
    - `--asar` — the app is packed into `resources/app.asar` (no loose
      `resources/app/`). `prune` defaults to `true`, so devDependencies
-     are pruned (verified against electron-packager 17.1.2 source) —
+     are pruned (verified against @electron/packager 20.3.1 source) —
      but prune does NOT empty `node_modules/`: it keeps the production
      dependencies of the `electron` npm package (PP-122). The
      `--ignore` exclusion below is what keeps `node_modules/` out.
-   - `--ignore="^(/(tests|docs|scripts|src|assets|node_modules|\.github|dist)|/(index\.html|AUDIT_.*|VERIFICATION\.md|STATUS\.md|README\.md|THIRD_PARTY_NOTICES\.md|\.gitignore))"` — the
+   - `--ignore="^(/(tests|docs|scripts|src|assets|node_modules|\.github|dist)|/(index\.html|AUDIT_.*|VERIFICATION\.md|STATUS\.md|README\.md|\.gitignore))"` — the
      exclusion list above, anchored at the app root so `app/assets/`
-     is kept while root `assets/` is dropped.
-   - `--version-string.*` — Windows product metadata stamping
-     (ProductName, FileDescription, CompanyName, LegalCopyright).
-     FileVersion/ProductVersion are NOT stamped — that needs Wine,
-     owner-gated (`OWNER_ACTIONS.md` #1).
+     is kept while root `assets/` is dropped. `THIRD_PARTY_NOTICES.md`
+     is NOT excluded (PP-136 — it ships in the asar).
+   - `--app-version="1.1.0" --build-version="1.1.0"` — explicit
+     Windows version stamping (PP-138): `ProductVersion` =
+     `--app-version`, `FileVersion` = `--build-version`, both
+     tracking the `package.json` version exactly (see
+     `docs/release/VERSION_POLICY.md`). The old rcedit-era
+     `--version-string.FileVersion` / `.ProductVersion` flags are
+     NOT v20 flags and are silently ignored — do not re-add them.
+   - `--win32metadata.*` + `--app-copyright` — Windows product
+     metadata stamping (ProductName, FileDescription, CompanyName,
+     LegalCopyright). v20 stamps metadata with pure-JS `resedit`
+     (no rcedit, no Wine) and dropped the old `--version-string.*`
+     flags. **WS-SEC2
+     (2026-12-07): the Linux win32 probe pack now SUCCEEDS without
+     Wine** — the old "win32 pack needs Wine on Linux" rule was a
+     property of electron-packager 17's rcedit step, not of the pack
+     itself. The CI `package-win` job still builds on Windows: the
+     shipped artifact must be built where it runs.
 3. `node scripts/flip-fuses.mjs dist/PenguinPeaks-win32-x64/PenguinPeaks.exe`
    — flips the production fuses (below) and verifies by read-back.
 
@@ -107,12 +127,25 @@ Both run in CI (`package-win` job) and are reproducible locally.
 1. **`node scripts/verify-package.cjs <packaged-app-dir>`** — inspects
    the actual distribution contents: `resources/app.asar` exists, no
    loose `resources/app/`, and the asar contains **exactly** the
-   shipping set above and nothing else — an ALLOWLIST (PP-122): any
-   `node_modules/` file, `.map` source map or stray file fails
-   verification. The old denylist (tests/docs/scripts/src/assets/
-   .github/dist + root md files) missed the `node_modules/` subtree
-   entirely, so a 548-entry asar "passed" while shipping ~540 files
-   that must never ship. Exits non-zero on any violation.
+   shipping set above (6 files) and nothing else — an ALLOWLIST
+   (PP-122): any `node_modules/` file, `.map` source map or stray
+   file fails verification. The old denylist (tests/docs/scripts/src/
+   assets/.github/dist + root md files) missed the `node_modules/`
+   subtree entirely, so a 548-entry asar "passed" while shipping ~540
+   files that must never ship. The verifier also READS
+   `build-info.json` from the asar and compares version + gitSha
+   against the candidate (PP-134), asserts `THIRD_PARTY_NOTICES.md`
+   carries the full Three.js MIT text (PP-136), and — by default —
+   runs packaged launch acceptance (`scripts/verify-package-launch.cjs`):
+   the packaged binary boots, the renderer initialises, real KeyW
+   input moves the penguin and advances `G.time`, a real Space
+   keypress jumps, `persist()` creates a v3 save that survives a
+   reload, no critical errors occur, and the process exits cleanly.
+   `--static-only` skips the launch step (fixture tests only — CI
+   and the probe pack always run the full verifier). A Linux probe
+   is NOT Windows proof; the launch acceptance runs on Windows CI
+   for the Windows artifact, where it is the authoritative Windows
+   check. Exits non-zero on any violation.
 2. **`node scripts/flip-fuses.mjs --check <path-to-binary>`** — reads
    the fuses back from the packaged binary and fails unless the four
    production fuses are at their values (and, by the EXPECTED map,
@@ -247,11 +280,94 @@ F-05 title-card CSS, PP-124 oracle fix), base `8f6f3a1`, suite
   unsigned `dist/` tree. Signing, MSIX packaging and Store/Steam
   submission are separate release steps (owner-gated).
 - **Windows execution:** the fuse flip and the `dist/` listing on
-  Windows are verified by the first real CI `package-win` run
-  (billing block pending). The Linux probe proves the mechanism, not
-  the Windows binary. The Windows run must additionally confirm the
-  game boots with the four-fuse policy (PP-123 re-check) and that
-  `verify-package.cjs` (allowlist) passes on the win32 asar.
+  Windows are verified by the CI `package-win` run, which HAS run
+  (run 47818765855, Windows packaging passed, artifact uploaded);
+  the `dist/` listing is still owed as evidence from that artifact.
+  The Linux probe proves the mechanism, not the Windows binary. The
+  Windows run must additionally confirm the game boots with the
+  four-fuse policy (PP-123 re-check) and that `verify-package.cjs`
+  (allowlist + identity + launch acceptance, PP-134) passes on the
+  win32 asar.
 - **App icon:** no icon file exists in the repo; the pack ships
   Electron's default icon. A real icon is a design/owner decision,
   not a pack-flag fix — see `RELEASE_CHECKLIST.md` §5.
+
+## Evidence (Linux win32 probe pack, 2026-12-07, WS-SEC2 — PP-130 migration)
+
+- Probe pack: `@electron/packager` 20.3.1, Electron 45.6.1,
+  win32-x64, run on Linux — **SUCCEEDED with no Wine installed**
+  (v20 stamps metadata with pure-JS `resedit`; the old Wine
+  requirement died with electron-packager 17's rcedit step).
+  First attempt failed on tmpfs exhaustion (`/tmp` is a 512 MB
+  tmpfs; the template extraction needs more) — retried with
+  `TMPDIR` on the home volume. `dist/` was removed after
+  verification; it is gitignored build output, not a commit.
+- `resources/app.asar` 1,314,782 bytes / 7 entries — exactly the
+  shipping set (`app/index.html` 442,311 bytes, `main.js`,
+  `package.json`, `app/assets/three.min.js`, `build-info.json`).
+  `scripts/verify-package.cjs`: **PASSED**. `flip-fuses.mjs
+  --check`: **PASSED** (RunAsNode/NodeOptions/Inspect Disabled,
+  AsarIntegrity Enabled; `GrantFileProtocolExtraPrivileges`
+  deliberately not flipped, PP-123).
+- EXE metadata verified in the packed binary (UTF-16LE strings):
+  CompanyName `Pavithran-R-A`, ProductName `Penguin Peaks`,
+  LegalCopyright `Copyright (c) 2026 Pavithran-R-A`, version
+  `1.1.0` present (FileVersion/ProductVersion). The FileDescription
+  `Penguin Peaks` prefix is present; its em-dash suffix was not
+  separately isolated — recorded honestly, not overstated.
+- This is a Linux probe only — it does NOT verify Windows execution
+  (the .exe cannot run here). The Windows CI run remains the
+  authoritative Windows build + boot check.
+
+## Evidence (Linux probe pack, 2026-12-07, WS-FIX6 — PP-134/PP-136/PP-138)
+
+- Probe pack: `@electron/packager` 20.3.1, Electron 45.6.1,
+  linux-x64, built with the `pack:win32` flags (`--platform=linux`,
+  same `--asar` + `--ignore` + `--app-version` / `--build-version`
+  + fuse step) on the `ws-fix6` worktree (base `16adaea` + the
+  WS-FIX6 fixes, uncommitted at pack time). Probe pack:
+  `~/workspace/penguin-peaks-audit/pp-pack-probe/ws-fix6/`
+  (artifact + SHA-256 + provenance note there; NOT committed).
+- `resources/app.asar` **1,318,704 bytes, 8 entries** (6 files +
+  `app/`, `app/assets/` dirs) — the 6-file shipping set, now
+  including `THIRD_PARTY_NOTICES.md` (PP-136). Asar SHA-256:
+  `9a555aec39b75d8e6e861511cc8d029c50c2dd409074a604e2fbaf97fa9597c7`.
+  Binary SHA-256:
+  `f2f7175761680fc776b608fdf757b0ce716b8c4b0b47bf0b6f15ce7b413e77f8`
+  (IDENTICAL to WS-PROD's — same Electron 45.6.1 runtime + same four
+  fuse flips; the binary contains no game code).
+- `scripts/verify-package.cjs`: **PASSED** — static checks (6-file
+  allowlist, build identity `1.1.0` / `16adaeaf5f24`, notices file
+  carries the full Three.js MIT text) PLUS packaged launch
+  acceptance (PP-134, `scripts/verify-package-launch.cjs`): all 10
+  launch checks green — boot, production isolation (no
+  `window.__game` on the cold boot), renderer init, game loop steps
+  (`G.time` advances), real Space jump (maxY 1.89), real KeyW
+  movement (z 2 → −3.73, time 2.35), save creation (v3, 688 bytes),
+  save reload after a full page reload, zero critical errors, clean
+  termination. Evidence: `tests/evidence/verify-package-launch.json`.
+  Two probe-design findings on the way: software rendering on this
+  VM runs at ~0.11 fps at 1280x720, so the driver shrinks the page
+  to 640x400 and polls gameplay checks off game time (fixed sleeps
+  fail the good pack by luck); and a CDP-session teardown race made
+  the probe exit 0 without running the termination check — fixed by
+  rejecting pending evals on socket close and by requiring the
+  launch summary line, not just exit 0.
+- `flip-fuses.mjs --check`: **PASSED** — RunAsNode/NodeOptions/Inspect
+  Disabled, AsarIntegrity Enabled; `GrantFileProtocolExtraPrivileges`
+  deliberately NOT flipped (PP-123).
+- **Win32 version stamping read-back (PP-138, same wave):** a Linux
+  win32 probe pack (`npm run pack:win32` on Linux, 2026-12-07) was
+  built with the explicit `--app-version="1.1.0"`
+  `--build-version="1.1.0"` flags; the version resource was read
+  back from `PenguinPeaks.exe` via `objcopy --dump-section .rsrc`:
+  binary FILEVERSION **1.1.0.0**, PRODUCTVERSION **1.1.0.0**, string
+  values `FileVersion` / `ProductVersion` = `1.1.0`,
+  `InternalName` = `PenguinPeaks`, LegalCopyright present. (The
+  string form is `1.1.0`, not `1.1.0.0` — the `.0` exists only in
+  the binary DWORDs.) `dist/` was removed after verification; it is
+  gitignored build output, not a commit.
+- This is a Linux probe only — it does NOT verify Windows execution.
+  The Windows CI run remains the authoritative Windows build + boot
+  check, and the launch acceptance runs there for the Windows
+  artifact.

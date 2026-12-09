@@ -19,6 +19,157 @@ separate versioning scheme beyond `package.json` + `build-info.json`.
 
 ## Unreleased (M4 — in progress, base `07b7662`, merged tip `24dd07a`)
 
+- **WS-FIX10 (2026-12-08, commit `cd85fdb50586fa7e0f8b25717b4c739bd7e7d9f2`):** PP-164 RESOLVED — the
+  pp158 wired-in live check could skip on a 720 s timeout and still pass
+  (REAUDIT-C F-01): the timeout branch logged a SKIP and returned
+  normally, so the PP-64 live signal never executed while the suite
+  counted pp158 as passed. Fix: the timeout path now FAILS (the binary
+  and xvfb-run checks above it have already passed, so a timeout means
+  "too slow to judge"); the graceful skip is kept only for a missing
+  binary / missing xvfb-run; the 720 s budget is unchanged. Same touch:
+  the dead no-op check in `tests/test-pp157.js:56` is deleted. Headline
+  docs re-based to this commit. Full-suite acceptance run (145/145) on the
+  snapshot tip is recorded in `PP_FIX10_PUSH_MANIFEST.md` (audit dir).
+- **WS-FIX9B (2026-12-08, commit `784f5df531d179830c187b46f637068ab08b9dce`):** PP-163 RESOLVED — the
+  pp154 freeze check failed on every snapshot commit (coordinator re-run
+  on `e8b130c`: 144/145, pp154 only): the suite itself rewrote
+  `build-info.json` mid-run — `test-m2g-save.js` regenerated it and never
+  restored it, and `test-pp134.js` restored a baseline that was already
+  clobbered — so pp154 read the HEAD stamp instead of the committed
+  freeze. Fix: m2g snapshots + restores in a `finally`; pp134 restores
+  immediately after the pack step (sabotage behaviour unchanged);
+  pp154 reads the stamp from the COMMITTED `build-info.json`
+  (`git show HEAD:build-info.json`, working-tree fallback only when git
+  is unavailable). Headline docs re-based to this commit. Full-suite
+  acceptance run on the snapshot tip is recorded in
+  `PP_FIX9B_MANIFEST.md` (audit dir).
+- **WS-FIX9 (2026-12-08, commit `58af755d8fb6bc84d99abac708b12e0c96a66fec`):** PP-154..PP-162 RESOLVED — the
+  REAUDIT-A + REAUDIT-B fix wave against frozen candidate `9904a5b`.
+  PP-159 (High): the chaining toast no longer awards a medal to an
+  interrupted run (it uses the gated `levelToast`); PP-160: the live
+  check's evidence is derived from the repo under test, and the good-run
+  evidence is regenerated on this tip (19/19, errorCount 0); PP-161:
+  save plausibility is progress-aware; PP-162: a failed settings flush
+  is logged to `lifecycle.log`; PP-157: a random free CDP port per
+  launcher invocation; PP-158: the version is rendered in Settings and
+  the good-app live check is wired into the suite; PP-155/PP-156:
+  launch-config honesty + register de-duplication; PP-154: a durable
+  freeze check (`tests/test-pp154.js`) + the headline docs re-based to
+  this commit. New tests `pp154`, `pp157`, `pp158`, `pp160`, `pp162`
+  (wired into `run-all.js`); `test-pp149.js` check 5 and `test-pp147.js`
+  extended in place. Full suite **145/145 ALL GREEN in ONE clean run**
+  on the FIX9 tip (log `tests/logs/run-all-2026-12-08T11-56-16-526Z.log`).
+- **WS-FIX7 (2026-12-08, commit `e1c327e`):** PP-140 RESOLVED — the
+  PP-128 chaining reset (next level's accumulated time) is gated on
+  pre-collection: it fires only when no fish were collected for the
+  next level yet, so pre-chain play no longer earns a ~2 s GOLD for
+  ~20 s of real work. `tests/test-pp140.js` (new, wired as `pp140`).
+  Full suite **131/131 ALL GREEN** on the FIX7 tip (130 + `pp140`).
+  FIX7 and FIX8 were parallel branches off the `c2ac486` freeze; the
+  coordinator merged them (see WS-FIX8 below).
+- **WS-FIX8 (2026-12-08, commit `a360c95`, merged as `b500a2a`):**
+  PP-141..PP-145 — audit-findings docs + driver + test-robustness
+  wave (PP-141 unlockable-cosmetics claim removed from the store
+  kits; PP-142 "CI-verified" distribution claims relabelled —
+  honest "implemented, awaiting first CI execution" wording; PP-143
+  post-freeze docs staleness round 2; PP-144 live W1-L1 driver
+  retry; PP-145 pp134 flake robustification — clean-termination
+  budget + harness EIO handling). `tests/test-pp127pin.js` (new,
+  wired as `pp127pin`). Full suite **131/131 ALL GREEN in ONE clean
+  run** on the FIX8 tip (log
+  `tests/logs/run-all-2026-12-08T05-58-35-616Z.log`; 989 PASS lines;
+  the 15 FAIL lines in the log are the pp133/pp134 negative-control
+  outputs — sabotaged packs correctly rejected). Merged tip
+  `b500a2a`: **132/132** (FIX7's `pp140` + FIX8's `pp127pin`).
+- **WS-NEW6 (2026-12-08, commit `9f8247c`, frozen as `9904a5b`):**
+  PP-146..PP-153 — amended-brief §6 wave: PP-146 smoke-test
+  assertions (mandatory observations are explicit live assertions;
+  two negative controls reject sabotaged apps); PP-147 save
+  validation minima per schema; PP-148 transient-backup recovery;
+  PP-149 one competitive-eligibility policy for records, medals and
+  results messaging; PP-150 record provenance (historical stamps,
+  stable gameplay fingerprint `pp1-90b5e508`); PP-151 lifecycle
+  recovery (`lifecycle.log`, reload cap, recovery instructions);
+  PP-152 settings durability (beforeunload/pagehide flush); PP-153
+  sync-test maintenance (level list derived from
+  `release-spec.json` + manifest, Worlds 7–8 covered). Eight new
+  tests (`pp146`–`pp153`). Full suite **140/140 ALL GREEN** on the
+  NEW6 tip. REAUDIT-A + REAUDIT-B (2026-12-08) found residuals in
+  this wave — see WS-FIX9 below.
+- **WS-CX2 (2026-12-08, commit `5508b24`, base `d022d41`):** brief §8
+  live playthrough qualification (11/11 scenarios PASS in session A
+  run 8 — fresh-profile W1-L1 8/8 live input, skipped-goal rejection,
+  medal/achievement integrity, save+reload, campaign replay,
+  controlled death+checkpoint recovery, R-key + pause-menu restart,
+  game-over + Play Again, legacy v1 migration, restart-in-every-world
+  harness 10/10; 0 console errors; honestly UNAVAILABLE, not passed:
+  full 24-level live-input campaign victory, W8-L3 skipped-goal live,
+  restart worlds 2–8 live); §9 PP-139 NEW Low filed + fixed
+  (restart-destination labels: "↻ Play Again — Adventure from
+  World 1" / "↻ Restart (R) — World N, Level 1"; label-only, no
+  behaviour change; `test-cx2-playagain.js` 6/6 +
+  `test-cx2-restart-worlds.js` wired); §10 PERFORMANCE_REPORT.md §1i
+  (VM SwiftShader floors ONLY: 640×400 Low+50% boot 6.4 s / title
+  4.66 fps / gameplay 4.49 fps; 1280×720 default boot 17.4 s /
+  0.97 fps; harness loadGame 280 ms, heap 18.1 MB, 100-restart soak
+  flat 36.6 MB, save-load 100/100 — never hardware FPS). Full suite
+  **130/130 ALL GREEN** on the merged tip (frozen candidate
+  `c2ac486`).
+- **WS-STORE (2026-12-08, commit `582bf73`, base `d022d41`):** brief
+  §11 WINDOWS_DISTRIBUTION.md (14 items, per-item evidence; CI now
+  reads back EXE FileVersion/ProductVersion 1.1.0.0; verifier's
+  "binary not found" → plain platform-mismatch message, exit 2
+  unchanged); §12 Steam kit (app/depot templates with
+  APPID/DEPOTID placeholders only, launch config, VM-floor system
+  requirements, store descriptions, artwork specs — no placeholder
+  art, 6 genuine 1279×719 screenshots from the live game with
+  capture-log.json incl. real v2→v3 migration evidence, trailer plan
+  without clips — VM can't record watchable footage, stated honestly,
+  content survey + AI disclosure, reviewer instructions, release
+  notes v1.1.0, owner upload checklist; $100 Direct fee verified
+  from Valve docs); §13 Store kit (AppxManifest template placeholders
+  only — XML-validated, MSIX config, save-location + PP-135 origin
+  note, privacy-policy draft accurate to local-only/zero-network
+  behaviour, support draft, age-rating prep, WACK instructions);
+  §14 OWNER_ACCEPTANCE_GUIDE.md; OWNER_ACTIONS.md 11 → 17
+  deduplicated (icon art stays 11). Full suite **128/128 ALL GREEN**
+  on the worker tip.
+- **WS-FIX6 (2026-12-07, commit `237637d`, base `16adaea`):**
+  PP-132 RESOLVED (W4-L3 staging platform 1.9→2.2, L1 crab wait
+  moved, proof-w4 ALL GREEN), PP-133 RESOLVED
+  (`scripts/release-spec.json`; validator reads spec), PP-134
+  RESOLVED (verify-package-launch.cjs wired into verifier; sabotaged
+  packs fail, real pack passes), PP-135 DESIGNED LIMITATION
+  (PP135_PROTOCOL_MIGRATION_PLAN.md; fuse stays unflipped —
+  two-release transition unenforceable, LevelDB read fragile),
+  PP-136 RESOLVED (full Three.js MIT text in THIRD_PARTY_NOTICES.md;
+  notices in asar allowlist), PP-137 RESOLVED (29 stale items across
+  11 files), PP-138 RESOLVED (non-demo description;
+  --app-version/--build-version 1.1.0; VERSION_POLICY.md; icon stays
+  owner action 11), REVAL2 test-only fixes (pp52/pp53/pp59 oracles).
+  Full suite **123/123 ALL GREEN** on the worker tip.
+- **WS-FIX5 (2026-12-08, commit `de41cfc`, base `16adaea`):**
+  PP-125..PP-129 ALL RESOLVED — campaign/world completion predicates
+  (`isCampaignComplete`/`isWorldComplete`), `campaignFingerprint()`
+  (FNV-1a, `pp1-` + 8 hex), per-level accumulated medal time
+  (`G._levelElapsedById`, `max(F-01 snapshot, accumulated)`),
+  exception path marks `runInvalid` + accounts discarded backlog in
+  `G.time`, renderer try/catch. Repro tests renamed + wired
+  (pp125..pp129); test-pp74.js re-based. Proof-campaign.json diff
+  shows exactly one outcome change (W1-L2 2.38 s gold → 17.05 s
+  bronze). Full suite **121/121 ALL GREEN** on the worker tip.
+- **WS-SEC (2026-12-07, commit `ec906be`, base `ef33348`):**
+  electron-packager 17.1.2 → @electron/packager 20.3.1; `extract-zip`
+  2.0.1 REMOVED from the tree (lockfile: 0 `node_modules/extract-zip`
+  entries; extraction now via `@electron-internal/extract-zip`
+  1.0.10); CI split into 5 jobs (`test`/`security-audit`/`smoke`/
+  `package-win`/`release-gate`, gate `needs` all + `if: always()`);
+  PP-130/PP-131 filed RESOLVED (defect) / BLOCKED (gate); new tests
+  pp130/pp131 wired in. Full suite **116/116 ALL GREEN** on the
+  worker tip (clean re-run; first attempt killed by external
+  SIGTERM, no failure). Residual: glob 7.2.3 Medium (below audit
+  bar, dispositioned). Green CI NOT established (needs a real runner
+  execution; billing block stands).
 - **Frozen candidate `8f6f3a1` (coordinator, 2026-12-07):** "Coordinator:
   regenerate build provenance snapshot from clean tip b2cb46d
   (PP-58)". Mission branch `release/penguin-peaks-commercial-v1`,

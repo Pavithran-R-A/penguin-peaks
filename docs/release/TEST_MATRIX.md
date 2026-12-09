@@ -8,6 +8,18 @@ coordinator after the WS-P37/WS-MIG merges
 (Phase C prototype, standalone; its 3 test files are ALSO wired into
 `run-all.js` since WS-MIG Step 0).
 
+**Current suite total (WS-FIX10, 2026-12-08, PP-164):** `node
+tests/run-all.js` — **145/145 test files on the frozen candidate
+`cd85fdb50586fa7e0f8b25717b4c739bd7e7d9f2`** (full-suite acceptance run on this snapshot tip recorded in
+`PP_FIX10_PUSH_MANIFEST.md` in the audit dir; prior: 145/145 ALL GREEN in ONE clean run on the WS-FIX9B snapshot tip, see
+`PP_FIX9B_MANIFEST.md`). The NEW6 wave (PP-146..PP-153, 140/140 on the frozen
+candidate `9904a5b`) and the FIX9 additions (`pp154` + `pp157` +
+`pp158` + `pp160` + `pp162`) are recorded in §2t. Previous headline
+(WS-FIX8: 130/130 on `c2ac486`, 131/131 on the FIX8 tip) is superseded
+history. The per-section totals below
+are dated run records at their own tips — history, not the current
+total.
+
 ## 1. Results observed by WS-P39 at tip `07b7662` (re-run, not copied)
 
 WS-P39 ran both runners itself on the `ws-p39` worktree off `07b7662`:
@@ -21,7 +33,9 @@ WS-P39 ran both runners itself on the `ws-p39` worktree off `07b7662`:
 - `node tests/run-arch.js` — **exit 0, ALL ARCH PROTOTYPE TESTS GREEN
   (3 files):** 15 level-format + 12 input + 13 save = **40/40 checks**.
 - Separately run (NOT in `run-all.js`): `tests/test-pp37.js` **FAIL**
-  (Electron pinned 45.5.0, behind 45.6.1), `tests/test-pp38.js`
+  (Electron pinned 45.5.0, behind 45.6.1 — at that tip; the pin is
+  now 45.6.1, PP-37 CLOSED 2026-12-07, and `test-pp37.js` is green
+  in the current suite), `tests/test-pp38.js`
   **FAIL** (no `.github/workflows`), `tests/test-pp39.js` **FAIL**
   (ledger docs missing — the failure this workstream closes; see §4).
 
@@ -394,7 +408,7 @@ campaign end-to-end in the `vm` harness with genuine keyboard input
   in the same work: bare `G` in `proof-w6.cjs runL3`
   (`ReferenceError` when a deaths run won with fewer than all fish).
 
-## 2. Files wired into `tests/run-all.js` (47 files at `07b7662`; 55 at `24dd07a` — the 8 additions are listed in §1A; 57 at `01811af` — the 2 additions are `w4mech` + `w4wire`; **63 at the integrated WS-M4QUAL + WS-M3REVAL tip** — pp37/38/39 wired plus new m4q1/2/3; see §1B/§1C; **66 on branch `ws-w5`** — the 3 additions are `world5` + `w5mech` + `w5wire`; see §1E; **86 on branch `ws-arch2`** — the 2 additions are `pp94` + `arch9`; see §1J; **94 on branch `ws-camp123`** — the 1 addition is `world123`; see §2l; **96 on branch `ws-rez`** — the 2 additions are `striporder` + `spawncheck`; see §2m; **98 on branch `ws-camp78b`** — the 2 additions are `world7` + `world8`; see §1L; **99 on branch `ws-prover`** — the 1 addition is `campaign` (`tests/proof-campaign.cjs`); see §1M; **109 on branch `ws-cx`** — the 3 additions are `pp117` … `pp119`; see §2r; **110 on branch `ws-fix3`** — the 1 addition is `campaign` (`tests/proof-campaign.cjs`, wired green 2026-12-07 after PP-120 + deaths fixes); see §1M; **114 at the frozen candidate `8f6f3a1`** — the 4 additions are `pp97` + `pp122` + `pp123` + `prodsaveupg` (WS-PROD, 113/113 on the PROD tip; see §2s). WS-FIX4 re-ran the full suite on the fixed tip 2026-12-07: **114/114 ALL GREEN** (log `tests/logs/run-all-2026-12-07T11-01-40-844Z.log`); the fixed-tip results are recorded in `PP_FIX4_PUSH_MANIFEST.md` (audit dir).
+## 2. Files wired into `tests/run-all.js` (47 files at `07b7662`; 55 at `24dd07a` — the 8 additions are listed in §1A; 57 at `01811af` — the 2 additions are `w4mech` + `w4wire`; **63 at the integrated WS-M4QUAL + WS-M3REVAL tip** — pp37/38/39 wired plus new m4q1/2/3; see §1B/§1C; **66 on branch `ws-w5`** — the 3 additions are `world5` + `w5mech` + `w5wire`; see §1E; **86 on branch `ws-arch2`** — the 2 additions are `pp94` + `arch9`; see §1J; **94 on branch `ws-camp123`** — the 1 addition is `world123`; see §2l; **96 on branch `ws-rez`** — the 2 additions are `striporder` + `spawncheck`; see §2m; **98 on branch `ws-camp78b`** — the 2 additions are `world7` + `world8`; see §1L; **99 on branch `ws-prover`** — the 1 addition is `campaign` (`tests/proof-campaign.cjs`); see §1M; **109 on branch `ws-cx`** — the 3 additions are `pp117` … `pp119`; see §2r; **110 on branch `ws-fix3`** — the 1 addition is `campaign` (`tests/proof-campaign.cjs`, wired green 2026-12-07 after PP-120 + deaths fixes); see §1M; **114 at the frozen candidate `8f6f3a1`** — the 4 additions are `pp97` + `pp122` + `pp123` + `prodsaveupg` (WS-PROD, 113/113 on the PROD tip; see §2s). WS-FIX4 re-ran the full suite on the fixed tip 2026-12-07: **114/114 ALL GREEN** (log `tests/logs/run-all-2026-12-07T11-01-40-844Z.log`); the fixed-tip results are recorded in `PP_FIX4_PUSH_MANIFEST.md` (audit dir). **130 at the frozen candidate `c2ac486`** — the 2 additions are `cx2restart` + `cx2playagain` (WS-CX2, 130/130 on the merged tip; 130/130 holds across a suite run + standalone pp134 re-run — see the WS-FIX8 currency note in `RELEASE_CHECKLIST.md`). WS-FIX8 adds `pp127pin` (131 files at the WS-FIX8 tip; 131/131 ALL GREEN in ONE clean run on the WS-FIX8 tip (log `tests/logs/run-all-2026-12-08T05-58-35-616Z.log`; 989 PASS lines; the 15 FAIL lines in the log are the pp133/pp134 negative-control outputs — sabotaged packs correctly rejected). The pp134-re-run qualifier is now LIFTED: PP-145 landed the clean single run.). **140 at the frozen candidate `9904a5b`** — the 8 additions are `pp146` … `pp153` (WS-NEW6, 140/140 on the NEW6 tip; see §2t). **145 on the WS-FIX9 tip** — the 5 additions are `pp154` + `pp157` + `pp158` + `pp160` + `pp162` (REAUDIT-A + REAUDIT-B fix wave; see §2t).
 
 ### 2a. PP-01..PP-10 — M1 audit defects (base suite)
 
@@ -673,6 +687,26 @@ Production-engineering workstream on branch `ws-prod` (base `4ea3f36`, 24 levels
 
 Separately run (NOT in `run-all.js`): `tests/prod-pack-probe.cjs` — the live pack probe (boots the packed binary, CSP present, reload = exactly 2 `file://` requests, v2 save survives, UI persist stores v3) — ALL CHECKS PASSED; evidence `tests/evidence/prod-pack-probe.json`.
 
+### 2t. WS-NEW6 + WS-FIX9 — amended-brief wave and re-audit fix wave (PP-146..PP-162)
+
+WS-NEW6 (commit `9f8247c`, frozen as `9904a5b`, 2026-12-08) wired `pp146`–`pp153` (140/140 on the NEW6 tip). WS-FIX9 (2026-12-08) fixes both independent re-audits of that candidate (REAUDIT-A + REAUDIT-B, PP-154..PP-162) and wires `pp154`, `pp157`, `pp158`, `pp160`, `pp162` (145/145 on the FIX9 tip); `test-pp149.js` check 5 and `test-pp147.js` were extended in place (PP-159/PP-161) rather than given new files. WS-FIX10 (2026-12-08) fixes REAUDIT-C F-01 (PP-164): the pp158 timeout path now fails instead of skipping, and the dead no-op check in `test-pp157.js` is deleted; no new tests (145/145).
+
+| File | Covers | Checks | Status |
+|---|---|---|---|
+| `tests/test-pp146.js` | PP-146: smoke test asserts runtime behaviour; two negative controls reject sabotaged apps (step() throws; `__game` never initialises) | 3 | PASS |
+| `tests/test-pp147.js` | PP-147 + PP-161: save plausibility minima per schema; zero-progress record fragments implausible, backup recovered | 11 | PASS |
+| `tests/test-pp148.js` | PP-148: transient backup inaccessibility distinguished; writes refused while recovery is possible | — | PASS |
+| `tests/test-pp149.js` | PP-149 + PP-159: one eligibility policy for records/medals/results; chaining toast withholds the medal on an interrupted run (and toasts it on a valid run) | 6 | PASS |
+| `tests/test-pp150.js` | PP-150: record provenance; fingerprint identical at load and after boot (`pp1-90b5e508`); stale-provenance records superseded | — | PASS |
+| `tests/test-pp151.js` | PP-151: lifecycle recovery — handlers, reload cap, capped `lifecycle.log`, no save deletion | 8 | PASS |
+| `tests/test-pp152.js` | PP-152: pending settings flushed on beforeunload/pagehide; storage failure visible via saveError | 5 | PASS |
+| `tests/test-pp153.js` | PP-153: sync list derived from release-spec + manifest; Worlds 7–8 byte-compared | 4 | PASS |
+| `tests/test-pp154.js` | PP-154 + PP-155/PP-156/PP-158a/PP-158c: freeze check — headline docs name the build-info stamp at the run-all.js count; register one header per ID; launch-config honesty; no "hand-built"; SHA tip labels | 11 | PASS |
+| `tests/test-pp157.js` | PP-157: one random free CDP port per launcher invocation; concurrent picks never collide; no fixed-port default remains | 5 | PASS |
+| `tests/test-pp158.js` | PP-158b/d: version rendered in Settings (== package.json); good-app live check wired in (19/19, errorCount 0) | 2 | PASS |
+| `tests/test-pp160.js` | PP-160: live-check evidence written under the repo under test; committed evidence shows the 19/19 good run | 3 | PASS |
+| `tests/test-pp162.js` | PP-162: failed settings flush emits the `settings-flush-failed` marker; main.js forwards it to `lifecycle.log` | 4 | PASS |
+
 ## 3. Arch prototype tests (`tests/run-arch.js` — wired into `run-all.js` since WS-MIG Step 0; WS-M4QUAL extended `run-arch.js` from 3 files to all 8; WS-ARCH2 to all 9)
 
 | File | Covers | Checks | Status |
@@ -784,7 +818,7 @@ and repro scripts; do not merge their results into the suite counts.
 ## 8. How to run
 
 ```sh
-node tests/run-all.js     # 114 files at the frozen candidate 8f6f3a1; exit 0 only when all pass; log in tests/logs/
+node tests/run-all.js     # 145 files at the frozen candidate cd85fdb50586fa7e0f8b25717b4c739bd7e7d9f2 (140 at the NEW6 tip with pp146–pp153); exit 0 only when all pass; log in tests/logs/
 node tests/run-arch.js    # 9 arch files, 9/9 green; exit 0 only when all pass
 node tests/test-pp37.js   # PASS at 01811af (Electron 45.6.1); now wired into run-all.js
 node tests/test-pp38.js   # PASS at 01811af (workflow landed); now wired into run-all.js — see PP-38 note: Actions allowance exhausted

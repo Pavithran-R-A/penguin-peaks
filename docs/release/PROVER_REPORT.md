@@ -57,6 +57,19 @@ limitation, dispositioned below) and the `zero`/`death` sections
 (both fail on the same L1 crab-wait heart loss — a prover-route
 issue, not a game defect).
 
+**Update (WS-FIX6, 2026-12-07, PP-132):** all three remaining W4
+failures are FIXED. (a) `mp` 4/4: the staging platform #2 top was
+raised 1.9 → 2.2 in `src/levels/world4-level3.json` (with the
+matching collapsing-ice hazard top), so the mid-southbound
+boarding rise drops 4.3 → 4.0 against the 4.43 live double-jump
+max rise (margin 0.43 u). (b) `zero` PASS: the L1 crab wait moved
+`(-2,-444)` → `(-2,-442.8)` in `tests/proof-w4.cjs` — the only
+heart loss in the whole W4 run was that wait sitting in the crab
+patrol (verified from the run legs before moving it). (c) `death`
+PASS on all 3 levels: follows from (b) — the L3 death block no
+longer inherits depleted hearts. `node tests/test-pp132.js` — ALL
+CHECKS PASSED (mp 4/4, zero 3 hearts 25/25 fish, death 3/3).
+
 ## Layers 1–5 status
 
 | Layer | What it proves | Status 2026-12-07 | Evidence / owner |
@@ -250,37 +263,30 @@ driver-generated evidence JSON (provenance must stay clean).
 
 ## Known owed items (per-world provers, re-run on the 24-level tree)
 
-- **proof-w4 (WS-FIX4 disposition, 2026-12-07):** **par 5/5 PASS**
-  (the seed-2026 "L3 MP fish #6 ride — fell while riding" is FIXED
-  by the `centreOnMP` step: after boarding, the penguin walks to the
-  moving platform's live centre, so a marginal edge-landing no longer
-  slides off during the ride — a human rider does the same; the
-  boarding is still a real double jump and the ride still has to
-  collect the fish). The `walkTo` dead-zone stall that killed W6
-  seed 2026 is also fixed by a per-leg deadband on the W6-L3 fish #5
-  leg (see the proof-w6 bullet below). **Remaining W4 failures, all
-  dispositioned, none a campaign blocker (the campaign uses seeds
-  12345/7/999 and collects 207/207):** (a) `mp` 3/4 — the "mid
-  southbound" waited phase fails at the BOARDING jump: the wait
-  drifts ~1.2 s (bridge jump from the safe entry pad #0 — the
-  staging platform #2 is collapsing ice, 0.8 s crack, so the
-  penguin cannot wait on it), and the boarding lands at the exact
-  south extreme (mpZ −537.02) where the platform is about to recede
-  north; the double jump's ballistic apex (rise +3.83) + the 0.6
-  snap window gives a max rise of 4.43 against the 4.3 boarding
-  rise (margin 0.13), and the jumpToMP steering overshoots the
-  moving land point (apex 0.93 u south of the platform's south
-  edge, y 5.73 vs top 6.2). A human player waits for an approaching
-  phase and boards reliably; the boarding is marginal by design at
-  this phase, not broken. (b) `zero` FAIL — the seed-12345 run
-  finishes hearts=2: the heart is lost in L1 at the
-  `crab-cond-wait[world4-level1#0]` leg (the wait position sits in
-  the crab's path). A prover-route issue — the wait position needs
-  to be out of the crab's patrol. (c) `death` L3 FAIL — the third
-  deliberate fall with 1 heart is fatal (game over, no respawn):
-  the same L1 crab-wait heart loss depletes the hearts before L3,
-  so the L3 death block (which plays L1+L2 first, unlike the fresh
-  L1/L2 blocks) starts L3 with 1 heart. Same root cause as (b).
+- **proof-w4 (WS-FIX6, 2026-12-07, PP-132 — ALL GREEN):** **par
+  5/5 PASS** (the seed-2026 "L3 MP fish #6 ride — fell while
+  riding" is FIXED by the `centreOnMP` step: after boarding, the
+  penguin walks to the moving platform's live centre, so a marginal
+  edge-landing no longer slides off during the ride — a human rider
+  does the same; the boarding is still a real double jump and the
+  ride still has to collect the fish). The `walkTo` dead-zone stall
+  that killed W6 seed 2026 is also fixed by a per-leg deadband on
+  the W6-L3 fish #5 leg (see the proof-w6 bullet below). The three
+  remaining W4 failures are FIXED (none was a campaign blocker —
+  the campaign uses seeds 12345/7/999 and collects 207/207):
+  (a) `mp` 4/4 — the staging platform #2 top was raised 1.9 → 2.2
+  (`src/levels/world4-level3.json`, with the matching collapsing-ice
+  hazard top), so the mid-southbound boarding rise is 4.0 against
+  the 4.43 live double-jump max rise (margin 0.43 u, was 0.13).
+  The old failure was level-design marginality: the wait drifts
+  ~1.2 s, the boarding landed at the exact south extreme where the
+  platform recedes, and the jumpToMP steering overshot the moving
+  land point. (b) `zero` PASS — the L1 crab wait moved
+  `(-2,-444)` → `(-2,-442.8)`, out of the crab patrol; the only
+  heart loss in the whole W4 run was that wait position. (c)
+  `death` PASS on all 3 levels — follows from (b). History: the
+  pre-fix failures are recorded in the WS-FIX4 disposition above
+  and in `DEFECT_REGISTER.md` PP-132.
 - **proof-w6 (WS-FIX4, 2026-12-07):** **par 5/5 PASS and the full
   prover ALL GREEN** (exit 0: rune, mp, par, zero, death, hazard,
   save, visual). The seed-2026 "L3 fish #5 + rune-3 — state=over"
@@ -365,8 +371,8 @@ are in the prover harness / leg scripts:
 | PP-120 fix (W5-L3 save bestFish) | WS-FIX3 (done) | RESOLVED 2026-12-07; interrupt section PASS, `all24Records` true |
 | Deaths continuation in W6-L2/L3, W7-L3, W8-L2 | WS-FIX3 (done) | RESOLVED 2026-12-07; deaths 24/24 PASS (PP-121 game fix + harness fixes; see deaths section) |
 | W4/W6 seed-2026 par owed items | WS-FIX4 (done) | RESOLVED 2026-12-07 — W4 par 5/5 (centre-on-MP step) and W6 par 5/5 (per-leg walkTo deadband on the fish #5 leg); W6 prover fully green |
-| W4 `mp` 1-of-4 phases (boarding at the drifted south-extreme phase) | Prover / level design | DISPOSITIONED 2026-12-07 (WS-FIX4) — marginal boarding geometry (rise margin 0.13) + prover steering overshoot + phase drift; a human boards on an approaching phase. Not a campaign blocker (campaign 207/207). See the W4 disposition above |
-| W4 `zero`/`death` L1 crab-wait heart loss | Prover | Owed — the `crab-cond-wait[world4-level1#0]` wait position sits in the crab's patrol; move the wait out of the patrol path. Same root cause for both sections; not a game defect, not a campaign blocker |
+| W4 `mp` 1-of-4 phases (boarding at the drifted south-extreme phase) | Prover / level design | RESOLVED 2026-12-07 (WS-FIX6, PP-132) — staging platform #2 top 1.9 → 2.2, boarding rise 4.3 → 4.0 (margin 0.43 u); `mp` 4/4 PASS in `tests/test-pp132.js` |
+| W4 `zero`/`death` L1 crab-wait heart loss | Prover | RESOLVED 2026-12-07 (WS-FIX6, PP-132) — the L1 crab wait moved out of the patrol path `(-2,-444)` → `(-2,-442.8)`; `zero` PASS (3 hearts, 25/25 fish) and `death` PASS on all 3 levels in `tests/test-pp132.js`. Same root cause for both sections; not a game defect, not a campaign blocker |
 | Live W1-L1 completion (Layer 3) | Prover / faster machine | Driver is READY; needs >2 FPS or a run-up variant probe |
 
 ## Verdict terms (mission)

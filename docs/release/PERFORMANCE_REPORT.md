@@ -272,6 +272,41 @@ visible behavior for distant entities and cannot be verified in the
 harness (no rendering) — recorded here as a follow-up for the
 hardware pass, not a defect.
 
+### 1i. WS-CX2 re-measurement (2026-12-08, base `d022d41`, tip ws-cx2)
+
+Live Electron (SwiftShader — **VM FLOOR ONLY**, never hardware):
+
+| Measurement | Value |
+|---|---|
+| Session A, 640×400, Low + 50% scale (run 8, `tests/evidence/cx2-live-A.json`) | cold boot → `window.__game` **6.4 s**; title 3 s rAF **4.66 fps**; gameplay 3 s rAF **4.49 fps**; S1 W1-L1 live completion 31.6 s in-level, 8/8 fish, 3 hearts; 0 console errors |
+| Session B, 1280×720, default quality, loaded VM (load avg ~5–8; `tests/evidence/cx2-live-B.json`) | cold boot **17.4 s**; title → playing **520 ms**; title **1.08 fps**; gameplay **0.97 fps**; renderer JS heap **26.3 MB**; 0 console errors |
+| Live transitions (median of 5, ms) | startGameAtWorld(1) 3.6; resetGame 0.2; returnToTitle 3.3; persist 0.4 |
+
+Harness (Node, no rendering — NOT FPS; `node --expose-gc
+tests/test-cx2-perf.js`, ALL CHECKS PASSED, this tip):
+
+| Measurement | Value |
+|---|---|
+| `loadGame()` wall, 5 runs (ms) | 280, 115, 271, 305, 618 — median **280** (budget 2,000) |
+| Entities built at startup | 24 levels, 234 platforms, 207 fish, 46 enemies, 15 hazards, 40 checkpoints, 14 wind zones |
+| Heap after load (forced gc) | **18.1 MB** (budget 100 MB) |
+| Transitions, median of 5 (ms) | startGameAtWorld 0.665 (W1) / 0.001–0.003 (W2–W8); resetGame 0.201; returnToTitle 0.24; persist 0.4 |
+| Input latency (harness) | **1 frame** (W → vel.z < 0 in 1 frame; Space → vy up, airborne in 1 frame) |
+| Sim step cost, 60 s play | W1 2.08 ms/frame; W8 2.34 ms/frame (blind forward walk ends `over` — mixes playing + game-over frames) |
+| Soak: 100 restart cycles | heap 36.6 → 36.6 MB (delta 0.0) |
+| Save-load retention | **100/100** fresh loads kept all 3 bestRuns |
+
+Stability (this tip): 100 restart cycles (heap flat), 100 save-load
+cycles (100/100 retained), 20 load+play+persist cycles, 0 errors;
+live 0 console errors across sessions A/B/C. Full suite
+130/130 green (`tests/run-all.js`).
+
+**Hardware-TBD (unchanged):** FPS / frame-time p50/p95 at 1080p
+(default + Low), cold-start and title→playing on Windows, renderer
++ main-process memory working set, per-world render cost (Worlds
+4–8), long-session hardware soak. The 60 FPS target remains
+UNMEASURED on real hardware.
+
 ## 2. What is NOT measured (open)
 
 | Item | Why it matters | Owner / next step |

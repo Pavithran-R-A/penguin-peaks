@@ -9,16 +9,17 @@
 
 - **One third-party asset is bundled:** Three.js r186 (MIT), local file
   `app/assets/three.min.js` (+ byte-identical copy `assets/three.min.js`).
-- **One third-party runtime:** Electron 45.5.0 (MIT), declared in
-  `package.json`, installed via `package-lock.json` (164 packages, v3).
+- **One third-party runtime:** Electron 45.6.1 (MIT), declared in
+  `package.json`, installed via `package-lock.json` (66 packages, v3).
 - **Everything else is original** — code, art, levels, music, sound —
   created for this project. **No third-party art or audio is bundled.**
 - **Worlds 4–5 art is built** (World 4: crystal formations, lanterns,
   collapsing-ice cracks; World 5: windmill hut, shelter alcoves,
   windsock/flag props — all original procedural geometry, §2/§5).
-  Worlds 6–8 art is designed but NOT yet built. There are no art
-  assets for Worlds 6–8 to license yet; when they are built, their
-  provenance must be recorded here (see §5).
+  Worlds 6–8 art is BUILT (World 6: WS-W6 2026-12-05; Worlds 7–8:
+  WS-CAMP78/78B 2026-12-07) — all original procedural geometry,
+  no third-party art (§6). Per-asset provenance recording is still
+  open (see §7, D7).
 - The `m2/` + `proof-*` screenshots under `tests/evidence/` are
   original captures of this game's own rendering (see §4).
 
@@ -37,34 +38,37 @@
 | Advisory status | No advisories found for r186 (checked 2026-12-04, `SECURITY_REPORT.md` SEC-10). Known three.js CVEs predate r186 by years (CVE-2020-28496 fixed in 0.125.0; CVE-2022-0177 rejected, fixed in 0.137.0). One minor behind latest r187 (2026-10-30). |
 | Notes | The bundle ships addons the game never uses (OrbitControls, GLTFLoader, EffectComposer, RoomEnvironment, CSS2DRenderer, …) — dead code in the shipped file. The file was version/hash/licence-verified, **not line-audited** (minified vendor bundle). Provenance: `scripts/sync-web-demo.js` (PP-09) keeps the two copies in sync. |
 
-### 1b. Electron 45.5.0 — MIT
+### 1b. Electron 45.6.1 — MIT
 
 | Item | Detail |
 |---|---|
-| Declared | `package.json`: `"electron": "^45.5.0"` (only production dependency) |
-| Installed | 45.5.0 (Chromium 156.0.8078.109, Node 24.22.3) |
+| Declared | `package.json`: `"electron": "^45.6.1"` (only production dependency) |
+| Installed | 45.6.1 (Chromium 156.0.8078.129, Node 24.22.3) |
 | License | MIT |
-| Advisory status | No known advisories for 45.5.0 found (Vulert: unaffected; checked 2026-12-04). One patch behind latest stable 45.6.1 (2026-12-03, Chromium 156.0.8078.129) — open defect PP-37. 45.x supported until 2027-04-27. |
-| Notes | The `^` range means a fresh install already resolves to 45.6.x; the lockfile pins 45.5.0. Bump + re-pin + full suite + live Electron win required before release (PP-37). |
+| Advisory status | No known advisories for 45.6.1 found (Vulert: unaffected; checked 2026-12-04 for 45.5.0, re-confirmed for 45.6.1 by the PP-37 close 2026-12-07). Latest stable in the 45 line (2026-12-07). 45.x supported until 2027-04-27. PP-37 CLOSED. |
+| Notes | The `^` range means a fresh install already resolves to 45.6.x; the lockfile pins 45.6.1. History: the pin was 45.5.0 until the PP-37 bump + re-pin on 2026-12-07 (full suite + live Electron win green). |
 
-### 1c. electron-packager 17.1.2 — BSD-2-Clause (devDependency only)
+### 1c. @electron/packager 20.3.1 — BSD-2-Clause (devDependency only)
 
 | Item | Detail |
 |---|---|
-| Declared | `package.json` devDependencies: `"electron-packager": "^17.1.2"` |
+| Declared | `package.json` devDependencies: `"@electron/packager": "^20.3.1"` |
 | License | BSD-2-Clause |
-| Notes | Dev-only tool, pruned from the shipped app (packager `prune` defaults to true). No known vulnerabilities in 17.1.2. **Deprecated on npm** — registry message says use `@electron/packager` (≥18, latest 20.3.1). Dev-only hygiene, not a shipped risk (`SECURITY_REPORT.md` dependency table). Only known historical advisory is CVE-2016-10534 (low, ≤7.0.0). |
+| Notes | Dev-only tool, pruned from the shipped app (packager `prune` defaults to true). No applying advisories (OSV, checked 2026-12-07, WS-SEC2). **Migration (PP-130, 2026-12-07):** replaces deprecated `electron-packager` 17.1.2, which was the sole introducer of the vulnerable `extract-zip` 2.0.1 (GHSA-7pqw-9j4j-h8q3, GHSA-jmr9-qjv8-65gv, both High, no patched version); `@electron/packager` extracts via `@electron-internal/extract-zip` 1.0.10 (MIT, no OSV advisories). See `SECURITY_REPORT.md` (PP-130 addendum). |
 
 ### 1d. Transitive dependencies
 
-- `package-lock.json` v3, **164 packages**, build/dev only. Not
-  individually reviewed: `npm audit` could not run in this sandbox
-  (registry returns 403 `policy_denied` on the audit endpoint,
-  attempted 2026-12-04). Integrity hashes are present in the lockfile
-  (spot-checked: the `electron` entry has an `integrity` hash).
-  **Re-run `npm audit` outside this sandbox before release** (PP-37).
-  No transitive package ships in the game itself beyond Electron's
-  runtime.
+- `package-lock.json` v3, **66 packages** (was 164 before the PP-130
+  migration to `@electron/packager` 20.3.1), build/dev only. OSV
+  querybatch sweep of the full lockfile done 2026-12-07 (WS-SEC2):
+  exactly one applying advisory — glob 7.2.3 GHSA-c6wh-w8c3-cv3g,
+  Medium, below the `--audit-level=high` bar. `npm audit` could not
+  run in this sandbox (registry returns 403 `policy_denied` on the
+  audit endpoint, re-confirmed 2026-12-07). Integrity hashes are
+  present in the lockfile (spot-checked: the `electron` entry has an
+  `integrity` hash). **Re-run `npm audit` outside this sandbox
+  before release** (PP-37). No transitive package ships in the game
+  itself beyond Electron's runtime.
 
 ## 2. Original assets (created for this project)
 
@@ -137,7 +141,7 @@ crack state — see `WORLD4_MECHANICS.md` §3–§5). **World 5 art is built
 - Drifting snow intensification is the existing particle system
   driven by the wind state; no new asset.
 
-## 6. Worlds 6–8 art — World 6 BUILT (WS-W6, 2026-12-05); Worlds 7–8 NOT yet built
+## 6. Worlds 6–8 art — ALL BUILT (World 6 WS-W6, 2026-12-05; Worlds 7–8 WS-CAMP78/78B, 2026-12-07)
 
 World 6 art is built and shipped in this workstream. All of it is
 original procedural geometry (Three.js primitives — boxes, cones,
@@ -159,10 +163,20 @@ No third-party assets, no textures, no external files:
   (`addNightPine`).
 - Wisps: glowing orb + sprite glow (`makeWisp`).
 
-Worlds 7–8 are **designed only** (`WORLD_DESIGNS.md`,
-`M4_WORK_BREAKDOWN.md`, `GAME_DESIGN_DOCUMENT.md` §4/§7). No art
-assets exist yet for:
-- World 8: summit flag (larger, gold), sunrise sky, memorial cairn.
+Worlds 7–8 are **BUILT** (WS-CAMP78/78B, 2026-12-07). All of it is
+original procedural geometry, no third-party assets, no textures,
+no external files (decor inventory read from the shipped level
+data, `src/levels/world7-*.json` / `world8-*.json`):
+- World 7 (The Old Gate / Bridge of Echoes / Throne of Ice):
+  crystal ×10, lantern ×11, arch ×3, flag ×2.
+- World 8 (The Long Climb / Aurora's Farewell / The Summit):
+  lantern ×14, pine ×3, windsock ×2, arch ×1, flag ×2 (incl. the
+  summit flag), nightpine ×2, crystal ×2, lantern-arch ×1,
+  mound ×3. The sunrise sky is the existing sky/gradient system;
+  the memorial cairn is not a separate decor type in the shipped
+  data — if it is added later, record it here.
+Per-asset provenance (author/date per asset) is still owed — see
+the open checkbox in §7 (D7).
 
 **Rule for whoever builds them (from `M4_WORK_BREAKDOWN.md`):** all
 art is original; provenance goes in this document when each asset
@@ -181,7 +195,7 @@ unknown.
 - [x] electron-packager BSD-2-Clause (dev-only; not shipped).
 - [ ] `npm audit` re-run outside the sandbox (PP-37) — transitive
   advisory status still unchecked.
-- [ ] Electron bump to ≥45.6.1 with suite green (PP-37).
+- [x] Electron bump to ≥45.6.1 with suite green (PP-37) — DONE 2026-12-07 (45.6.1 installed + pinned, suite green; PP-37 CLOSED).
 - [ ] Three.js r187 (or latest) rebuild at release time + suite
   re-run (SEC-10 recommendation; optional, record the decision).
 - [ ] Worlds 6–8 art provenance recorded here as each world lands (§6).
