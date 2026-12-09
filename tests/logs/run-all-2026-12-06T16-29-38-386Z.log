@@ -1,0 +1,1026 @@
+
+===== pp01 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp01.js) =====
+PP-01 forced software rendering (main.js static checks)
+  PASS main.js parses (node --check)
+  PASS no unconditional forced software-rendering switches
+  PASS software/compat mode exists only as explicit opt-in (env-gated)
+  PASS GPU/backend diagnostics are logged (getGPUInfo or getGPUFeatureStatus)
+  PASS security posture kept: contextIsolation, sandbox, nodeIntegration=false
+PP-01: ALL PASS
+
+===== pp02 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp02.js) =====
+PP-02 frame-rate-dependent time (standing-still timer + scripted wiggle)
+  PASS active timer within 1% of 60 s at 60 FPS (got 60.00 s)
+  PASS active timer within 1% of 60 s at 30 FPS (got 60.00 s)
+  PASS active timer within 1% of 60 s at 20 FPS (got 60.00 s)
+  PASS active timer within 1% of 60 s at 10 FPS (got 60.00 s)
+  PASS active timer within 1% of 60 s at 6 FPS (got 60.00 s)
+  PASS player position agrees across frame rates (standing still)
+  PASS moving-platform phase agrees across frame rates
+  PASS enemy phase agrees across frame rates
+  PASS scripted wiggle: timer + position agree at 30 FPS vs 60 FPS
+  PASS scripted wiggle: timer + position agree at 20 FPS vs 60 FPS
+  PASS scripted wiggle: timer + position agree at 10 FPS vs 60 FPS
+  PASS scripted wiggle: timer + position agree at 6 FPS vs 60 FPS
+  PASS no tunnelling: jump at 6 FPS still lands back on the platform
+PP-02: ALL PASS
+
+===== pp03 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp03.js) =====
+PP-03 duplicate movement alias
+  PASS forward: release KeyW while ArrowUp held keeps moving
+  PASS forward: release ArrowUp while KeyW held keeps moving (reverse order)
+  PASS back: release KeyS while ArrowDown held keeps moving
+  PASS back: release ArrowDown while KeyS held keeps moving (reverse order)
+  PASS left: release KeyA while ArrowLeft held keeps moving
+  PASS left: release ArrowLeft while KeyA held keeps moving (reverse order)
+  PASS right: release KeyD while ArrowRight held keeps moving
+  PASS right: release ArrowRight while KeyD held keeps moving (reverse order)
+  PASS forward: keyboard W survives touch-forward release (mixed devices)
+  PASS forward: touch survives W release (mixed devices, reverse)
+  PASS forward actually moves the penguin while the second alias is held
+PP-03: ALL PASS
+
+===== pp04 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp04.js) =====
+PP-04 action auto-repeat
+  PASS holding P for 2 s pauses exactly once (repeat P does not resume)
+  PASS holding Escape for 2 s pauses exactly once
+  PASS holding Space mid-air does not fire the double jump
+  PASS release + re-press Space mid-air still double-jumps (intentional)
+  PASS holding R for 2 s does not restart repeatedly (single reset)
+PP-04: ALL PASS
+
+===== pp05 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp05.js) =====
+PP-05 unwanted jump on restart
+  PASS queued Space before restart does not jump after reset (audit case)
+  PASS spawn is stable for 1 s after restart with no fresh input
+  PASS transient physics/input fields are cleared by reset
+  PASS restart mid-dash leaves no dash running
+  PASS restart from a modal (collection panel open) clears queued input
+PP-05: ALL PASS
+
+===== pp06 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp06.js) =====
+PP-06 pause advances hazards
+  PASS P-pause: 10 s paused leaves platforms, crabs, timer and player frozen
+  PASS Esc-pause: 2 s paused leaves hazards frozen
+  PASS collection panel (blocking modal): hazards frozen while open
+  PASS pause while standing ON a moving platform: attachment + position survive
+  PASS resume after a long pause continues from the frozen phase (no jump)
+PP-06: ALL PASS
+
+===== pp07 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp07.js) =====
+PP-07 focus loss / input recovery
+  PASS window blur handler exists
+  PASS document visibilitychange handler exists
+  PASS gamepad disconnect handler exists
+  PASS blur while holding W: input cleared, game auto-pauses, no movement after
+  PASS visibility hidden while holding Space: queued jump cleared, game pauses
+  PASS gamepad disconnect clears input state
+PP-07: ALL PASS
+
+===== pp08 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp08.js) =====
+PP-08 concurrent instances and saves
+  PASS main.js takes the single-instance lock
+  PASS second instance focuses the primary window instead of opening a new one
+  PASS test-only isolated userData path exists (no production profile sharing in tests)
+  PASS malformed save JSON loads defaults without throwing
+  PASS out-of-range / wrong-type save fields are validated and clamped
+  FAIL valid existing progress is preserved across a reload: precise bestTime was not preserved: 0
+
+0 !== 50.4
+
+  PASS a storage write failure is visible, not silently swallowed
+PP-08: 1 FAILURE(S) — defect reproduced on baseline
+
+===== pp09 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp09.js) =====
+PP-09 web / desktop divergence
+  PASS deterministic sync pipeline exists (scripts/sync-web-demo.js)
+  PASS sync pipeline is deterministic (run twice, same hash)
+  PASS root index.html is byte-identical to canonical app/index.html
+  PASS web demo contains feature marker: hasDoubleJump
+  PASS web demo contains feature marker: dashQueued
+  PASS web demo contains feature marker: penguinPeaksSaveV1
+  PASS web demo contains feature marker: max-height:88vh
+  PASS web demo contains feature marker: ACH_SPEEDY
+  PASS web demo runs the same core route features live (double jump + dash)
+PP-09: ALL PASS
+
+===== pp10 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp10.js) =====
+PP-10 medal display vs threshold
+  PASS 119.9 s earns Gold time and shows 1:59.9
+  PASS 120.0 s earns Gold time and shows 2:00.0
+  PASS 120.1 s is NOT gold: shows 2:00.1 finished and 0.1 seconds short
+  PASS 120.4 s (audit case): shows 2:00.4 and 0.4 seconds short, never "finished 2:00"
+  PASS 179.9 s: short of gold by 59.9 s, shown with tenths
+  PASS 180.0 s earns Silver time (3:00.0) with no shortfall
+  PASS 180.1 s is past silver: shows 3:00.1 and 0.1 seconds short of 3:00
+  PASS best time is stored precisely, not rounded (win at 50.4 s)
+  PASS save and medal UI agree: collection panel shows the precise best time
+PP-10: ALL PASS
+
+===== pp11 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp11.js) =====
+PP-11 individual-world objectives
+  FAIL World 2 challenge is winnable: 8 zone-2 fish + Checkpoint 2 wins: world 2 challenge did not end in a win
+
+'playing' !== 'won'
+
+  PASS World 3 challenge is winnable: 8 zone-3 fish + flag wins
+  FAIL reaching the world end with fewer than 8 fish does NOT win: world did not win after completing the set
+
+'playing' !== 'won'
+
+  FAIL world-mode wins never contaminate adventure records: Expected values to be strictly equal:
+
+'playing' !== 'won'
+
+  PASS HUD shows the world target (8), not the adventure target (20)
+PP-11: 3 FAILURE(S) — defect reproduced on baseline
+
+===== pp12 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp12.js) =====
+PP-12 terminal-state processing
+  PASS fatal spike damage + fish in the same step: fish is NOT collected
+  PASS fatal crab damage + checkpoint in the same step: checkpoint NOT activated
+  PASS fatal fall + fish: falling below the world does not collect on the way out
+  PASS non-fatal damage in the same step as a fish still collects the fish
+  PASS legit win still works: final fish then goal in the same run
+PP-12: ALL PASS
+
+===== pp13 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp13.js) =====
+PP-13 speedrun timing
+  PASS all lost time is accounted: 5 s frame after 1 s of play
+  PASS a stall during a run marks the run invalid
+  PASS an invalid run still wins but earns no best time and no Speedy
+  PASS a clean run still records its best time and Speedy
+  PASS a stall outside a run (start screen) does not poison the next run
+  PASS reset clears the invalid flag for the next run
+  PASS pause freezes the timer: no stall accrues while paused
+PP-13: ALL PASS
+
+===== pp14 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp14.js) =====
+PP-14 restart underneath overlays
+  PASS R with Settings open: settings dismissed, game restarts underneath
+  PASS R with Settings open from the pause menu dismisses both
+  PASS R with Settings open from the win screen dismisses settings
+  PASS restart clears an in-progress key rebinding (direct reset + Esc-then-R)
+  PASS collection / achievements overlays were already dismissed by restart (control)
+PP-14: ALL PASS
+
+===== pp15 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp15.js) =====
+PP-15 stuck slide input
+  PASS keyboard slide held across blur is cleared
+  PASS no slide re-engages after resume without fresh input
+  PASS touch slide button held across blur is cleared
+  PASS gamepad slide (Y) held across disconnect is cleared
+  PASS visibility loss also clears slide input
+PP-15: ALL PASS
+
+===== pp16 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp16.js) =====
+PP-16 conflicting key bindings
+  PASS binding jump to KeyW moves W off forward (forward keeps ArrowUp)
+  PASS binding jump to KeyR (fixed Restart) is rejected
+  PASS reserved fixed keys are all rejected
+  PASS taking another action's ONLY binding is rejected (no action left unbound)
+  PASS taking a shared binding works when the other action keeps one
+  PASS restore-defaults returns every binding to the shipped defaults
+  PASS the settings panel has a working restore-defaults button
+PP-16: ALL PASS
+
+===== pp17 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp17.js) =====
+PP-17 rebinding interface
+  PASS assigning a key shows it immediately and exits capture mode
+  PASS Escape cancels the capture and keeps the old binding
+  PASS the label survives close + reopen of Settings
+  PASS a held-key auto-repeat does not assign during capture
+  PASS the newly bound key works in the game
+PP-17: ALL PASS
+
+===== pp18 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp18.js) =====
+PP-18 incomplete mute (ambient wind)
+  PASS wind gain follows music volume while unmuted
+  PASS mute-all silences the existing wind loop immediately
+  PASS muting before the first gesture keeps the wind silent from the start
+  PASS unmuting restores the wind at the current music volume
+  PASS musicVol 0 silences the wind even without mute
+PP-18: ALL PASS
+
+===== pp19 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp19.js) =====
+PP-19 dash and belly-slide overlap
+  PASS dash fired mid-slide cancels the slide and owns the velocity
+  PASS slide cannot engage while a dash is active
+  PASS slide can engage again once the dash ends
+  PASS dash without a slide still works (control)
+PP-19: ALL PASS
+
+===== pp20 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp20.js) =====
+PP-20 physics mutations during pause
+  PASS releasing jump while paused does NOT cut the velocity
+  PASS releasing jump while playing still cuts the jump (control)
+  PASS releasing jump on the game-over screen does not mutate the frozen state
+  PASS releasing jump while a panel is open does not mutate the sim
+PP-20: ALL PASS
+
+===== pp21 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp21.js) =====
+PP-21 touch/gamepad variable jump
+  PASS touch JUMP release cuts the jump
+  PASS touch JUMP pointerleave also cuts the jump (finger slides off)
+  PASS touch JUMP pointercancel also cuts the jump
+  PASS held touch JUMP still gives the full jump (control)
+  PASS gamepad A release cuts the jump
+  PASS held gamepad A still gives the full jump (control)
+PP-21: ALL PASS
+
+===== pp22 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp22.js) =====
+PP-22 controller navigation
+  PASS D-pad navigates the start screen and A starts the focused world
+  PASS D-pad + A can select World 2 from level select
+  PASS A with no focus still starts the adventure (legacy behaviour)
+  PASS D-pad up wraps to the last button; focus clears on screen change
+  PASS pause screen: D-pad navigates to Restart and A restarts
+  PASS pause screen: A on Collection opens the panel, Close returns
+  PASS win screen: D-pad focuses Play Again and A restarts
+  PASS settings panel: D-pad navigates quality buttons and A applies one
+  PASS D-pad does NOT navigate while playing (it still moves the penguin)
+PP-22: ALL PASS
+
+===== pp23 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp23.js) =====
+PP-23 save integrity / recovery
+  PASS corrupt primary + valid backup restores the backup
+  PASS corrupt primary + no backup quarantines the raw and starts fresh
+  PASS future schema (v99) is never loaded and never overwritten
+  PASS persist keeps the last good save as a backup; a corrupt raw never clobbers it
+  PASS v1 save still migrates and malformed schemaVersion still normalizes (controls)
+PP-23: ALL PASS
+
+===== pp24 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp24.js) =====
+PP-24 misleading collectible presentation
+  PASS HUD fish bar never exceeds 100% (8th fish of World 1 Level 1)
+  PASS adventure surfaces name the level objective; collection stays /99
+  PASS world-mode surfaces name the 8-fish objective (no 0/20)
+  PASS win screen names the correct target and the collection bar stays <= 100%
+PP-24: ALL PASS
+
+===== pp25 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp25.js) =====
+PP-25 stored XSS via saved key bindings
+  PASS SEC-01 payload binding is dropped to the default on load
+  PASS mixed valid + hostile array keeps only the valid codes
+  PASS binding arrays are capped at 4 codes
+  PASS setBinding rejects hostile codes and accepts real ones
+  PASS valid custom bindings still load and render
+PP-25: ALL PASS
+
+===== pp26 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp26.js) =====
+PP-26 test-build gate for window.__game
+  PASS production load exposes no window.__game, but the game still boots
+  PASS test build still exposes the full hook (control)
+  PASS explicit testBuild:true exposes the hook; testBuild:false hides it
+  PASS main.js denies window-opening, navigation and permissions (SEC-03/04/07)
+  PASS THIRD_PARTY_NOTICES.md points at the real licence location (SEC-10)
+PP-26: ALL PASS
+
+===== pp27 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp27.js) =====
+PP-27 — jump consumed without effect during dash
+  PASS pressing jump mid-dash produces a jump (or preserves the buffered jump)
+
+ALL CHECKS PASSED
+
+===== pp28 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp28.js) =====
+PP-28 — checkpoint skippable by walking around the trigger
+  PASS crossing the Checkpoint 1 island activates Checkpoint 1
+  PASS crossing the island advances the level to 2
+  PASS crossing the Checkpoint 2 island activates Checkpoint 2 (same geometry)
+
+ALL CHECKS PASSED
+
+===== pp29 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp29.js) =====
+PP-29 — crab patrols through the safe-island checkpoint spawn
+  PASS standing still at the Checkpoint 1 spawn takes no damage
+  PASS standing still at the Checkpoint 2 spawn takes no damage
+
+ALL CHECKS PASSED
+
+===== pp30 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp30.js) =====
+PP-30 — HUD timer rewritten every physics step
+  PASS the timer DOM node is written at most twice per second of play
+
+ALL CHECKS PASSED
+
+===== pp31 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp31.js) =====
+PP-31 — step() exception leaves the accumulator growing
+  PASS after repeated step() failures the accumulator stays bounded
+  PASS the simulation halts after repeated failures and R restarts it
+
+ALL CHECKS PASSED
+
+===== pp32 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp32.js) =====
+PP-32 — WebGL init failure has no guidance or retry
+  PASS a WebGL failure tells the player what to do (not just a raw exception)
+
+ALL CHECKS PASSED
+
+===== pp33 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp33.js) =====
+PP-33 — missing Content-Security-Policy
+  PASS app/index.html declares a Content-Security-Policy
+  PASS the root web demo carries the same CSP (single canonical source)
+
+ALL CHECKS PASSED
+
+===== pp34 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp34.js) =====
+PP-34 — build provenance not wired into packaging
+  PASS pack:win32 generates build-info.json (runs build:info)
+  PASS build-info.json is tracked in git (not gitignored)
+
+ALL CHECKS PASSED
+
+===== pp35 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp35.js) =====
+PP-35 — PP_WIDTH/PP_HEIGHT unvalidated
+  PASS a non-numeric PP_WIDTH falls back to the default instead of reaching BrowserWindow as NaN
+  PASS main.js validates PP_WIDTH/PP_HEIGHT before window creation
+
+ALL CHECKS PASSED
+
+===== pp36 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp36.js) =====
+PP-36 — stall accounting drops time beyond the 1 s cap
+  PASS a 5 s frame stall is fully accounted for in stallSeconds
+  PASS the speedrun timer does not gain the stalled time (sanity)
+
+ALL CHECKS PASSED
+
+===== pp37 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp37.js) =====
+PP-37 — pinned Electron behind current stable
+  PASS lockfile Electron is at least 45.6.1 (stable, 2026-12-03, Chromium update)
+
+ALL CHECKS PASSED
+
+===== pp38 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp38.js) =====
+PP-38 — no CI pipeline
+  PASS a CI workflow exists that runs the regression suite
+
+ALL CHECKS PASSED
+
+===== pp39 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp39.js) =====
+PP-39 — missing §25 ledger documents
+  PASS all 12 §25 ledger documents exist under docs/release/
+
+ALL CHECKS PASSED
+
+===== pp40 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp40.js) =====
+PP-40 — no aria-live announcements
+  PASS app/index.html has at least one aria-live region for status changes
+
+ALL CHECKS PASSED
+
+===== pp41 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp41.js) =====
+PP-41 — invulnerability blink persists on end screens
+  PASS the penguin does not blink on the win screen after winning while invulnerable
+
+ALL CHECKS PASSED
+
+===== pp42 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp42.js) =====
+PP-42 — settings sliders rebuild the panel on every input event
+  PASS applySettings does not rebuild the settings panel (slider drag safety)
+  PASS slider input handlers do not trigger a full panel re-render
+
+ALL CHECKS PASSED
+
+===== m2a (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-m2a-movement.js) =====
+M2a movement & camera tuning
+  PASS tuning constants: coyote 0.16, jump buffer 0.16, air accel 14
+  PASS variable jump height: early Space release cuts the jump short
+  PASS air control: 0.2 s of holding left mid-air reaches near-full speed
+  PASS landing shadow: sits on the island top under the penguin, shrinks with height
+  PASS objective marker: above checkpoint 1, then moves to checkpoint 2
+  PASS camera look-ahead: running north pulls the camera forward
+  PASS camera occlusion: camera never sinks into an island top
+
+ALL M2a CHECKS PASSED
+
+===== m2b (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-m2b-slide.js) =====
+M2b belly-slide prototype
+  PASS slide engages while moving and accelerates past run speed
+  PASS steering: holding right while sliding south turns the slide east
+  PASS braking: holding back against the slide stops it
+  PASS jump exits the slide and keeps forward momentum
+  PASS slide cannot start in the air or from a standstill
+  PASS releasing X ends the slide; normal movement recovers after
+  PASS slide state is cleared by restart
+
+ALL M2b CHECKS PASSED
+
+===== m2c (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-m2c-settings.js) =====
+M2c settings & accessibility
+  PASS defaults: high quality, volumes 0.8, unmuted, WASD+arrows bound
+  PASS settings persist across reload; invalid values fall back to defaults
+  PASS quality presets drive renderer: low disables shadows + snow, high enables them
+  PASS mute silences SFX; unmuted jump plays SFX (toneCalls)
+  PASS remap forward to I: I moves, W and ArrowUp no longer move
+  PASS remap jump to J: J jumps, Space no longer jumps
+  PASS reduced shake: hurt does not shake; reduced flash: flash is dim
+  PASS settings panel: O opens it and pauses, O again closes and resumes
+  PASS settings panel renders controls and the fullscreen button does not throw
+
+ALL M2c CHECKS PASSED
+
+===== m2d (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-m2d-gamepad.js) =====
+M2d controller support
+  PASS left stick right moves the penguin east; dead zone ignores a 0.1 deflection
+  PASS left stick up and D-pad up both move the penguin north
+  PASS A jumps exactly once while held (edge-triggered), and again on re-press
+  PASS X dashes (after unlock) and Start pauses and resumes
+  PASS Y (held) belly-slides; prompts switch to gamepad wording
+  PASS disconnect clears gamepad input and auto-pauses (PP-07 preserved)
+  PASS A confirms on the start screen; B closes an open panel
+
+ALL M2d CHECKS PASSED
+
+===== m2e (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-m2e-audio.js) =====
+M2e audio & feedback
+  PASS musicTick plays notes while playing; mute and musicVol=0 silence it
+  PASS music and SFX volumes are independent channels
+  PASS soundtrack advances only while playing (pause silences the melody)
+  PASS audio paths run error-free with no AudioContext (harness)
+  PASS hard landing plays a landing cue and squashes the penguin
+  PASS fish pickup plays a distinct collect cue
+
+ALL M2e CHECKS PASSED
+
+===== m2f (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-m2f-ui.js) =====
+M2f progression & UI
+  PASS achievement toasts queue: three rapid unlocks show in order, none lost
+  PASS checkpoint 1 unlocks World 2 in the save; it persists across reload
+  PASS level select: World 2 starts at checkpoint 1 with double jump; World 3 with dash
+  PASS objective line names the world, next goal and fish count
+  PASS compact small-viewport CSS is present in the game source
+
+ALL M2f CHECKS PASSED
+
+===== m2g (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-m2g-save.js) =====
+M2g save & packaging
+  FAIL v1 save migrates: progress kept, new fields defaulted, schema becomes 3: Expected values to be strictly equal:
+
+0 !== 50.5
+
+  PASS malformed schemaVersion does not break load
+  PASS build-info.json matches package version and current git HEAD
+  PASS package.json: v1.1.0 with exe version-string metadata in pack:win32
+  PASS main.js: single-instance lock kept (PP-08) and save location logged
+  PASS third-party notices exist and name the bundled Three.js
+
+1 FAILURES
+
+===== world4 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-world4-levels.js) =====
+World 4 level validation (schema v1 + WS-F reachability)
+  PASS world4-level1 validates under schema v1 (8 platforms, 8 fish, 2 hazards, 1 enemies, 2 checkpoints, goal set)
+  PASS world4-level1 has 8 fish, fishRequired 7
+  PASS world4-level2 validates under schema v1 (10 platforms, 8 fish, 3 hazards, 2 enemies, 2 checkpoints, goal set)
+  PASS world4-level2 has 8 fish, fishRequired 7
+  PASS world4-level3 validates under schema v1 (11 platforms, 9 fish, 5 hazards, 2 enemies, 2 checkpoints, goal set)
+  PASS world4-level3 has 9 fish, fishRequired 7
+  PASS world fish total is 25 (8 + 8 + 9)
+  PASS every level has exactly 2 checkpoints and 1 goal
+  PASS physics sanity: jumpMax(0) ~= 5.35, jumpMax(2.0) ~= 3.31, doubleMax(3.2) ~= 6.83
+  PASS physics sanity: doubleDashMax(0) ~= 13.84, (2.0) ~= 12.73, (-2.7) ~= 14.83, live(4.0) ~= 11.42, live(4.6) = -1
+  PASS sabotage: unreachable fish is caught
+  PASS sabotage: overlapping platforms are caught
+  PASS sabotage: missing goal is caught
+  PASS sabotage: broken entry-pad chain is caught
+  PASS sabotage: hazard covering a whole platform is caught
+  PASS sabotage: fish on a collapsing platform is caught
+  PASS sabotage: secret on the critical path is caught
+  PASS sabotage: schema warning (floating fish) is caught
+  PASS sabotage: L2 secret ledge moved back to the bypassable spot is caught
+  PASS sabotage: L3 both gate fixes reverted is caught
+  PASS defence in depth: L3 moving platform reverted alone still gates (Heart island rise 5.0)
+  PASS defence in depth: L3 Heart island reverted alone still gates (first collapse blocks the ledge)
+
+World 4 levels: ALL CHECKS PASSED (3 levels, 25 fish, 6 checkpoints, 3 goals)
+
+===== w4mech (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-w4-mechanics.js) =====
+World 4 mechanics prototype (friction + collapsing ice)
+  PASS collapse constants: crack 0.8 s, respawn 3.0 s (GDD §5, fixed)
+    normal stop: 0.11u (v=7.2) | slippery stop: 1.81u (v=7.2)
+  PASS slippery friction: stopping distance ~4x normal from full run speed
+  PASS slide brake still works on slippery ice (the only reliable brake)
+  PASS collapsing lifecycle: crack warning -> fall -> player falls with it -> respawn 3 s -> solid again
+  PASS collapsing crossing: a full-speed run across a 4-deep bridge fits the 0.8 s window
+  PASS collapsing timer freezes while paused (a pause must not kill the player)
+
+World 4 mechanics prototype: ALL CHECKS PASSED
+
+===== w4wire (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-w4-wiring.js) =====
+World 4 wiring (world select + goal chaining + records)
+  PASS World 4 geometry is built: 25 fish, 6 checkpoints, 5 slippery platforms, 5 collapsing platforms
+  PASS World 4 is locked until World 3 is cleared
+  PASS startGameAtWorld(4): spawn, moves, cavern theme + music, L1 teach toast, level select shows World 4
+  PASS fish pickup counts per level; objective follows the current level
+  PASS goal chaining: 7/7 fish at the L1 goal completes the level and advances to L2; 6/7 does not
+  PASS goal chaining: L2 -> L3 -> World 4 win, with per-level records and worldBest[4]
+  PASS PP-66: World 4 carries a win and a secret achievement in the manifest and the ACHIEVEMENTS list
+  PASS PP-66: winning World 4 unlocks ACH_CRYSTAL_HEART (and it persists)
+  PASS PP-66: ACH_CRYSTAL_SECRETS unlocks when the 4th secret fish is collected (3 already in the saved records)
+  PASS adventure mode switches to the cavern theme + music inside World 4 and back to sunset outside
+  PASS a restart returns to the world start and clears run state (PP-51: mode/world preserved)
+  PASS collection panel shows World 4 (fish count + per-level medals/times)
+  PASS the adventure campaign unlocks World 4 at World 3 and wins at the final level
+
+World 4 wiring: ALL CHECKS PASSED
+
+===== world5 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-world5-levels.js) =====
+World 5 level validation (schema v1 + wind rules + reachability)
+  PASS world5-level1-first-gust validates under schema v1 (9 platforms, 8 fish, 2 hazards, 1 enemies, 2 checkpoints, goal set)
+  PASS world5-level1-first-gust has 8 fish, fishRequired 7, 1 crab(s), 1 secret(s)
+  PASS world5-level2-shelter-run validates under schema v1 (10 platforms, 9 fish, 4 hazards, 2 enemies, 2 checkpoints, goal set)
+  PASS world5-level2-shelter-run has 9 fish, fishRequired 8, 2 crab(s), 1 secret(s)
+  PASS world5-level3-whiteout-pass validates under schema v1 (12 platforms, 9 fish, 7 hazards, 3 enemies, 2 checkpoints, goal set)
+  PASS world5-level3-whiteout-pass has 9 fish, fishRequired 7, 3 crab(s), 2 secret(s)
+  PASS world fish total is 26 (8 + 9 + 9)
+  PASS every level has exactly 2 checkpoints and 1 goal
+  PASS physics sanity: jumpMax(0) ~= 5.35, jumpMax(2.0) ~= 3.31, doubleMax(3.2) ~= 6.83
+  PASS physics sanity: doubleDashMax(0) ~= 13.84, (2.0) ~= 12.73, live(4.6) = -1
+  PASS wind sanity: lull-only jumps clear in a lull and fail in a gust (model)
+  PASS sabotage: unreachable fish is caught
+  PASS sabotage: overlapping platforms are caught
+  PASS sabotage: missing goal is caught
+  PASS sabotage: broken entry-pad chain is caught
+  PASS sabotage: hazard covering a whole platform is caught
+  PASS sabotage: secret on the critical path is caught
+  PASS sabotage: schema warning (floating fish) is caught
+  PASS sabotage: a lull shorter than 2.5s is caught
+  PASS sabotage: a checkpoint on a windy non-shelter platform is caught
+  PASS sabotage: an enemy on a non-shelter platform is caught
+  PASS sabotage: a lull-only jump made gust-possible is caught
+  PASS sabotage: a fish too close to the windward edge is caught
+  PASS sabotage: a gap over 5.5u with no next step is caught
+  PASS sabotage: an updraft with no ledge in its lift band is caught
+
+World 5 levels: ALL CHECKS PASSED (3 levels, 26 fish, 6 checkpoints, 3 goals, 6 crabs)
+
+===== w5mech (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-w5-mechanics.js) =====
+World 5 mechanics prototype (wind gusts + updrafts + shelter + telegraphs)
+  PASS windStateAt: gust active [0,2), lull [2,6), 0.5 s telegraph before onset
+  PASS wind force: one step from rest adds strength*dt along direction 0 (push magnitude = strength)
+  PASS wind force: one step from rest adds strength*dt along direction 90 (push magnitude = strength)
+  PASS wind force: one step from rest adds strength*dt along direction 180 (push magnitude = strength)
+  PASS wind force: one step from rest adds strength*dt along direction 270 (push magnitude = strength)
+  PASS wind force: zero in a shelter — a sheltered platform feels no gust
+  PASS updraft: one step adds (strength-gravity)*dt to vy; lift builds but vy never runs away
+    lull landing z=-0.57 | tailwind-gust landing z=-1.59
+  PASS gust timing: a tailwind gust carries the same jump further north than a lull jump
+    lull landing z=0.03 | headwind-gust landing z=1.05
+  PASS gust timing: a headwind gust shortens the same jump vs a lull jump
+  PASS telegraph: windSignal() exposes the gust vector in the 0.5 s window, null in a lull
+  PASS telegraph: windsock droops in a lull and flies in a gust; windmill blades spin faster in a gust
+  PASS pause freeze: a gust neither moves the player nor advances while paused (KeyP), and resumes after
+  PASS focus-loss freeze: a window blur pauses the game and the gust clock with it
+
+World 5 mechanics prototype: ALL CHECKS PASSED
+
+===== w5wire (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-w5-wiring.js) =====
+World 5 wiring (world select + goal chaining + records)
+  PASS World 5 geometry is built: 26 fish, 6 checkpoints, 31 platforms, 6 crabs, 1 spike, 8 shelter platforms, 12 wind zones
+  PASS World 5 is locked until World 4 is cleared
+  PASS startGameAtWorld(5): spawn, moves, blizzard theme + music, L1 teach toast, level select shows World 5
+  PASS fish pickup counts per level; objective follows the current level
+  PASS goal chaining: 7/7 fish at the L1 goal completes the level and advances to L2; 6/7 does not
+  PASS goal chaining: L2 -> L3 -> World 5 win, with per-level records, worldBest[5] and ACH_BLIZZARD_RIDGE
+  PASS ACH_RIDGE_SECRETS unlocks when the 4th secret fish is collected (3 already in the saved records)
+  PASS adventure mode switches to the blizzard theme inside World 5, cavern between, and back to sunset outside
+  PASS a restart returns to the world start and clears run state (PP-51: mode/world preserved)
+  PASS collection panel shows World 5 (fish count + per-level medals/times)
+  PASS winning World 4 unlocks World 5 in level select
+  PASS gameOver in a World 5 run reports World 5 of 6
+
+World 5 wiring: ALL CHECKS PASSED
+
+===== w6mech (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-w6-mechanics.js) =====
+World 6 mechanics prototype (light runes + lit paths + wisps)
+  PASS rune order: stepping rune-2 before rune-1 lights nothing (no fail state, no sound)
+  PASS PP-62: the order gate is scoped per level — other levels' runes never gate an arena rune
+  PASS rune order: a rune with no order lights on step, any time
+  PASS lit-path solidity: an unlit segment is not solid — the penguin falls through the gap
+  PASS lit-path solidity: the same jump lands on the segment once its rune is lit
+  PASS relighting: stepping on a lit rune is a no-op (no extra chime)
+  PASS respawn reset: a fall resets every rune and hides every lit segment; stepping lights them again
+  PASS resetGame: a restart resets every rune and lit segment
+    wisp x range observed [-2, 2] (envelope [-2, 2]) | orb y [0.75, 1.05]
+  PASS wisp drift: the patrol stays inside cx +/- range and the orb floats at top+0.9
+    closest wisp approach to the checkpoint island: 3.5u (must stay > 1.0u)
+  PASS wisp drift: a wisp never enters a checkpoint island (bounded patrol, live check)
+  PASS wisp damage: touching a wisp hurts like a crab (1 heart, knockback, invuln)
+
+World 6 mechanics prototype: ALL CHECKS PASSED
+
+===== world6 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-world6-levels.js) =====
+World 6 level validation (schema v1.1 + rune rules + reachability)
+  PASS world6-level1-first-light validates under schema v1.1 (9 platforms, 7 fish, 1 rune(s), 1 wisp(s), 2 checkpoints, goal set)
+  PASS world6-level1-first-light has 7 fish, fishRequired 6, 1 wisp(s), 1 secret(s), 0 crabs
+  PASS world6-level2-rune-garden validates under schema v1.1 (10 platforms, 8 fish, 3 rune(s), 2 wisp(s), 2 checkpoints, goal set)
+  PASS world6-level2-rune-garden has 8 fish, fishRequired 7, 2 wisp(s), 1 secret(s), 0 crabs
+  PASS world6-level3-the-long-night validates under schema v1.1 (12 platforms, 9 fish, 3 rune(s), 3 wisp(s), 2 checkpoints, goal set)
+  PASS world6-level3-the-long-night has 9 fish, fishRequired 7, 3 wisp(s), 2 secret(s), 0 crabs
+  PASS world fish total is 24 (7 + 8 + 9); non-secret fish 6 + 7 + 7 = 20
+  PASS every level has exactly 2 checkpoints and 1 goal
+  PASS physics sanity: jumpMax(0) ~= 5.35, jumpMax(2.0) ~= 3.31, doubleMax(3.2) ~= 6.83
+  PASS physics sanity: doubleDashMax(0) ~= 13.84, (2.0) ~= 12.73, live(4.6) = -1
+  PASS rune sanity: the L3 crossing leg (4.5u, rise 0.8) clears on a single jump in the comfort model
+  PASS sabotage: unreachable fish is caught
+  PASS sabotage: overlapping platforms are caught
+  PASS sabotage: missing goal is caught
+  PASS sabotage: broken entry-pad chain is caught
+  PASS sabotage: secret on the critical path is caught
+  PASS sabotage: schema warning (floating fish) is caught
+  PASS sabotage: a reversed rune order deadlocks the route (unreachable platforms)
+  PASS sabotage: a rune that lights no segment is caught by the schema (dead geometry)
+  PASS sabotage: a rune hosted on the segment it lights deadlocks the route
+  PASS sabotage: a rune floating on no platform is caught
+  PASS sabotage: a wisp moved onto a checkpoint island is caught
+  PASS sabotage: a segment with no litBy is caught (never gated)
+  PASS sabotage: a gap over 5.0u with no next step is caught
+  PASS sabotage: decor within 1.0 of a fish is caught
+
+World 6 levels: ALL CHECKS PASSED (3 levels, 24 fish, 6 checkpoints, 3 goals, 6 wisps, 0 crabs)
+
+===== w6wire (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-w6-wiring.js) =====
+World 6 wiring (world select + goal chaining + records)
+  PASS World 6 geometry is built: 24 fish, 6 checkpoints, 31 platforms, 6 wisps, 0 crabs, 0 hazards, 7 runes
+  PASS World 6 is locked until World 5 is cleared
+  PASS startGameAtWorld(6): spawn, moves, aurora theme + music, L1 teach toast, level select shows World 6
+  PASS fish pickup counts per level; objective follows the current level
+  PASS goal chaining: 5/6 fish at the L1 goal completes nothing; 6/6 advances to L2; the L2 teach toast fires
+  PASS goal chaining: L2 -> L3 -> World 6 win, with per-level records, worldBest[6] and ACH_AURORA_ISLES
+  PASS ACH_AURORA_SECRETS unlocks when the 4th secret fish is collected (3 already in the saved records)
+  PASS adventure mode switches to the aurora theme inside World 6, blizzard/cavern between, and back to sunset outside
+  PASS a restart returns to the world start and clears run state (PP-51: mode/world preserved)
+  PASS collection panel shows World 6 (fish count + per-level medals/times)
+  PASS winning World 5 unlocks World 6 in level select
+  PASS gameOver in a World 6 run reports World 6 of 6
+
+World 6 wiring: ALL CHECKS PASSED
+
+===== pp63 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp63.js) =====
+PP-63 — cross-world enemy/fish bleed in world mode
+  PASS World 6 entry pad is safe: 10 s standing where the W5 crab patrols, hearts stay 3
+  PASS no W5 fish is taken during a W6 L1 completion — not even the secret fish above the pad
+  PASS generality: no enemy from any other world moves during World 6 play
+  PASS PP-65: no foreign checkpoint activates at a World 5 start — spawn stays put
+  PASS PP-65: no foreign checkpoint activates at a World 6 start, even walking 5 units north
+PP-63: ALL PASS
+
+===== pp55runtime (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp55-runtime.js) =====
+PP-55 generic campaign runtime
+  PASS the registry IS the manifest: 12 levels, 6 worlds, manifest order
+  PASS per-world functions are gone from the runtime surface (compat aliases only)
+  PASS totals and names come from level data: 99 fish, 8/8/8/25/26/24
+  PASS navigation follows the level fields: next/prev/isFinalLevel/worldOfLevel
+  PASS medalFor: gold needs all fish + gold par; silver all-but-1 + silver par; else bronze
+  PASS themeFor: per-level theme over the sunset default; levelAtZ: position resolves the level
+  PASS PP-69: fish-count derivations read level data, not the legacy zoneFish/bestZone arrays
+  PASS PP-69: winWorld fish counts read levelFish, not zoneFish, in a single-level world
+  PASS PP-69: goalName derives the flag from the goal-flag data, not a hardcoded level id
+  PASS PP-69: winGame text derives from the campaign-final level, not a hardcoded World 6 ending
+PP-55 runtime: ALL PASS
+
+===== pp71 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp71.js) =====
+PP-71 — restart must restore the run's required abilities
+  PASS World 4 start grants both moves; R (resetGame) keeps both
+  PASS World 2 restart keeps double jump; World 3 restart keeps dash AND double jump
+  PASS Play Again (resetGame after a win) restores the world run's moves
+  PASS adventure start still grants no moves (World 1 needs none)
+
+ALL PP-71 CHECKS PASSED
+
+===== pp72 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp72.js) =====
+PP-72 — competitive records must be versioned by campaign
+  PASS a 3-world-era bestTime is archived on load, not compared against 12-level runs
+  PASS a current-campaign bestTime is kept and compared
+  PASS a stale per-world best is archived when its world gains levels
+  PASS migrating a v1/v2 save archives its bestTime as a 3-world legacy record
+  PASS a campaign win replaces a retired record and stamps the current campaign version
+  PASS defaultSave carries the versioning fields
+
+ALL PP-72 CHECKS PASSED
+
+===== pp73 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp73.js) =====
+PP-73 — per-level records must be validated against level metadata
+  PASS bestFish above a level's real fish total is clamped to that total
+  PASS a legitimate bestFish below the total survives unchanged
+  PASS secretsFound keeps only secrets that exist in the level data
+  PASS recordLevelRun never records more fish than the level contains
+
+ALL PP-73 CHECKS PASSED
+
+===== pp74 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp74.js) =====
+PP-74 — adventure runs must unlock world completion achievements
+  PASS adventure: completing World 4's final level unlocks ACH_CRYSTAL_HEART
+  PASS adventure: completing the campaign's final level unlocks the final world's win achievement
+  PASS world mode still unlocks the win achievement (no regression)
+  PASS a world without a win achievement completes silently (Worlds 1-3)
+
+ALL PP-74 CHECKS PASSED
+
+===== pp75 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp75.js) =====
+PP-75 — world unlocks must be durable in the same write as the completion
+  PASS completing World 3 in adventure persists unlockedWorld 4 in the same write
+  PASS the stored save also carries the completed level record (one transaction)
+
+ALL PP-75 CHECKS PASSED
+
+===== pp76 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp76.js) =====
+PP-76 — Speedy must be rebalanced against the complete campaign
+  PASS the gold-par sum is the fastest possible campaign time (and it is far above 2:00)
+  PASS a gold-standard campaign win unlocks Speedy
+  PASS a slow campaign win does not unlock Speedy
+  PASS the Speedy description names the campaign threshold
+  PASS campaign medal lines name real gold/silver campaign time thresholds
+
+ALL PP-76 CHECKS PASSED
+
+===== pp77 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp77.js) =====
+PP-77 — manifest validation must enforce contiguity + exact adjacency
+  PASS a gap in world ids fails validation
+  PASS a cyclic prev/next chain fails validation
+  PASS a non-adjacent prev pointer fails validation
+  PASS the correct chain still validates (no regression)
+  PASS the real campaign manifest validates
+
+ALL PP-77 CHECKS PASSED
+
+===== pp78 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp78.js) =====
+PP-78 — starts, checkpoints and the goal flag must come from level data
+  PASS the mid-course goal flag is marked in level data, and flagPos matches it
+  PASS World 2 start activates the checkpoint that belongs to World 1's level (by levelId, not index)
+  PASS World 3 start activates the checkpoint that belongs to World 2's level (by levelId, not index)
+  PASS World 1 world-mode end is the level goal, reached by standing on it
+
+ALL PP-78 CHECKS PASSED
+
+===== pp79 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp79.js) =====
+PP-79 — results must separate level, world and campaign fish
+  PASS a World 4 win shows level, world and campaign fish separately
+  PASS a campaign win shows the final level, its world and the campaign
+  PASS existing winFish / winCollText formats are unchanged
+
+ALL PP-79 CHECKS PASSED
+
+===== pp80 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp80.js) =====
+PP-80 — bestRuns must be validated against level ids, eligibility and fish limits
+  PASS orphan, ineligible and over-cap bestRuns are dropped on load
+  PASS a valid best run with fish at the level cap survives
+  PASS recordLevelRun caps the stored bestRuns fish at the level total
+
+ALL PP-80 CHECKS PASSED
+
+===== pp81 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp81.js) =====
+PP-81 — campaign construction must be profiled and releasable
+    profile: {"levels":12,"disposed":0,"platforms":109,"fishes":99,"enemies":21,"checkpoints":20,"sceneChildren":554}
+  PASS boot build profile: 12 levels, 99 fish, all entities constructed
+  PASS disposeBuiltLevel releases one level's scene objects + geometries (Node loader)
+  PASS disposeBuiltLevel never disposes a shared geometry
+  PASS live game: disposing one built level removes its meshes from the scene
+
+ALL PP-81 CHECKS PASSED
+
+===== pp84 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-pp84.js) =====
+PP-84 — strict release validation must fail on the incomplete campaign
+  PASS the gate reports FAIL with the real shortfall (12/24 levels, 6/8 worlds)
+  PASS the gate still runs manifest validation (contiguity + adjacency)
+  PASS the gate validates every shipped level file
+  PASS the gate reports no orphan level files
+
+ALL PP-84 CHECKS PASSED
+
+===== arch1 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-arch-level-format.js) =====
+ok 1 - worked example level parses and validates
+ok 2 - example file round-trips through normalize with defaults filled
+ok 3 - rejects wrong formatVersion
+ok 4 - rejects bad id, world out of range, empty name
+ok 5 - rejects fishRequired above fish placed
+ok 6 - rejects goal floating in the void (not on any platform)
+ok 7 - rejects unknown mechanic / enemy / hazard / decor types
+ok 8 - rejects invalid moving-platform spec
+ok 9 - rejects par where silver is faster than gold
+ok 10 - rejects malformed JSON text without throwing
+ok 11 - rejects non-object input without throwing
+ok 12 - warns (does not fail) on a fish far above any platform
+ok 13 - warns on a fish with no platform nearby
+ok 14 - normalize fills defaults and never mutates the caller object
+ok 15 - normalize throws on invalid input
+ok 16 - v1.1: a level with a rune puzzle + lit segment parses, warning-free
+ok 17 - v1.1: normalize fills puzzles=[] for a v1 file (backward-compatible)
+ok 18 - v1.1: rejects a puzzle with an unknown type / duplicate id / duplicate order
+ok 19 - v1.1: rejects lights naming an unknown segment, and litBy naming an unknown rune
+ok 20 - v1.1: a lit segment no rune lights is rejected (completeness, the other direction)
+ok 21 - v1.1: accepts a wisp enemy and the new decor types (lantern-arch, nightpine)
+
+PASS: 21 level-format checks
+
+===== arch2 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-arch-input.js) =====
+ok 1 - PP-03: releasing W keeps forward while ArrowUp is still held
+ok 2 - directions merge keyboard + touch + gamepad sources
+ok 3 - jump is an edge action: one press queues once, consume clears
+ok 4 - PP-21: touch jump queues and holds like keyboard jump
+ok 5 - key repeat does not re-queue jump
+ok 6 - dash queues once per press on keyboard and touch
+ok 7 - slide is a level action across sources
+ok 8 - PP-15: clearAll drops every held source and queued edge
+ok 9 - PP-16: rebind rejects duplicates and reserved keys, keeps old binding
+ok 10 - restoreDefaults brings back the shipped bindings
+ok 11 - unknown actions throw on setTouch/setGamepad
+ok 12 - serializeBindings round-trips without aliasing
+ok 13 - setBindings swaps the whole table (M4 Step 2: settings sync)
+
+PASS: 13 input-abstraction checks
+
+===== arch3 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-arch-save.js) =====
+ok 1 - fresh load returns a v3 default save
+ok 2 - save then load round-trips
+ok 3 - PP-23: v2 save migrates to v3 and seeds per-level records
+ok 4 - v1 save (no schemaVersion, no settings) migrates with defaults
+ok 5 - PP-23: future schema is never overwritten
+ok 6 - PP-23: corrupt primary recovers from backup
+ok 7 - PP-23: corrupt primary + corrupt backup starts fresh but preserves the bad bytes
+ok 8 - save writes the previous good value to the backup slot
+ok 9 - hand-edited impossible values are clamped on load
+ok 10 - storage failure on save returns false and sets saveError, never throws
+ok 11 - PP-11/PP-13: practice/invalid runs never overwrite a valid best
+ok 12 - recordLevelRun accumulates secrets without duplicates
+ok 13 - migrate() is pure: it does not mutate its input
+ok 14 - defaultSettings include the pause binding (game parity, M4 Step 3)
+node:assert:152
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    fish: 8,
++   levels: 1,
+    time: 95.5
+  }
+
+    at /home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-arch-save.js:192:10
+    at check (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-arch-save.js:23:28)
+    at Object.<anonymous> (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-arch-save.js:182:1)
+    at Module._compile (node:internal/modules/cjs/loader:1929:14)
+    at Object..js (node:internal/modules/cjs/loader:2060:10)
+    at Module.load (node:internal/modules/cjs/loader:1651:32)
+    at Module._load (node:internal/modules/cjs/loader:1443:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: { time: 95.5, fish: 8, levels: 1 },
+  expected: { time: 95.5, fish: 8 },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.1
+
+===== arch4 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-arch-levels-w123.js) =====
+ok 1 - world 1 JSON parses, validates, warning-free
+ok 2 - world 2 JSON parses, validates, warning-free
+ok 3 - world 3 JSON parses, validates, warning-free
+ok 4 - manifest orders worlds 1-3 with the right files
+ok 5 - each world has 8 fish and fishRequired 8 (24 total, as shipped)
+ok 6 - spawns match startGameAtWorld / adventure start
+ok 7 - platforms: 109 total, same x/z/w/d/top/move per world, same order
+ok 8 - fish: 99 total, same x/y/z per world (game order), level matches world
+ok 9 - enemies: 21 total, same cx/cz/top/range/axis/speed per world
+ok 10 - checkpoints: CP1 in world 1, CP2 in world 2, none in world 3
+ok 11 - spike strips: 10 total, same x/z/top per world (live hazards array)
+ok 12 - decor: pines/mounds/snowmen at the same positions, in order (live loader output)
+ok 13 - goals: world 3 goal is the flag (flagPos); worlds 1-2 goals are their checkpoints
+
+13 cross-checks passed — Worlds 1-3 JSON match the live game 1:1.
+
+===== arch5 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-arch-inline-sync.js) =====
+ok 1 - inline input.js matches src/input.js byte-for-byte
+ok 2 - app/index.html loads input.js inline, not by <script src>
+ok 3 - inline saveStore.js matches src/saveStore.js byte-for-byte
+ok 4 - app/index.html loads saveStore.js inline, not by <script src>
+ok 5 - inline levelFormat.js matches src/levelFormat.js byte-for-byte
+ok 6 - app/index.html loads levelFormat.js inline, not by <script src>
+ok 7 - inline levelLoader.js matches src/levelLoader.js byte-for-byte
+ok 8 - app/index.html loads levelLoader.js inline, not by <script src>
+ok 9 - inline world1-level1.json matches src/levels/world1-level1.json byte-for-byte
+ok 10 - inline world2-level1.json matches src/levels/world2-level1.json byte-for-byte
+ok 11 - inline world3-level1.json matches src/levels/world3-level1.json byte-for-byte
+ok 12 - inline world4-level1.json matches src/levels/world4-level1.json byte-for-byte
+ok 13 - inline world4-level2.json matches src/levels/world4-level2.json byte-for-byte
+ok 14 - inline world4-level3.json matches src/levels/world4-level3.json byte-for-byte
+ok 15 - inline world5-level1-first-gust.json matches src/levels/world5-level1-first-gust.json byte-for-byte
+ok 16 - inline world5-level2-shelter-run.json matches src/levels/world5-level2-shelter-run.json byte-for-byte
+ok 17 - inline world5-level3-whiteout-pass.json matches src/levels/world5-level3-whiteout-pass.json byte-for-byte
+ok 18 - inline world6-level1-first-light.json matches src/levels/world6-level1-first-light.json byte-for-byte
+ok 19 - inline world6-level2-rune-garden.json matches src/levels/world6-level2-rune-garden.json byte-for-byte
+ok 20 - inline world6-level3-the-long-night.json matches src/levels/world6-level3-the-long-night.json byte-for-byte
+ok 21 - inline manifest.json matches src/levels/manifest.json byte-for-byte
+
+21 inline-sync checks passed.
+
+===== arch6 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-arch-input-live.js) =====
+ok 1 - keys is a derived 4-direction view with the same shape
+ok 2 - _input surface preserved: activeCodes/touchHeld/gamepadHeld/recomputeKeys + input
+ok 3 - Space queues exactly one jump; the step consumes it
+ok 4 - held Space does not re-queue (OS auto-repeat ignored)
+ok 5 - slide level merges keyboard X, touch slide and gamepad Y
+ok 6 - clearAllInput drops held keys, touch, gamepad, queues and slide (PP-15)
+ok 7 - gamepad A on the start screen starts the game WITHOUT a queued jump
+ok 8 - gamepad A while playing queues one jump via the InputState edge
+ok 9 - rebinding jump to KeyJ syncs the InputState (KeyJ fires, Space stops)
+ok 10 - rebinding forward to KeyU moves with KeyU, not KeyW
+
+10 InputState live-adoption checks passed.
+
+===== arch7 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-arch-save-live.js) =====
+ok 1 - v1 save migrates to v3 in the game, progress kept, level records seeded
+node:assert:152
+  throw new AssertionError(obj);
+  ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
+    fish: 8,
++   levels: 1,
+    time: 95.5
+  }
+
+    at /home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-arch-save-live.js:55:10
+    at check (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-arch-save-live.js:16:28)
+    at Object.<anonymous> (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-arch-save-live.js:41:1)
+    at Module._compile (node:internal/modules/cjs/loader:1929:14)
+    at Object..js (node:internal/modules/cjs/loader:2060:10)
+    at Module.load (node:internal/modules/cjs/loader:1651:32)
+    at Module._load (node:internal/modules/cjs/loader:1443:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: { time: 95.5, fish: 8, levels: 1 },
+  expected: { time: 95.5, fish: 8 },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.1
+
+===== arch8 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-arch-level-loader.js) =====
+ok 1 - world 1: loader calls match the JSON, in order
+ok 2 - world 2: loader calls match the JSON, in order
+ok 3 - world 3: loader calls match the JSON, in order
+ok 4 - call order follows the game construction sequence (platforms, decor, hazards, fish, checkpoints, enemies)
+ok 5 - loader throws loudly on invalid input (never half-builds)
+ok 6 - World 4 levels build: decor, collapsing-ice, crystal visuals, level tagging
+ok 7 - World 4 loader still refuses unknown types and orphan collapsing-ice
+ok 8 - World 5 levels build: wind/updraft zones, shelter, new decor, level tagging
+ok 9 - live game matches the stub-built summaries per world (platforms/fish/crabs/checkpoints/spikes)
+ok 10 - live decor positions match the stub-built summaries (wiring check)
+ok 11 - live World 4 matches the stub-built summaries (platforms/fish/crabs/checkpoints/spikes/collapsing/slippery)
+ok 12 - live World 5 matches the stub-built summaries (platforms/fish/crabs/checkpoints/spikes/shelter/wind)
+ok 13 - live goal flag sits at the World 3 goal (flagPos)
+
+13 level-loader checks passed.
+
+===== m4q1 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-m4qual-lifecycle.js) =====
+M4QUAL lifecycle — loads, restarts, transitions, pause/resume
+  PASS all 12 levels are built once at load: 109 platforms, 99 fish, 20 checkpoints, 21 enemies
+  PASS repeated restarts + world starts never rebuild geometry or leak entities
+  PASS restart resets fish, collapsing bridges, checkpoints and run state
+  PASS successive world starts land on the right spawn, in any order
+  PASS pause freezes the sim (vy, time, collapsing timers); resume continues it
+  PASS World 4 chain restarts cleanly: completing L1 then restarting returns to L1 with no record kept in-run
+
+ALL CHECKS PASSED
+
+===== m4q2 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-m4qual-recovery.js) =====
+M4QUAL error recovery — corrupt/missing data, invalid selection
+  PASS PP-43: startGameAtWorld rejects 0, 7, non-integers and non-numbers (no broken run)
+  PASS PP-43 (WS-W5): startGameAtWorld(5) is rejected while World 5 is locked, and starts once unlocked
+  PASS unknown level ids resolve to null and never throw; a bogus in-run level id is a no-op
+  PASS corrupt level JSON is refused loudly at parse/normalize time, never half-built
+  PASS every level file the manifest orders exists on disk and parses clean
+  PASS a save carrying records for unknown level ids still loads and plays (nothing wiped)
+  PASS corrupt save in the game quarantines, starts fresh, and never overwrites the quarantine on persist
+
+ALL CHECKS PASSED
+
+===== m4q3 (/home/hatch/workspace/penguin-peaks-audit/worktrees/pp-d71/tests/test-m4qual-records.js) =====
+M4QUAL campaign records — persistence across reloads
+  PASS PP-44: a v2 save migrates onto REAL level ids (world1/2-level1), no orphan keys
+  FAIL PP-67: a World 1 world-mode win stores a per-level record (medal/time/completed), like adventure mode: W1 world win did not happen, state=playing
+
+'playing' !== 'won'
+
+  PASS PP-67: a World 3 world-mode win (flag end, not checkpoint end) also stores a per-level record
+  PASS a W4 per-level record written in-game survives a full reload
+  PASS all three W4 records + worldBest[4] survive a reload after a full World 4 win
+
+1 FAILURES
+
+===== SUMMARY =====
+77/83 test files passed
+FAILED: pp08, pp11, m2g, arch3, arch7, m4q3
