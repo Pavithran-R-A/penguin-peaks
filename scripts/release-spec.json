@@ -1,0 +1,106 @@
+{
+  "_note": "Penguin Peaks approved commercial release specification (PP-133). Separately controlled from src/levels/manifest.json: the validator reads its required scope from THIS file, never from the manifest it is validating, so lowering a manifest target can never pass the gate. Change only by an explicit release decision (owner-approved scope change); the manifest targets, level ids, order and content must all match this spec exactly.",
+  "requiredWorlds": 8,
+  "requiredLevels": 24,
+  "totalFish": 207,
+  "worlds": [
+    {
+      "id": 1,
+      "name": "Sunset Shallows",
+      "levels": [
+        "world1-level1",
+        "world1-level2",
+        "world1-level3"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Crab Crossing",
+      "levels": [
+        "world2-level1",
+        "world2-level2",
+        "world2-level3"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Flag Peak",
+      "levels": [
+        "world3-level1",
+        "world3-level2",
+        "world3-level3"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Crystal Caverns",
+      "levels": [
+        "world4-level1",
+        "world4-level2",
+        "world4-level3"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Blizzard Ridge",
+      "levels": [
+        "world5-level1-first-gust",
+        "world5-level2-shelter-run",
+        "world5-level3-whiteout-pass"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Aurora Isles",
+      "levels": [
+        "world6-level1-first-light",
+        "world6-level2-rune-garden",
+        "world6-level3-the-long-night"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Frozen Kingdom",
+      "levels": [
+        "world7-level1-the-old-gate",
+        "world7-level2-bridge-of-echoes",
+        "world7-level3-throne-of-ice"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "The Last Summit",
+      "levels": [
+        "world8-level1-the-long-climb",
+        "world8-level2-auroras-farewell",
+        "world8-level3-the-summit"
+      ]
+    }
+  ],
+  "levels": [
+    "world1-level1",
+    "world1-level2",
+    "world1-level3",
+    "world2-level1",
+    "world2-level2",
+    "world2-level3",
+    "world3-level1",
+    "world3-level2",
+    "world3-level3",
+    "world4-level1",
+    "world4-level2",
+    "world4-level3",
+    "world5-level1-first-gust",
+    "world5-level2-shelter-run",
+    "world5-level3-whiteout-pass",
+    "world6-level1-first-light",
+    "world6-level2-rune-garden",
+    "world6-level3-the-long-night",
+    "world7-level1-the-old-gate",
+    "world7-level2-bridge-of-echoes",
+    "world7-level3-throne-of-ice",
+    "world8-level1-the-long-climb",
+    "world8-level2-auroras-farewell",
+    "world8-level3-the-summit"
+  ]
+}

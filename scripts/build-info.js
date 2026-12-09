@@ -10,10 +10,16 @@
  *
  * The file is regenerated on every run; it is NOT hand-edited.
  * The Windows .exe version metadata itself is stamped by
- * electron-packager's --version-string flags (see package.json
- * pack:win32); stamping the exe on Linux needs Wine, which is a
- * documented open item — the flags are set, the stamp is unverified
- * until a Windows (or Wine) packaging run.
+ * @electron/packager's --app-version / --build-version /
+ * --win32metadata.* / --app-copyright flags (see package.json
+ * pack:win32 and docs/release/VERSION_POLICY.md). Since the PP-130
+ * migration to @electron/packager 20.3.1 the stamping is pure-JS
+ * `resedit` — a Linux win32 probe pack stamps the exe WITHOUT Wine
+ * (verified 2026-12-07, WS-SEC2; see PACKAGING_POLICY.md), and a
+ * real Windows packaging run now exists (GitHub Actions run
+ * 47818765855, `windows-latest` — the authoritative Windows route;
+ * the "(or Wine)" fallback is obsolete as the primary route,
+ * PP-137).
  *
  * PROCEDURE (PP-58, 2026-12-05 — the committed snapshot must never
  * go stale again):
