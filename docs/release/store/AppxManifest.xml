@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Penguin Peaks — AppxManifest template (WS-STORE, brief §13).
+     PLACEHOLDERS — fill from Partner Center after the owner reserves
+     the app name and identity (owner action 13). NOTHING here is a
+     real Partner Center identity value:
+       YOUR-PACKAGE-NAME        — the package Name from Partner Center
+                                  (e.g. PavithranRA.PenguinPeaks)
+       YOUR-PUBLISHER-ID        — the Publisher ID from Partner Center
+                                  (CN=...; copy it exactly, never invent one)
+       YOUR-PUBLISHER-DISPLAY   — the publisher display name
+     Version 1.1.0.0 is the four-part form of package.json 1.1.0.
+     Architecture x64 only. runFullTrust is REQUIRED for this Win32
+     desktop-bridge (Electron) app — declared openly, not hidden.
+     Entry point is the packaged PenguinPeaks.exe from the CI artifact.
+-->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap rescap">
+  <Identity Name="YOUR-PACKAGE-NAME"
+            Publisher="YOUR-PUBLISHER-ID"
+            Version="1.1.0.0"
+            ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>Penguin Peaks</DisplayName>
+    <PublisherDisplayName>YOUR-PUBLISHER-DISPLAY</PublisherDisplayName>
+    <Description>Penguin Peaks — a cozy 3D platformer. Guide Pebbles the penguin across 24 levels in 8 frozen worlds and collect all 207 fish.</Description>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Framework>false</Framework>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+  <Applications>
+    <Application Id="PenguinPeaks"
+                 Executable="PenguinPeaks.exe"
+                 EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Penguin Peaks"
+                          Description="Penguin Peaks — a cozy 3D platformer."
+                          BackgroundColor="#2e1a52"
+                          Square150x150Logo="Assets\Square150x150Logo.png"
+                          Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png"
+                         Square310x310Logo="Assets\Square310x310Logo.png" />
+        <uap:SplashScreen Image="Assets\SplashScreen.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <!-- Desktop-bridge requirement: the Electron app runs as a Win32
+         process. This is the standard capability for Store Win32 apps. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
